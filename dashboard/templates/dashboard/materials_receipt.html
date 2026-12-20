@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كشف استلام المواد – {{ team.name }}</title>
+    {% include "dashboard/_report_styles.html" %}
+    <style>
+        .mr-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; background: #fff; border: 1px solid #e3edf3; border-radius: 16px; padding: 12px 14px; margin: 0 0 12px; box-shadow: 0 6px 16px rgba(10,39,64,.06); }
+        .mr-bar label { display: grid; gap: 3px; font-size: 12px; font-weight: bold; color: #475569; }
+        .mr-bar select { font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; }
+        .mr-stat { font-size: 13px; color: #475569; font-weight: bold; padding: 8px 12px; border-radius: 10px; background: #f1f5f9; }
+        .mr-print { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border: none; border-radius: 10px; background: #0a2740; color: #fff; font: inherit; font-weight: bold; cursor: pointer; }
+        .mr-help { font-size: 12.5px; color: #64748b; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; }
+        .mr-help .k { display: inline-flex; width: 22px; height: 22px; align-items: center; justify-content: center; border-radius: 6px; border: 1px solid #cbd5e1; font-weight: 900; }
+        .mr-help .k.y { color: #15803d; background: #dcfce7; border-color: #86efac; }
+        .mr-help .k.n { color: #b91c1c; background: #fee2e2; border-color: #fca5a5; }
+        .mr-help .k.na { background: #e5e7eb; }
+
+        .mr-sheet { background: #fff; border: 1px solid #e3edf3; border-radius: 16px; padding: 16px; box-shadow: 0 8px 20px rgba(10,39,64,.07); overflow-x: auto; }
+        .mr-title { text-align: center; margin: 0; font-size: 19px; color: #0a2740; }
+        .mr-sub { text-align: center; margin: 2px 0 12px; font-size: 14px; color: #0a2740; font-weight: bold; }
+        .mr-table { width: 100%; min-width: 1000px; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+        .mr-table th, .mr-table td { border: 1px solid #64748b; padding: 0; text-align: center; vertical-align: middle; }
+        .mr-table thead th { background: #e5e7eb; font-weight: bold; color: #111827; }
+        .mr-table thead th.v { height: 150px; }
+        .mr-table thead th.v span { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; white-space: nowrap; font-size: 12.5px; padding: 6px 0; }
+        .mr-table td.day { background: #f1f5f9; font-weight: bold; padding: 4px; }
+        .mr-table td.day.cont { border-top-color: transparent; }
+        .mr-table tbody.grp:not(.day-last) td.day { border-bottom-color: transparent; }
+        .mr-table td.day small { display: block; font-weight: normal; color: #475569; }
+        .mr-table td.sch { text-align: right; padding: 4px 6px; font-weight: bold; color: #0a2740; font-size: 12.5px; line-height: 1.35; }
+        .mr-table td.sch small { display: block; color: #64748b; font-weight: normal; }
+        .mr-table td.sub { font-size: 11px; color: #475569; background: #f8fafc; }
+        .mr-table td.c { height: 30px; }
+        .mr-table td.c:nth-child(even) { background: #f8fafc; }
+        .mr-table td.c.na { background: #e5e7eb !important; }
+        .mk { width: 100%; height: 30px; border: none; background: transparent; font: inherit; font-size: 17px; font-weight: 900; cursor: pointer; padding: 0; }
+        .mk:hover { background: #ecfeff; }
+        .mk.y { color: #15803d; }
+        .mk.n { color: #b91c1c; }
+        .mk.saving { opacity: .4; }
+        .mr-table td.blank { background: #fff; }
+        .mr-table td.note { padding: 2px; }
+        .mr-table td.note textarea { width: 100%; height: 58px; box-sizing: border-box; border: 1px solid transparent; border-radius: 6px; font: inherit; font-size: 12px; resize: vertical; background: transparent; }
+        .mr-table td.note textarea:focus { border-color: #0f7f86; background: #fff; outline: none; }
+        .mr-table td.note .pt { font-size: 11.5px; text-align: right; padding: 2px 4px; white-space: pre-wrap; }
+        .mr-table tbody.grp { break-inside: avoid; }
+        .mr-table tbody.day-start tr:first-child td { border-top: 2.5px solid #0a2740; }
+        .mr-table td.rep { padding: 3px; text-align: right; }
+        .mr-table td.rep select, .mr-table td.rep input { width: 100%; box-sizing: border-box; font: inherit; font-size: 11.5px; padding: 3px 4px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; }
+        .mr-table td.rep input { margin-top: 3px; }
+        .mr-table td.rep .pt, .mr-table td.note .pt { display: none; }
+        .mr-table td.sig { padding: 2px; }
+        .mr-table td.sig .sig-view img { max-width: 100%; max-height: 44px; display: block; margin: 0 auto; }
+        .mr-table td.sig .sig-view .paper { font-size: 11px; color: #475569; font-weight: bold; }
+        .mr-table td.sig .sig-btns { display: flex; gap: 3px; justify-content: center; margin-top: 2px; }
+        .mr-table td.sig .sig-btns button { border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; font-size: 12px; padding: 1px 5px; cursor: pointer; }
+        .mr-table td.sig .sig-btns button:hover { background: #ecfeff; border-color: #67e8f9; }
+        .mr-table td.sig[data-mode=""] .sig-btns .clr { display: none; }
+        .sp-modal { position: fixed; inset: 0; z-index: 3000; background: rgba(15,23,42,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .sp-modal[hidden] { display: none; }
+        .sp-box { background: #fff; border-radius: 18px; width: min(540px, 100%); padding: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.3); display: grid; gap: 10px; }
+        .sp-box h3 { margin: 0; color: #0a2740; font-size: 18px; }
+        .sp-box p { margin: 0; color: #64748b; font-size: 13px; }
+        .sp-wrap { position: relative; border: 2px solid #cbd5e1; border-radius: 14px; height: 210px; touch-action: none; }
+        .sp-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+        .sp-wrap .ln { position: absolute; inset-inline: 22px; bottom: 44px; border-bottom: 1.5px dashed #cbd5e1; pointer-events: none; }
+        .sp-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+        .sp-acts button { flex: 1 1 auto; padding: 10px 14px; border-radius: 10px; border: none; font: inherit; font-weight: bold; cursor: pointer; }
+        .sp-acts .ok { background: #15803d; color: #fff; flex-basis: 100%; }
+        .sp-acts .cl { background: #f1f5f9; color: #334155; }
+        .sp-acts .cx { background: #fff; color: #64748b; border: 1px solid #e2e8f0; }
+        .sp-err { color: #b91c1c; font-weight: bold; font-size: 13px; }
+        .mr-ro { margin: 0 0 12px; padding: 8px 14px; border-radius: 10px; background: #f1f5f9; color: #475569; font-size: 13px; font-weight: bold; }
+        .mr-sheet.ro .mk { cursor: default; pointer-events: none; }
+        .mr-sheet.ro .mk:hover { background: transparent; }
+        .mr-sheet.ro td.rep select, .mr-sheet.ro td.rep input, .mr-sheet.ro td.sig .sig-btns, .mr-sheet.ro td.note textarea { display: none !important; }
+        .mr-sheet.ro td.rep .pt, .mr-sheet.ro td.note .pt { display: block !important; font-size: 12px; }
+        .mr-sheet.ro td.sig .sig-view .paper { display: inline; }
+        .mr-saved { position: fixed; bottom: 18px; left: 18px; background: #0a2740; color: #fff; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: bold; opacity: 0; transition: opacity .2s; z-index: 50; }
+        .mr-saved.on { opacity: .92; }
+        .mr-empty { text-align: center; padding: 30px; background: #fff; border: 1px dashed #cbd5e1; border-radius: 16px; color: #64748b; }
+
+        @page { size: A4 landscape; margin: 8mm; }
+        @media print {
+            html body .user-bar, header, nav, .with-back, .mr-bar, .mr-help, .site-footer, .mr-saved { display: none !important; }
+            html, html body { background: #fff !important; }
+            html body::before, html body::after { display: none !important; content: none !important; }
+            main { max-width: none !important; margin: 0 !important; padding: 0 !important; }
+            .mr-sheet { border: none; box-shadow: none; padding: 0; overflow: visible; }
+            .mr-table { min-width: 0; width: 100%; font-size: 10.5px; }
+            .mr-table td.sch { font-size: 10.5px; }
+            .mr-table thead { display: table-header-group; }
+            .mr-table thead th.v { height: 120px; }
+            .mk { font-size: 14px; height: 24px; }
+            .mr-table td.c { height: 24px; }
+            .mr-table td.note textarea, .mr-table td.rep select, .mr-table td.rep input, .mr-table td.sig .sig-btns { display: none !important; }
+            .mr-table td.note .pt, .mr-table td.rep .pt { display: block; }
+            .mr-table td.rep .pt { font-size: 10.5px; }
+            .mr-table td.sig .sig-view .paper { display: none; }
+            .sp-modal { display: none !important; }
+            .mr-table th, .mr-table td.day, .mr-table td.c.na { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" %}
+
+<main>
+    <div class="with-back"><nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=team_id %}<span class="sep">‹</span><span class="current">كشف استلام المواد</span></nav><a href="{% url 'team_detail' team_id %}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a></div>
+
+    <form method="get" class="mr-bar">
+        <label>الفصل الدراسي
+            <select name="semester" onchange="this.form.submit()">
+                <option value="first"{% if semester == "first" %} selected{% endif %}>الأول</option>
+                <option value="second"{% if semester == "second" %} selected{% endif %}>الثاني</option>
+            </select>
+        </label>
+        <label>العام الدراسي
+            <select name="year" onchange="this.form.submit()">
+                {% for y in years %}<option value="{{ y }}"{% if y == academic_year %} selected{% endif %}>{{ y|ar_year }}</option>{% endfor %}
+            </select>
+        </label>
+        <span class="mr-stat">🏫 بدأ تعبئة {{ done_schools }} من {{ schools_total }} مدرسة</span>
+        {% if days %}<button type="button" class="mr-print" onclick="window.print()">🖨️ طباعة / حفظ PDF</button>{% endif %}
+    </form>
+    {% if not can_edit %}<p class="mr-ro">👁 للاطلاع فقط — يعبّئ الكشف المقرر ورئيس الفريق.</p>{% else %}
+    <p class="mr-help">
+        <span>اضغط الخانة لتتغير: فارغة ← <span class="k y">✔</span> ← <span class="k n">✖</span> ← فارغة. تُحفظ فورًا.</span>
+        <span><span class="k na"></span> مادة ليس لها معلمون في كشف المدرسة.</span>
+        <span>الاسم والتوقيع يكتبهما ممثل المدرسة على النسخة المطبوعة.</span>
+    </p>{% endif %}
+
+    {% if not days %}
+    <div class="mr-empty">لا توجد خطة زيارات لهذا الفريق بعد.</div>
+    {% else %}
+    <section class="mr-sheet{% if not can_edit %} ro{% endif %}">
+        <h1 class="mr-title">كشف استلام المواد للجنة الفحص والتدقيق التجميعي {{ year_label|ar_year }}</h1>
+        <p class="mr-sub">فريق ({{ team_no }}) · الفصل الدراسي {{ semester_name }}</p>
+        <table class="mr-table">
+            <colgroup>
+                <col style="width:56px"><col style="width:140px"><col style="width:38px">
+                {% for k, n in columns %}<col style="width:29px">{% endfor %}
+                <col style="width:105px"><col style="width:72px"><col style="width:100px">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th>اليوم والتاريخ</th>
+                    <th>المدرسة</th>
+                    <th></th>
+                    {% for k, n in columns %}<th class="v"><span>{{ n }}</span></th>{% endfor %}
+                    <th>الاسم</th>
+                    <th>التوقيع</th>
+                    <th>الملاحظة</th>
+                </tr>
+            </thead>
+            {% for d in days %}
+            {% for s in d.schools %}
+            <tbody class="grp{% if forloop.first %} day-start{% endif %}{% if forloop.last %} day-last{% endif %}" data-school="{{ s.school.id }}">
+                {% for r in s.rows %}
+                <tr>
+                    {% if forloop.first %}
+                    <td class="day{% if not forloop.parentloop.first %} cont{% endif %}" rowspan="2">{% if forloop.parentloop.first %}{{ d.weekday }}<small>{{ d.date|date:"j/n/Y" }}</small>{% endif %}</td>
+                    <td class="sch" rowspan="2">{{ s.school.name }}</td>
+                    {% endif %}
+                    <td class="sub">{{ r.label }}</td>
+                    {% for c in r.cells %}<td class="c{% if c.na %} na{% endif %}"><button type="button" class="mk {{ c.val }}" data-row="{{ r.key }}" data-subject="{{ c.key }}" data-val="{{ c.val }}" aria-label="{{ r.label }}">{% if c.val == 'y' %}✔{% elif c.val == 'n' %}✖{% endif %}</button></td>{% endfor %}
+                    {% if forloop.first %}
+                    <td class="rep" rowspan="2">
+                        <select data-rep-select aria-label="اسم ممثل المدرسة">
+                            <option value="">— اختر الممثل —</option>
+                            {% for r in s.reps %}<option value="{{ r.name }}"{% if r.name == s.rep_name %} selected{% endif %}>{{ r.name }}{% if r.job_title %} · {{ r.job_title }}{% endif %}</option>{% endfor %}
+                            <option value="__manual__"{% if s.rep_manual %} selected{% endif %}>✏️ إدخال يدوي…</option>
+                        </select>
+                        <input type="text" data-rep-manual placeholder="اكتب الاسم" value="{% if s.rep_manual %}{{ s.rep_name }}{% endif %}"{% if not s.rep_manual %} hidden{% endif %}>
+                        <div class="pt">{{ s.rep_name }}</div>
+                    </td>
+                    <td class="sig" rowspan="2" data-mode="{{ s.sig_mode }}">
+                        <div class="sig-view">{% if s.sig_mode == 'electronic' and s.sig_uri %}<img src="{{ s.sig_uri }}" alt="توقيع الممثل">{% elif s.sig_mode == 'paper' %}<span class="paper">📄 ورقي</span>{% endif %}</div>
+                        <div class="sig-btns">
+                            <button type="button" data-sig="electronic" title="توقيع إلكتروني الآن">🖊️</button>
+                            <button type="button" data-sig="paper" title="توقيع ورقي على النسخة المطبوعة">📄</button>
+                            <button type="button" data-sig="" title="مسح" class="clr">↺</button>
+                        </div>
+                    </td>
+                    <td class="note" rowspan="2"><textarea data-note placeholder="ملاحظة المقرر…">{{ s.note }}</textarea><div class="pt">{{ s.note }}</div></td>
+                    {% endif %}
+                </tr>
+                {% endfor %}
+            </tbody>
+            {% endfor %}
+            {% endfor %}
+        </table>
+    </section>
+    {% endif %}
+    <div class="mr-saved" id="mrSaved">✔ حُفظ</div>
+    <div class="sp-modal" id="spModal" hidden role="dialog" aria-modal="true">
+        <div class="sp-box">
+            <h3>🖊️ توقيع ممثل المدرسة</h3>
+            <p id="spWho"></p>
+            <div class="sp-wrap"><canvas id="spCanvas"></canvas><span class="ln"></span></div>
+            <div class="sp-err" id="spErr" hidden>يرجى التوقيع أولًا داخل المربع.</div>
+            <div class="sp-acts">
+                <button type="button" class="ok" id="spOk">✔ اعتماد التوقيع</button>
+                <button type="button" class="cl" id="spClear">↺ مسح</button>
+                <button type="button" class="cx" id="spCancel">إلغاء</button>
+            </div>
+        </div>
+    </div>
+</main>
+<script>
+(function () {
+    if (!{{ can_edit|yesno:"true,false" }}) return;
+    var URL = location.pathname + location.search;
+    var CSRF = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "{{ csrf_token }}";
+    var toast = document.getElementById("mrSaved"), tmr;
+    function saved() { toast.classList.add("on"); clearTimeout(tmr); tmr = setTimeout(function () { toast.classList.remove("on"); }, 900); }
+    function post(body) {
+        return fetch(URL, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF }, body: JSON.stringify(body) })
+            .then(function (r) { return r.json(); });
+    }
+    var NEXT = { "": "y", "y": "n", "n": "" }, SYM = { "": "", "y": "✔", "n": "✖" };
+    document.querySelectorAll(".mk").forEach(function (b) {
+        b.addEventListener("click", function () {
+            var school = b.closest("tbody").getAttribute("data-school");
+            var v = NEXT[b.getAttribute("data-val")];
+            b.classList.add("saving");
+            post({ school: school, row: b.getAttribute("data-row"), subject: b.getAttribute("data-subject"), value: v })
+                .then(function (d) {
+                    b.classList.remove("saving");
+                    if (!d.ok) return;
+                    b.setAttribute("data-val", v); b.className = "mk " + v; b.textContent = SYM[v]; saved();
+                })
+                .catch(function () { b.classList.remove("saving"); alert("تعذّر الحفظ، تحقق من الاتصال."); });
+        });
+    });
+    document.querySelectorAll("textarea[data-note]").forEach(function (t) {
+        var last = t.value;
+        t.addEventListener("blur", function () {
+            if (t.value === last) return;
+            var school = t.closest("tbody").getAttribute("data-school");
+            post({ school: school, note: t.value }).then(function (d) {
+                if (d.ok) { last = t.value; t.nextElementSibling.textContent = t.value; saved(); }
+            });
+        });
+    });
+
+    // ----- اسم ممثل المدرسة -----
+    document.querySelectorAll("select[data-rep-select]").forEach(function (sel) {
+        var td = sel.closest("td"), inp = td.querySelector("[data-rep-manual]"), pt = td.querySelector(".pt");
+        var school = sel.closest("tbody").getAttribute("data-school");
+        function save(name) { post({ school: school, rep_name: name }).then(function (d) { if (d.ok) { pt.textContent = name; saved(); } }); }
+        sel.addEventListener("change", function () {
+            if (sel.value === "__manual__") { inp.hidden = false; inp.focus(); return; }
+            inp.hidden = true; inp.value = ""; save(sel.value);
+        });
+        var last = inp.value;
+        inp.addEventListener("blur", function () { if (inp.value.trim() !== last) { last = inp.value.trim(); save(last); } });
+    });
+
+    // ----- توقيع ممثل المدرسة: إلكتروني أو ورقي -----
+    var modal = document.getElementById("spModal"), cv = document.getElementById("spCanvas"), cx = cv.getContext("2d");
+    var cur = null, down = false, has = false, prev = null;
+    function setup() {
+        var r = cv.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+        cv.width = Math.round(r.width * k); cv.height = Math.round(r.height * k);
+        cx.setTransform(k, 0, 0, k, 0, 0); cx.lineWidth = 2.6; cx.lineCap = "round"; cx.lineJoin = "round"; cx.strokeStyle = "#0b1f4d";
+        cx.clearRect(0, 0, r.width, r.height); has = false; document.getElementById("spErr").hidden = true;
+    }
+    function at(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    cv.addEventListener("pointerdown", function (e) { down = true; prev = at(e); cv.setPointerCapture(e.pointerId); e.preventDefault(); });
+    cv.addEventListener("pointermove", function (e) { if (!down) return; var p = at(e); cx.beginPath(); cx.moveTo(prev.x, prev.y); cx.lineTo(p.x, p.y); cx.stroke(); prev = p; has = true; e.preventDefault(); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) { cv.addEventListener(ev, function () { down = false; }); });
+    function trimmed() {
+        var w = cv.width, h = cv.height, d = cx.getImageData(0, 0, w, h).data, a = w, b = h, c = -1, e = -1;
+        for (var y = 0; y < h; y += 2) for (var x = 0; x < w; x += 2) if (d[(y * w + x) * 4 + 3] > 10) { if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > e) e = y; }
+        if (c < 0) return null;
+        a = Math.max(0, a - 10); b = Math.max(0, b - 10); c = Math.min(w, c + 10); e = Math.min(h, e + 10);
+        var o = document.createElement("canvas"); o.width = c - a; o.height = e - b;
+        o.getContext("2d").drawImage(cv, a, b, o.width, o.height, 0, 0, o.width, o.height);
+        return o.toDataURL("image/png");
+    }
+    function render(td, mode, uri) {
+        td.setAttribute("data-mode", mode);
+        var v = td.querySelector(".sig-view");
+        v.innerHTML = mode === "electronic" && uri ? '<img alt="توقيع الممثل" src="' + uri + '">' : (mode === "paper" ? '<span class="paper">📄 ورقي</span>' : "");
+    }
+    document.querySelectorAll("td.sig [data-sig]").forEach(function (b) {
+        b.addEventListener("click", function () {
+            var td = b.closest("td"), school = b.closest("tbody").getAttribute("data-school"), mode = b.getAttribute("data-sig");
+            if (mode === "electronic") {
+                cur = { td: td, school: school };
+                var nm = b.closest("tr").querySelector("td.rep .pt");
+                document.getElementById("spWho").textContent = (nm && nm.textContent.trim() ? nm.textContent.trim() + " · " : "") + b.closest("tbody").querySelector("td.sch").textContent.trim();
+                modal.hidden = false; setup(); return;
+            }
+            post({ school: school, rep_sig: mode }).then(function (d) { if (d.ok) { render(td, mode, ""); saved(); } });
+        });
+    });
+    document.getElementById("spClear").addEventListener("click", setup);
+    document.getElementById("spCancel").addEventListener("click", function () { modal.hidden = true; cur = null; });
+    document.getElementById("spOk").addEventListener("click", function () {
+        var data = has ? trimmed() : null;
+        if (!data) { document.getElementById("spErr").hidden = false; return; }
+        var c2 = cur;
+        post({ school: c2.school, rep_sig: "electronic", data: data }).then(function (d) {
+            if (d.ok) { render(c2.td, "electronic", data); modal.hidden = true; saved(); }
+            else alert(d.error || "تعذّر حفظ التوقيع");
+        });
+    });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1 @@
+{% if s.code == "done" %}<span class="sup-st done" title="اعتمده المشرف العام{% if s.at %} في {{ s.at|date:'Y/m/d H:i' }}{% endif %}">✔ تم الاعتماد</span>{% else %}<span class="sup-st waiting" title="{% if s.label %}بانتظار اعتماد {{ s.label }}{% else %}بانتظار الاعتماد{% endif %}">⏳ انتظار{% if s.label %} {{ s.label }}{% endif %}</span>{% endif %}

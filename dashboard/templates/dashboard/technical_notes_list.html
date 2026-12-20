@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كشف الاستمارات المتضمنة للملحوظات الفنية – {{ team.name }}</title>
+    {% include "dashboard/_report_styles.html" %}
+    <style>
+        .stats { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 16px; }
+        .stat {
+            background: #f4f8fc; border: 1px solid #dbe8f3; border-radius: 12px;
+            padding: 10px 16px; font-size: 14px; color: #66788a;
+        }
+        .stat strong { display: block; font-size: 22px; color: #0a2740; }
+        .table-tools { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+        .search-input { flex: 1; min-width: 220px; }
+        .table-tools select {
+            padding: 9px 12px; border: 1px solid #d5dee8; border-radius: 10px;
+            font-size: 15px; background: white; min-width: 200px;
+        }
+        .table-wrap { overflow-x: auto; border: 1px solid #e1e8f0; border-radius: 12px; }
+        table.report { width: 100%; border-collapse: collapse; font-size: 14px; }
+        table.report th, table.report td {
+            padding: 10px; border: 1px solid #e6edf4; vertical-align: middle;
+        }
+        table.report thead th {
+            background: #eaf1f9; color: #0e3354; text-align: center;
+            position: sticky; top: 0;
+        }
+        td.center, th.center { text-align: center; }
+        .export-group { display: flex; gap: 8px; }
+        .btn-word { background: #1b5a86; }
+        .btn-pdf { background: #b42318; }
+        .icon-btn { padding: 10px 12px; background: #111; }
+        .empty { text-align: center; color: #66788a; padding: 30px; }
+        td.subject { font-weight: bold; color: #0e3354; background: #f7fafd; white-space: nowrap; }
+        td.num { text-align: center; background: #f4f8fc; font-weight: bold; width: 44px; }
+        .note-item { margin: 0 0 6px; line-height: 1.6; }
+        .note-item:last-child { margin-bottom: 0; }
+        .note-tool {
+            display: inline-block; padding: 1px 9px; margin-inline-end: 6px;
+            border-radius: 8px; background: #fff4e5; color: #8a5a14;
+            font-weight: bold; font-size: 13px;
+        }
+        .note-lines { margin: 4px 0 0; padding-inline-start: 18px; color: #334155; }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" with page_title="كشف الاستمارات المتضمنة للملحوظات الفنية" %}
+
+<main>
+    <div class="with-back"><nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=team.id %}<span class="sep">‹</span><a href="{% url 'grade_adjustments_report' team.id %}?{{ query }}">الكشوف</a><span class="sep">‹</span><span class="current">كشف بالاستمارات المتضمنة للملحوظات الفنية</span></nav><a href="{{ my_team_url|default:'/' }}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a></div>
+    <div class="toolbar">
+        <span class="spacer"></span>
+        <form method="get" class="period-form">
+            <label>
+                المدرسة
+                <select name="school" onchange="this.form.submit()">
+                    <option value="">جميع مدارس الفريق</option>
+                    {% for id, name in schools %}
+                    <option value="{{ id }}" {% if id|stringformat:"s" == school_id %}selected{% endif %}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>
+                الفصل الدراسي
+                <select name="semester" onchange="this.form.submit()">
+                    <option value="first" {% if semester == "first" %}selected{% endif %}>الأول</option>
+                    <option value="second" {% if semester == "second" %}selected{% endif %}>الثاني</option>
+                </select>
+            </label>
+            <label>
+                العام الدراسي
+                <select name="year" onchange="this.form.submit()">
+                    {% for year in years %}
+                    <option value="{{ year }}" {% if year == academic_year %}selected{% endif %}>{{ year|ar_year }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </form>
+    </div>
+
+    <section class="panel">
+        <div class="toolbar" style="margin-bottom: 0;">
+            <div>
+                <h2>{{ list_title }}</h2>
+                <p class="sub" style="margin: 0;">{{ subtitle }} · يتحدث تلقائيًا من ملاحظات أدوات التقويم في استمارات الفحص والتدقيق</p>
+            </div>
+            <span class="spacer"></span>
+            {% if groups %}
+            <div class="export-group">
+                <a href="{% url 'technical_notes_export' team.id 'list' 'word' %}?{{ summary_query }}"
+                   class="btn btn-word" title="تصدير بقالب Word الرسمي">⬇ Word</a>
+                <a href="{% url 'technical_notes_export' team.id 'list' 'pdf' %}?{{ summary_query }}"
+                   class="btn btn-pdf" title="تصدير PDF بالقالب الرسمي">⬇ PDF</a>
+                <button type="button" class="btn pv-open" title="معاينة الكشف بالقالب الرسمي">👁 معاينة</button>
+                <a href="{% url 'technical_notes_export' team.id 'list' 'pdf' %}?{{ summary_query }}&inline=1"
+                   target="_blank" rel="noopener" class="btn icon-btn" title="طباعة">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="stats">
+            <div class="stat"><strong>{{ notes_total }}</strong>استمارة تتضمن ملحوظات</div>
+            <div class="stat"><strong>{{ audits_total }}</strong>إجمالي الاستمارات</div>
+            <div class="stat"><strong>{{ groups|length }}</strong>مادة</div>
+            <div class="stat"><strong>{{ teachers_count }}</strong>معلمًا</div>
+        </div>
+
+        {% if groups %}
+        <div class="table-tools">
+            <input type="search" class="search-input" id="search" placeholder="ابحث باسم المعلم أو المدرسة أو نص الملحوظة...">
+            <select id="subject-filter">
+                <option value="">جميع المواد</option>
+                {% for g in groups %}
+                <option value="{{ g.key }}">{{ g.name }} ({{ g.count }})</option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="table-wrap">
+            <table class="report" id="notes-table">
+                <thead>
+                    <tr>
+                        <th>المادة</th>
+                        <th class="center">م</th>
+                        <th>اسم المعلم</th>
+                        <th>المدرسة</th>
+                        <th>الملحوظات التي تحتاج إلى تطوير ورُصدت في تنفيذ أدوات التقويم</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for g in groups %}
+                    {% for row in g.rows %}
+                    <tr data-subject="{{ g.key }}">
+                        <td class="subject">{{ g.name }}</td>
+                        <td class="num">{{ row.number }}</td>
+                        <td>{{ row.teacher }}</td>
+                        <td>{{ row.school }}</td>
+                        <td>
+                            {% for n in row.notes %}
+                            <div class="note-item">
+                                <span class="note-tool">{{ n.tool }}</span>
+                                <ul class="note-lines">
+                                    {% for line in n.lines %}<li>{{ line }}</li>{% endfor %}
+                                </ul>
+                            </div>
+                            {% endfor %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <p class="empty" id="no-results" style="display: none;">لا توجد نتائج مطابقة</p>
+        {% else %}
+        <p class="empty">لا توجد استمارات تتضمن ملحوظات فنية للفصل المختار.</p>
+        {% endif %}
+    </section>
+</main>
+{% if groups %}
+<script>
+(function () {
+    const rows = Array.from(document.querySelectorAll("#notes-table tbody tr"));
+    const search = document.getElementById("search");
+    const filter = document.getElementById("subject-filter");
+    const none = document.getElementById("no-results");
+    function render() {
+        const text = search.value.trim();
+        const subject = filter.value;
+        let shown = 0;
+        rows.forEach(function (row) {
+            const ok = (!subject || row.dataset.subject === subject) &&
+                       (!text || row.textContent.includes(text));
+            row.style.display = ok ? "" : "none";
+            if (ok) shown++;
+        });
+        none.style.display = shown ? "none" : "";
+    }
+    search.addEventListener("input", render);
+    filter.addEventListener("change", render);
+    const hash = decodeURIComponent(location.hash.slice(1));
+    if (hash && filter.querySelector('option[value="' + hash + '"]')) {
+        filter.value = hash;
+        render();
+    }
+})();
+</script>
+{% endif %}
+{% include "dashboard/_preview_modal.html" %}
+</body>
+</html>

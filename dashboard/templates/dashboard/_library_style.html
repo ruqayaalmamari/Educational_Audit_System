@@ -1,0 +1,100 @@
+<style>
+/* ===== المكتبة العامة: تصميم محدّث ===== */
+html body main.lib2 { max-width: 1240px; margin-inline: auto; }
+
+/* شريط البحث والتنقل السريع */
+html body .lib2 .search-box { border-radius: 14px !important; box-shadow: 0 6px 18px rgba(10,39,64,.08) !important; }
+html body .lib-jump { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: -10px 0 26px; }
+html body .lib-jump a { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: #fff; border: 1px solid #e3edf3; border-inline-start: 5px solid var(--c); box-shadow: 0 4px 14px rgba(10,39,64,.06); text-decoration: none !important; color: #0a2740; transition: transform .15s, box-shadow .15s; }
+html body .lib-jump a:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(10,39,64,.12); }
+html body .lib-jump .j-ic { flex: none; width: 40px; height: 40px; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-size: 20px; background: var(--bg); }
+html body .lib-jump .j-tx { display: flex; flex-direction: column; line-height: 1.3; min-width: 0; }
+html body .lib-jump .j-tx strong { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body .lib-jump .j-tx small { color: #64748b; font-size: 12.5px; }
+html body .lib-jump .j-n { margin-inline-start: auto; font-weight: bold; font-size: 20px; color: var(--c); }
+
+/* ألوان الأقسام */
+html body .lib2 .sec-guides { --c: #1b5a86; --bg: #e8f1f9; }
+html body .lib2 .sec-students { --c: #991b1b; --bg: #fdecec; }
+html body .lib2 .sec-additional { --c: #15803d; --bg: #e8f6ec; }
+html body .lib2 .sec-audit { --c: #374151; --bg: #eef0f3; }
+html body .lib2 .sec-results { --c: #b45309; --bg: #fdf3e4; }
+
+/* القسم */
+html body .lib2 .lib-section { background: #fff !important; border: 1px solid #e3edf3 !important; border-radius: 20px !important; padding: 0 !important; margin: 0 0 26px !important; box-shadow: 0 10px 28px rgba(10,39,64,.07) !important; overflow: hidden; scroll-margin-top: 90px; }
+html body .lib2 .section-head { display: flex !important; align-items: center !important; gap: 14px !important; padding: 18px 22px !important; margin: 0 !important; background: linear-gradient(90deg, var(--bg), #fff 75%) !important; border-bottom: 1px solid #eef2f6 !important; border-inline-start: 6px solid var(--c); }
+html body .lib2 .section-icon { width: 52px !important; height: 52px !important; border-radius: 14px !important; font-size: 26px !important; background: var(--c) !important; box-shadow: 0 6px 14px rgba(10,39,64,.15); }
+html body .lib2 .section-head h2 { margin: 0 0 3px !important; font-size: 21px !important; color: #0a2740 !important; }
+html body .lib2 .section-head p { margin: 0 !important; color: #64748b !important; font-size: 13.5px !important; }
+html body .lib2 .section-count { margin-inline-start: auto !important; background: var(--c) !important; color: #fff !important; border: 0 !important; padding: 5px 14px !important; border-radius: 999px !important; font-weight: bold; white-space: nowrap; }
+html body .lib2 .section-body { padding: 18px 22px 22px; }
+
+/* الشبكة والبطاقة */
+html body .lib2 .doc-grid { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)) !important; gap: 14px !important; }
+html body .lib2 .doc-card { position: relative; display: flex !important; flex-direction: column !important; justify-content: space-between; gap: 14px !important; padding: 16px !important; border-radius: 16px !important; background: #fff !important; border: 1px solid #e5edf3 !important; box-shadow: 0 2px 8px rgba(10,39,64,.05) !important; transition: transform .15s, box-shadow .15s, border-color .15s !important; }
+html body .lib2 .doc-card::before { content: ""; position: absolute; inset-inline: 16px; top: 0; height: 3px; border-radius: 0 0 4px 4px; background: var(--c); opacity: .0; transition: opacity .15s; }
+html body .lib2 .doc-card:hover { transform: translateY(-3px) !important; box-shadow: 0 12px 26px rgba(10,39,64,.12) !important; border-color: var(--c) !important; }
+html body .lib2 .doc-card:hover::before { opacity: 1; }
+html body .lib2 .dc-top { display: flex; align-items: flex-start; gap: 12px; }
+html body .lib2 .dc-ic { flex: none; width: 46px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 23px; background: var(--bg); }
+html body .lib2 .dc-text { flex: 1; min-width: 0; }
+html body .lib2 .dc-name { margin: 0 0 6px; font-size: 15.5px; line-height: 1.5; color: #0a2740; font-weight: bold; }
+html body .lib2 .dc-fmts { display: flex; gap: 6px; flex-wrap: wrap; }
+html body .lib2 .fmt { font-size: 11px; font-weight: bold; padding: 1px 8px; border-radius: 6px; letter-spacing: .3px; }
+html body .lib2 .fmt-w { background: #e8eefa; color: #2b5797; }
+html body .lib2 .fmt-p { background: #fdecec; color: #b9383f; }
+html body .lib2 .dc-admin { display: flex; gap: 4px; }
+html body .lib2 .dc-adm { width: 30px; height: 30px; border-radius: 9px; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; text-decoration: none !important; border: 1px solid; }
+html body .lib2 .dc-edit { background: #fef3c7; border-color: #fcd34d; }
+html body .lib2 .dc-del { background: #fee2e2; border-color: #fca5a5; }
+html body .lib2 .dc-missing { font-size: 13px; color: #94a3b8; text-align: center; padding: 8px; border: 1px dashed #cbd5e1; border-radius: 10px; }
+
+/* أزرار البطاقة في صف واحد */
+html body .lib2 .doc-actions { display: flex !important; gap: 6px !important; flex-wrap: nowrap !important; padding-top: 12px; border-top: 1px dashed #e2e8f0; margin: 0 !important; }
+html body .lib2 .act { flex: 1 1 auto; display: inline-flex !important; align-items: center; justify-content: center; gap: 5px; padding: 7px 8px !important; border-radius: 10px !important; font-size: 13px !important; font-weight: bold !important; text-decoration: none !important; white-space: nowrap; border: 1px solid transparent !important; }
+html body .lib2 .act b { font-size: 12px; }
+html body .lib2 .act-view { flex: 1.4 1 auto; background: var(--c) !important; color: #fff !important; }
+html body .lib2 .act-view:hover { filter: brightness(.9); }
+html body .lib2 .act-word { background: #eaeff8 !important; color: #2b5797 !important; border-color: #d4def0 !important; }
+html body .lib2 .act-word:hover { background: #2b5797 !important; color: #fff !important; }
+html body .lib2 .act-pdf { background: #fbeeee !important; color: #b9383f !important; border-color: #f2d5d6 !important; }
+html body .lib2 .act-pdf:hover { background: #b9383f !important; color: #fff !important; }
+html body .lib2 .act.act-print { flex: 0 0 40px; padding: 7px 0 !important; background: #f1f5f9 !important; color: #334155 !important; border-color: #e2e8f0 !important; }
+html body .lib2 .act.act-print:hover { background: #334155 !important; color: #fff !important; }
+
+/* التبويبات والمجموعات */
+html body .lib2 .tabs { display: inline-flex !important; gap: 6px !important; padding: 6px !important; margin: 0 0 18px !important; background: #f1f5f9 !important; border-radius: 14px !important; border: 0 !important; }
+html body .lib2 .tab { border: 0 !important; background: transparent !important; color: #334155 !important; padding: 9px 20px !important; border-radius: 10px !important; font-weight: bold !important; font-size: 15px !important; cursor: pointer; }
+html body .lib2 .tab.active { background: var(--c) !important; color: #fff !important; box-shadow: 0 4px 12px rgba(15,127,134,.3) !important; }
+html body .lib2 .group-label { display: flex !important; align-items: center; gap: 10px; margin: 22px 0 12px !important; padding: 0 !important; background: none !important; border: 0 !important; font-size: 15px !important; font-weight: bold; color: var(--c) !important; }
+html body .lib2 .group-label::after { content: ""; flex: 1; height: 1px; background: #e2e8f0; }
+html body .lib2 .tab-panel > .group-label:first-child { margin-top: 0 !important; }
+
+html body .lib2 .admin-add { margin-inline-start: 8px; }
+
+/* أزرار الأقسام: تفتح القسم عند الضغط فقط */
+html body .lib2 .lib-section { display: none; }
+html body .lib2 .lib-section.open { display: block; animation: libOpen .25s ease; }
+@keyframes libOpen { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+html body .lib-jump { margin: -6px 0 18px !important; gap: 14px !important; }
+html body .lib-jump .lj { position: relative; display: flex; align-items: center; gap: 12px; padding: 16px 16px; border-radius: 18px; cursor: pointer; text-align: start; font: inherit;
+    background: linear-gradient(135deg, var(--bg), #fff 80%); border: 1px solid color-mix(in srgb, var(--c) 22%, #e3edf3); border-bottom: 4px solid var(--c);
+    box-shadow: 0 6px 16px rgba(10,39,64,.07); color: #0a2740; transition: transform .15s, box-shadow .15s, background .2s; }
+html body .lib-jump .lj:hover { transform: translateY(-3px); box-shadow: 0 14px 26px rgba(10,39,64,.13); }
+html body .lib-jump .lj .j-ic { width: 50px; height: 50px; border-radius: 14px; font-size: 24px; background: #fff; box-shadow: 0 4px 10px color-mix(in srgb, var(--c) 25%, transparent); }
+html body .lib-jump .lj .j-tx { flex: 1; } html body .lib-jump .lj .j-tx strong { font-size: 16px; white-space: normal; overflow: visible; }
+html body .lib-jump .lj .j-n { min-width: 38px; height: 38px; padding: 0 8px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; background: var(--c); color: #fff; font-size: 18px; }
+html body .lib-jump .lj .j-arrow { position: absolute; bottom: -14px; inset-inline-start: 50%; transform: translateX(50%); width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 2px solid var(--c); color: var(--c); display: flex; align-items: center; justify-content: center; font-size: 14px; line-height: 1; transition: transform .2s; }
+html body .lib-jump .lj.on { background: var(--c); color: #fff; border-color: var(--c); transform: translateY(-2px); box-shadow: 0 14px 28px color-mix(in srgb, var(--c) 40%, transparent); }
+html body .lib-jump .lj.on .j-tx small { color: rgba(255,255,255,.85); }
+html body .lib-jump .lj.on .j-n { background: #fff; color: var(--c); }
+html body .lib-jump .lj.on .j-arrow { transform: translateX(50%) rotate(180deg); }
+html body .lib-hint { text-align: center; color: #64748b; background: #fff; border: 1px dashed #cbd5e1; border-radius: 16px; padding: 26px; font-size: 15px; margin: 20px 0 0; }
+html body .lib2 .lib-section.open { margin-top: 26px !important; }
+@media (max-width: 980px) { html body .lib-jump { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 560px) {
+    html body .lib-jump { grid-template-columns: 1fr; }
+    html body .lib2 .section-head { flex-wrap: wrap; }
+    html body .lib2 .section-body { padding: 14px; }
+}
+</style>

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كشف بعدد حالات الدرجات المعدلة – {{ team.name }}</title>
+    {% include "dashboard/_report_styles.html" %}
+    <style>
+        .stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .stat {
+            background: #f4f8fc;
+            border: 1px solid #dbe8f3;
+            border-radius: 12px;
+            padding: 10px 16px;
+            font-size: 14px;
+            color: #66788a;
+        }
+
+        .stat strong {
+            display: block;
+            font-size: 22px;
+            color: #0a2740;
+        }
+
+        .stat.wide { max-width: 420px; }
+        .stat.wide strong { font-size: 15px; line-height: 1.5; }
+
+        .table-tools {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .search-input { flex: 1; min-width: 220px; }
+
+        .table-wrap {
+            overflow-x: auto;
+            border: 1px solid #e1e8f0;
+            border-radius: 12px;
+        }
+
+        table.summary {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        table.summary th,
+        table.summary td {
+            padding: 9px 8px;
+            border: 1px solid #e6edf4;
+            text-align: center;
+        }
+
+        table.summary thead th {
+            background: #eaf1f9;
+            color: #0e3354;
+            font-size: 12.5px;
+            line-height: 1.45;
+            min-width: 92px;
+            cursor: pointer;
+            user-select: none;
+            vertical-align: middle;
+        }
+
+        table.summary thead th.subject-col {
+            min-width: 210px;
+            font-size: 14px;
+        }
+
+        table.summary th .arrow {
+            display: block;
+            font-size: 11px;
+            color: #9aa8b6;
+        }
+
+        table.summary th.sorted .arrow { color: #0f7f86; }
+
+        table.summary td.subject {
+            text-align: right;
+            font-weight: bold;
+            color: #0e3354;
+            background: #f7fafd;
+            white-space: nowrap;
+        }
+
+        table.summary td.total {
+            font-weight: bold;
+            background: #f1f5f9;
+            color: #0a2740;
+        }
+
+        /* تدرج لوني حسب عدد الحالات */
+        td.h1 { background: #eaf6f6; }
+        td.h2 { background: #cdebea; }
+        td.h3 { background: #a7dbd9; }
+        td.h4 { background: #74c3c0; color: #06363a; font-weight: bold; }
+        td.h5 { background: #3fa6a3; color: white; font-weight: bold; }
+
+        table.summary tfoot td {
+            font-weight: bold;
+            background: #eef7ea;
+            color: #b42318;
+        }
+
+        table.summary tfoot td.label {
+            background: #eaf1f9;
+            color: #0e3354;
+            text-align: right;
+        }
+
+        .pct-bar {
+            height: 5px;
+            margin-top: 5px;
+            border-radius: 999px;
+            background: #e5e7eb;
+            overflow: hidden;
+        }
+
+        .pct-bar span {
+            display: block;
+            height: 100%;
+            background: #b42318;
+            border-radius: 999px;
+        }
+
+        .export-group { display: flex; gap: 8px; }
+
+        .btn-word { background: #1b5a86; }
+        .btn-pdf { background: #b42318; }
+
+        .icon-btn {
+            padding: 10px 12px;
+            background: #111;
+        }
+
+        .empty {
+            text-align: center;
+            color: #66788a;
+            padding: 30px;
+        }
+
+        .note {
+            margin-top: 12px;
+            color: #66788a;
+            font-size: 13px;
+        }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" with page_title="كشف بعدد حالات الدرجات المعدلة" %}
+
+<main>
+    <div class="with-back"><nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=team.id %}<span class="sep">‹</span><a href="{% url 'grade_adjustments_report' team.id %}?{{ query }}">الكشوف</a><span class="sep">‹</span><span class="current">كشف بعدد حالات الدرجات المعدلة</span></nav><a href="{{ my_team_url|default:'/' }}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a></div>
+    <div class="toolbar">
+        <span class="spacer"></span>
+        <form method="get" class="period-form">
+            <label>
+                المدرسة
+                <select name="school" onchange="this.form.submit()">
+                    <option value="">جميع مدارس الفريق</option>
+                    {% for id, name in schools %}
+                    <option value="{{ id }}" {% if id|stringformat:"s" == school_id %}selected{% endif %}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>
+                الفصل الدراسي
+                <select name="semester" onchange="this.form.submit()">
+                    <option value="first" {% if semester == "first" %}selected{% endif %}>الأول</option>
+                    <option value="second" {% if semester == "second" %}selected{% endif %}>الثاني</option>
+                </select>
+            </label>
+            <label>
+                العام الدراسي
+                <select name="year" onchange="this.form.submit()">
+                    {% for year in years %}
+                    <option value="{{ year }}" {% if year == academic_year %}selected{% endif %}>{{ year|ar_year }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </form>
+    </div>
+
+    <section class="panel">
+        <div class="toolbar" style="margin-bottom: 8px;">
+            <div>
+                <h2>{{ summary.title }}</h2>
+                <p class="sub" style="margin: 0;">{{ summary.subtitle }} · يتحدث تلقائيًا من استمارات الفحص والتدقيق</p>
+            </div>
+            <span class="spacer"></span>
+            {% if summary.grand_total %}
+            <div class="export-group">
+                <a href="{% url 'grade_adjustments_summary_export' team.id 'word' %}?{{ summary_query }}"
+                   class="btn btn-word" title="تصدير بقالب Word الرسمي">⬇ Word</a>
+                <a href="{% url 'grade_adjustments_summary_export' team.id 'pdf' %}?{{ summary_query }}"
+                   class="btn btn-pdf" title="تصدير PDF بالقالب الرسمي">⬇ PDF</a>
+                <button type="button" class="btn pv-open" title="معاينة الكشف بالقالب الرسمي">👁 معاينة</button>
+                <a href="{% url 'grade_adjustments_summary_export' team.id 'pdf' %}?{{ summary_query }}&inline=1"
+                   target="_blank" rel="noopener" class="btn icon-btn" title="طباعة">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="stats" style="margin-top: 14px;">
+            <div class="stat"><strong>{{ summary.grand_total }}</strong>حالة تعديل</div>
+            <div class="stat"><strong>{{ summary.rows|length }}</strong>مادة</div>
+            <div class="stat"><strong>{{ schools_count }}</strong>مدرسة بها حالات</div>
+            {% if top_reason %}
+            <div class="stat wide"><strong>{{ top_reason.0 }}</strong>السبب الأكثر تكرارًا ({{ top_reason.1 }} حالة)</div>
+            {% endif %}
+        </div>
+
+        {% if table_rows %}
+        <div class="table-tools">
+            <input type="search" class="search-input" id="search" placeholder="ابحث باسم المادة...">
+        </div>
+
+        <div class="table-wrap">
+            <table class="summary" id="summary-table">
+                <thead>
+                    <tr>
+                        <th class="subject-col" data-type="text">المادة<span class="arrow">↕</span></th>
+                        {% for reason in reasons %}
+                        <th data-type="num">{{ reason }}<span class="arrow">↕</span></th>
+                        {% endfor %}
+                        {% if summary.has_other %}
+                        <th data-type="num">أسباب أخرى<span class="arrow">↕</span></th>
+                        {% endif %}
+                        <th data-type="num">المجموع<span class="arrow">↕</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in table_rows %}
+                    <tr>
+                        <td class="subject">{{ row.name }}</td>
+                        {% for value, level in row.cells %}
+                        <td class="h{{ level }}" data-value="{{ value }}">{% if value %}{{ value }}{% endif %}</td>
+                        {% endfor %}
+                        {% if summary.has_other %}
+                        <td class="h{{ row.other_cell.1 }}" data-value="{{ row.other_cell.0 }}">{% if row.other_cell.0 %}{{ row.other_cell.0 }}{% endif %}</td>
+                        {% endif %}
+                        <td class="total" data-value="{{ row.total }}">{{ row.total }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td class="label">المجموع</td>
+                        {% for total, pct in footer %}
+                        <td>{{ total }}</td>
+                        {% endfor %}
+                        {% if summary.has_other %}
+                        <td>{{ summary.other_total }}</td>
+                        {% endif %}
+                        <td>{{ summary.grand_total }}</td>
+                    </tr>
+                    <tr>
+                        <td class="label">النسبة المئوية لأسباب التعديل</td>
+                        {% for total, pct in footer %}
+                        <td>{{ pct }}%<div class="pct-bar"><span style="width: {{ pct }}%"></span></div></td>
+                        {% endfor %}
+                        {% if summary.has_other %}
+                        <td>{{ summary.other_percent }}%<div class="pct-bar"><span style="width: {{ summary.other_percent }}%"></span></div></td>
+                        {% endif %}
+                        <td>100%</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        {% if summary.has_other %}
+        <p class="note">«أسباب أخرى»: حالات اختار لها الفاحص سببًا مكتوبًا يدويًا غير الأسباب الستة.</p>
+        {% endif %}
+        {% else %}
+        <p class="empty">لا توجد حالات تعديل درجات للفصل المختار.</p>
+        {% endif %}
+    </section>
+</main>
+
+{% if table_rows %}
+<script>
+(function () {
+    const table = document.getElementById("summary-table");
+    const tbody = table.tBodies[0];
+    const allRows = Array.from(tbody.rows);
+    const headers = Array.from(table.tHead.rows[0].cells);
+    const search = document.getElementById("search");
+    let sortIndex = null;
+    let sortAsc = false;
+
+    function value(row, index, type) {
+        const cell = row.cells[index];
+        return type === "num" ? (parseFloat(cell.dataset.value) || 0) : cell.textContent.trim();
+    }
+
+    function render() {
+        const text = search.value.trim();
+        let rows = allRows.filter(function (row) {
+            return !text || row.cells[0].textContent.includes(text);
+        });
+        if (sortIndex !== null) {
+            const type = headers[sortIndex].dataset.type;
+            rows.sort(function (a, b) {
+                const x = value(a, sortIndex, type);
+                const y = value(b, sortIndex, type);
+                const r = type === "num" ? x - y : String(x).localeCompare(String(y), "ar");
+                return sortAsc ? r : -r;
+            });
+        }
+        tbody.innerHTML = "";
+        rows.forEach(function (row) { tbody.appendChild(row); });
+    }
+
+    headers.forEach(function (th, index) {
+        th.addEventListener("click", function () {
+            sortAsc = sortIndex === index ? !sortAsc : th.dataset.type === "text";
+            sortIndex = index;
+            headers.forEach(function (c) {
+                c.classList.remove("sorted");
+                c.querySelector(".arrow").textContent = "↕";
+            });
+            th.classList.add("sorted");
+            th.querySelector(".arrow").textContent = sortAsc ? "↑" : "↓";
+            render();
+        });
+    });
+
+    search.addEventListener("input", render);
+})();
+</script>
+{% endif %}
+{% include "dashboard/_preview_modal.html" %}
+</body>
+</html>

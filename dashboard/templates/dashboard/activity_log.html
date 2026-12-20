@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سجل العمليات – إدارة النظام</title>
+    {% include "dashboard/_report_styles.html" %}
+    {% include "dashboard/_admin_page_styles.html" %}
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" with page_title="سجل العمليات" %}
+
+<main>
+    {% include "dashboard/_admin_tabs.html" with active="log" %}
+
+    <div class="stats">
+        <div class="stat"><span>عمليات اليوم</span><strong>{{ stats.today }}</strong></div>
+        <div class="stat"><span>عمليات حذف خلال 7 أيام</span><strong>{{ stats.deletes_week }}</strong></div>
+        <div class="stat"><span>محاولات دخول فاشلة خلال 7 أيام</span><strong>{{ stats.failed_week }}</strong></div>
+        <div class="stat"><span>عناصر في سلة المحذوفات</span><strong>{{ stats.trash }}</strong></div>
+    </div>
+
+    <div class="panel">
+        <form method="get" class="filters">
+            <label>بحث
+                <input type="search" name="q" value="{{ filters.q }}" placeholder="اسم مستخدم، مدرسة، معلم...">
+            </label>
+            <label>العملية
+                <select name="action">
+                    <option value="">الكل</option>
+                    {% for value, label in actions %}
+                    <option value="{{ value }}" {% if filters.action == value %}selected{% endif %}>{{ label }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>النوع
+                <select name="type">
+                    <option value="">الكل</option>
+                    {% for t in types %}
+                    <option value="{{ t }}" {% if filters.type == t %}selected{% endif %}>{{ t }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>الفريق
+                <select name="team">
+                    <option value="">الكل</option>
+                    {% for id, name in teams.items %}
+                    <option value="{{ id }}" {% if filters.team == id|stringformat:"s" %}selected{% endif %}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>من تاريخ <input type="date" name="from" value="{{ filters.from }}"></label>
+            <label>إلى تاريخ <input type="date" name="to" value="{{ filters.to }}"></label>
+            <button type="submit" class="btn btn-primary">عرض</button>
+            <a href="{% url 'activity_log' %}" class="btn">مسح</a>
+        </form>
+    </div>
+
+    <div class="panel">
+        <h2>العمليات</h2>
+        <p class="sub">{{ page.paginator.count }} عملية مطابقة</p>
+        {% if page.object_list %}
+        <table class="log">
+            <thead>
+                <tr>
+                    <th>الوقت</th>
+                    <th>المستخدم</th>
+                    <th>العملية</th>
+                    <th>النوع</th>
+                    <th>التفاصيل</th>
+                    <th>الفريق</th>
+                    <th>الجهاز</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in page.object_list %}
+                <tr>
+                    <td class="when">{{ log.created_at|date:"Y-m-d H:i" }}</td>
+                    <td>{{ log.username }}</td>
+                    <td><span class="tag tag-{{ log.action }}">{{ log.get_action_display }}</span></td>
+                    <td>{{ log.target_type|default:"—" }}</td>
+                    <td>{{ log.description|default:"—" }}{% if log.target_id %} <span class="muted">#{{ log.target_id }}</span>{% endif %}</td>
+                    <td>{% if log.team %}{{ log.team }}{% else %}—{% endif %}</td>
+                    <td class="muted" dir="ltr">{{ log.ip|default:"" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% if page.has_other_pages %}
+        <div class="pager">
+            {% if page.has_previous %}<a href="?{{ query }}&page={{ page.previous_page_number }}">السابق</a>{% endif %}
+            <span>صفحة {{ page.number }} من {{ page.paginator.num_pages }}</span>
+            {% if page.has_next %}<a href="?{{ query }}&page={{ page.next_page_number }}">التالي</a>{% endif %}
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="empty">لا توجد عمليات مسجلة بعد. يبدأ التسجيل من لحظة تفعيل هذه الميزة.</div>
+        {% endif %}
+    </div>
+</main>
+</body>
+</html>

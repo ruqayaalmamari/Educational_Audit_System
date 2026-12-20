@@ -1,0 +1,14 @@
+{% if rows %}
+<div class="sx-vbars">
+    <div class="sx-vplot">
+        {% for r in rows %}
+        <div class="sx-vb" title="{{ r.label }}: {{ r.value }}{% if r.share is not None %} ({{ r.share }}%){% endif %}">
+            <span class="col"><span class="v">{{ r.value }}</span><i style="height: {{ r.height }}%; background: {{ r.color }}"></i></span>
+            <span class="l">{% if short %}{{ r.label|truncatechars:22 }}{% else %}{{ r.label }}{% endif %}</span>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+{% else %}
+<p class="empty">لا توجد بيانات بعد.</p>
+{% endif %}

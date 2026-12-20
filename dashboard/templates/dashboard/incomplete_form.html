@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>استمارة غير المستكمل – {{ f.student_name }}</title>
+    {% include "dashboard/_report_styles.html" %}
+    <style>
+        .if-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #fff; border: 1px solid #e3edf3; border-radius: 16px; padding: 10px 14px; margin: 0 0 12px; box-shadow: 0 6px 16px rgba(10,39,64,.06); }
+        .if-bar .meta { font-size: 13px; color: #475569; font-weight: bold; }
+        .if-bar .sp { flex: 1; }
+        .if-btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border: none; border-radius: 10px; background: #0a2740; color: #fff; font: inherit; font-weight: bold; cursor: pointer; text-decoration: none; }
+        .if-btn.light { background: #f1f5f9; color: #0a2740; }
+        .if-help { font-size: 12.5px; color: #64748b; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 6px 18px; }
+
+        .if-sheet { background: #fff; border: 1px solid #e3edf3; border-radius: 16px; padding: 20px 22px; box-shadow: 0 8px 20px rgba(10,39,64,.07); max-width: 900px; margin: 0 auto; color: #111827; }
+        .if-head { display: grid; grid-template-columns: 120px 1fr 120px; align-items: center; gap: 8px; }
+        .if-head img { width: 110px; }
+        .if-head .ttl { text-align: center; line-height: 1.55; }
+        .if-head .ttl .code { font-size: 12px; font-weight: bold; }
+        html body .if-head .ttl h1, html body .if-head .ttl h2 { color: #111827; }
+        .if-head .ttl h1 { margin: 0; font-size: 16px; }
+        .if-head .ttl h2 { margin: 0; font-size: 15px; }
+        .if-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 10px; margin: 10px 0 0; font-weight: bold; font-size: 14.5px; }
+        .if-line .grow { flex: 1; min-width: 180px; }
+        .fx { font: inherit; font-weight: bold; color: #0b1f4d; border: none; border-bottom: 1.5px dotted #64748b; background: transparent; padding: 2px 4px; min-width: 0; }
+        .fx:focus { outline: none; border-bottom-color: #0f7f86; background: #ecfeff; }
+        .fx.w-full { width: 100%; box-sizing: border-box; }
+        .fx.w-s { width: 70px; }
+        .fx.w-m { width: 130px; }
+
+        .if-table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; table-layout: fixed; border: 2px solid #374151; }
+        .if-table th, .if-table td { border: 1px solid #374151; padding: 0; vertical-align: middle; }
+        html body .if-table th { background: #e5e7eb; color: #111827; font-weight: bold; text-align: center; padding: 4px 3px; }
+        .if-table .sh th { background: #f1f5f9; font-size: 12px; }
+        .if-table .sh th.act { text-align: right; padding-inline-start: 8px; }
+        .if-table td.tool { background: #f3f4f6; padding: 4px; }
+        .if-table td.tool select { width: 100%; box-sizing: border-box; margin-bottom: 4px; font: inherit; font-size: 12px; padding: 4px; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; }
+        .if-table td.tool textarea[hidden], .if-table td.tool textarea.picked { display: none; }
+        .if-table td.tool textarea { width: 100%; box-sizing: border-box; min-height: 70px; resize: vertical; border: 1px dashed #cbd5e1; border-radius: 6px; font: inherit; font-size: 12.5px; background: #fff; padding: 4px; }
+        .if-table td.st { text-align: center; }
+        .st-btn { width: 100%; height: 100%; min-height: 92px; border: none; background: transparent; font-size: 22px; font-weight: 900; color: #15803d; cursor: pointer; }
+        .st-btn:hover { background: #ecfeff; }
+        .if-table td.act { padding: 3px 8px; font-weight: bold; font-size: 12.5px; white-space: nowrap; overflow: hidden; }
+        .if-table td.act .fx { width: calc(100% - 52px); font-size: 12px; }
+        .if-table td.dt { padding: 1px 2px; text-align: center; }
+        .if-table td.dt input { width: 100%; box-sizing: border-box; font: inherit; font-size: 11.5px; border: none; background: transparent; padding: 2px 0; }
+        .if-table td.dt .pt { display: none; font-size: 11.5px; }
+        .if-table tbody.blk { break-inside: avoid; }
+        .if-table tbody.blk + tbody.blk tr:first-child > * { border-top: 2px solid #374151; }
+
+        .sig { text-align: center; padding: 1px 2px !important; height: 30px; }
+        .sig .sig-view { min-height: 18px; display: flex; align-items: center; justify-content: center; }
+        .sig .sig-view img { max-width: 100%; max-height: 30px; display: block; }
+        .sig .sig-view .paper { font-size: 11px; color: #475569; font-weight: bold; }
+        .sig .sig-btns { display: flex; gap: 3px; justify-content: center; }
+        .sig .sig-btns button { border: 1px solid #cbd5e1; background: #fff; border-radius: 6px; font-size: 11px; padding: 0 5px; line-height: 18px; cursor: pointer; }
+        .sig .sig-btns button:hover { background: #ecfeff; border-color: #67e8f9; }
+        .sig[data-mode=""] .sig-btns .clr { display: none; }
+        .sig[data-mode="electronic"] .sig-btns [data-sig="electronic"], .sig[data-mode="paper"] .sig-btns [data-sig="paper"] { display: none; }
+
+        .if-note { margin: 8px 0 0; font-size: 12.5px; font-weight: bold; }
+        .if-foot { display: grid; grid-template-columns: auto repeat(3, 1fr); gap: 10px; align-items: start; margin-top: 14px; }
+        .if-foot .lbl0 { font-weight: bold; padding-top: 4px; }
+        .if-foot .who { text-align: center; display: grid; gap: 4px; }
+        .if-foot .who strong { font-size: 14px; }
+        .if-foot .who .fx { text-align: center; font-size: 13px; }
+        .if-foot .who .sig { height: auto; min-height: 50px; border: 1px dashed #cbd5e1; border-radius: 8px; }
+        .if-foot .who .sig .sig-view img { max-height: 48px; }
+
+        .sp-modal { position: fixed; inset: 0; z-index: 3000; background: rgba(15,23,42,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .sp-modal[hidden] { display: none; }
+        .sp-box { background: #fff; border-radius: 18px; width: min(540px, 100%); padding: 18px; box-shadow: 0 24px 60px rgba(0,0,0,.3); display: grid; gap: 10px; }
+        .sp-box h3 { margin: 0; color: #0a2740; font-size: 18px; }
+        .sp-box p { margin: 0; color: #64748b; font-size: 13px; }
+        .sp-wrap { position: relative; border: 2px solid #cbd5e1; border-radius: 14px; height: 210px; touch-action: none; }
+        .sp-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+        .sp-wrap .ln { position: absolute; inset-inline: 22px; bottom: 44px; border-bottom: 1.5px dashed #cbd5e1; pointer-events: none; }
+        .sp-acts { display: flex; gap: 8px; flex-wrap: wrap; }
+        .sp-acts button { flex: 1 1 auto; padding: 10px 14px; border-radius: 10px; border: none; font: inherit; font-weight: bold; cursor: pointer; }
+        .sp-acts .ok { background: #15803d; color: #fff; flex-basis: 100%; }
+        .sp-acts .cl { background: #f1f5f9; color: #334155; }
+        .sp-acts .cx { background: #fff; color: #64748b; border: 1px solid #e2e8f0; }
+        .sp-err { color: #b91c1c; font-weight: bold; font-size: 13px; }
+        .if-saved { position: fixed; bottom: 18px; left: 18px; background: #0a2740; color: #fff; padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: bold; opacity: 0; transition: opacity .2s; z-index: 50; }
+        .if-saved.on { opacity: .92; }
+
+        @page { size: A4 portrait; margin: 9mm 10mm; }
+        @media print {
+            html body .user-bar, header, nav, .with-back, .if-bar, .if-help, .site-footer, .if-saved, .sp-modal { display: none !important; }
+            html, html body { background: #fff !important; }
+            html body::before, html body::after { display: none !important; content: none !important; }
+            main { max-width: none !important; margin: 0 !important; padding: 0 !important; }
+            .if-sheet { border: none; box-shadow: none; padding: 0; max-width: none; }
+            .fx { border-bottom-color: #6b7280; }
+            .if-table { font-size: 11.5px; }
+            .if-table td.tool select { display: none !important; }
+            .if-table td.tool textarea.picked:not([hidden]) { display: block !important; }
+            .if-table td.tool textarea { border: none; min-height: 0; height: auto; resize: none; overflow: hidden; background: transparent; }
+            .if-head { grid-template-columns: 90px 1fr 90px; }
+            .if-head img { width: 82px; }
+            .if-line { margin-top: 6px; font-size: 13px; }
+            .if-table { margin-top: 6px; }
+            html body .if-table th { padding: 2px 3px; }
+            .if-table td.act { white-space: normal; font-size: 11px; padding: 1px 6px; }
+            .st-btn { min-height: 0; font-size: 18px; }
+            .sig { height: 22px; }
+            .sig .sig-view { min-height: 0; }
+            .sig .sig-view img { max-height: 22px; }
+            .if-foot { margin-top: 8px; break-inside: avoid; }
+            .if-foot .who .sig { min-height: 40px; }
+            .if-foot .who .sig .sig-view img { max-height: 40px; }
+            .if-table td.dt input { display: none; }
+            .if-table td.dt .pt { display: block; }
+            .sig .sig-btns, .sig .sig-view .paper { display: none !important; }
+            .if-foot .who .sig { border: none; }
+            .if-table th, .if-table td.tool { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            input::placeholder, textarea::placeholder { color: transparent; }
+        }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" with page_title="استمارة غير المستكمل لأدوات التقويم المستمر" %}
+
+<main>
+    <div class="with-back"><nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=team_id %}<span class="sep">‹</span><a href="{% url 'incomplete_forms' team_id %}?{{ back_query }}">غير المستكملين لأدوات التقويم</a><span class="sep">‹</span><span class="current">{{ f.student_name }}</span></nav><a href="{% url 'incomplete_forms' team_id %}?{{ back_query }}" class="back-icon" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a></div>
+
+    <div class="if-bar">
+        <span class="meta">العام الدراسي {{ f.academic_year|ar_year }} · الفصل {{ semester_label }}</span>
+        <span class="sp"></span>
+        <a class="if-btn light" href="{% url 'incomplete_forms' team_id %}?{{ back_query }}">📋 كل الاستمارات</a>
+        <button type="button" class="if-btn" onclick="window.print()">🖨️ طباعة / حفظ PDF</button>
+    </div>
+    <p class="if-help">
+        <span>✏️ اكتب مباشرة في الخانات، وتُحفظ تلقائيًا.</span>
+        <span>✔ اضغط خانة «سلّم» أو «لم يُسلّم».</span>
+        <span>🖊️ توقيع إلكتروني الآن · 📄 ورقي (يُترك فارغًا للتوقيع على النسخة المطبوعة) · ↺ مسح.</span>
+    </p>
+
+    <datalist id="schools">{% for name in school_names %}<option value="{{ name }}">{% endfor %}</datalist>
+    <datalist id="subjects">{% for s in subjects %}<option value="{{ s }}">{% endfor %}</datalist>
+    <datalist id="grades">{% for g in grades %}<option value="{{ g }}">{% endfor %}</datalist>
+
+    <section class="if-sheet">
+        <div class="if-head">
+            <img src="/static/img/moe_logo.png" alt="وزارة التعليم">
+            <div class="ttl">
+                <div class="code">(00)، ديسمبر 2022، آلية مراقبة وقياس (1)</div>
+                <h1>استمارة غير المستكمل لأدوات التقويم المستمر</h1>
+                <h2>عملية الفحص والتدقيق المستمر والنهائي</h2>
+            </div>
+            <span></span>
+        </div>
+
+        <div class="if-line">تُقر لجنة الفحص والتدقيق بمدرسة/ <span class="grow"><input class="fx w-full" data-field="school_name" list="schools" value="{{ f.school_name }}" autocomplete="off" data-stu="school"></span></div>
+        <div class="if-line">
+            الطالب/ـة <span class="grow"><input class="fx w-full" data-field="student_name" value="{{ f.student_name }}" data-stu="name" autocomplete="off"></span>
+            المقيد/ة بالصف/ <input class="fx w-m" data-field="grade" list="grades" value="{{ f.grade }}" autocomplete="off" data-stu="grade">
+            الشعبة/ <input class="fx w-s" data-field="section" value="{{ f.section }}" data-stu="section">
+        </div>
+        <div class="if-line">لديه/ـا قصور في استكمال أدوات التقويم المستمر والموضحة في الجدول أدناه:</div>
+
+        <table class="if-table">
+            <colgroup>
+                <col style="width:17%"><col style="width:6%"><col style="width:6%">
+                <col style="width:31%"><col style="width:12%"><col style="width:14%"><col style="width:14%">
+            </colgroup>
+            <thead>
+                <tr>
+                    <th>أدوات التقويم المستمر غير المستكملة<br>في مادة <input class="fx" style="width:110px; font-size:12.5px;" data-field="subject" list="subjects" value="{{ f.subject }}" autocomplete="off"></th>
+                    <th>سلّم</th>
+                    <th style="white-space:nowrap; font-size:11.5px;">لم يُسلّم</th>
+                    <th colspan="4">جهود المدرسة في متابعة الطالب/ـة</th>
+                </tr>
+            </thead>
+            {% for r in rows %}
+            <tbody class="blk" data-row="{{ r.i }}">
+                <tr class="sh">
+                    <td class="tool" rowspan="4"><select class="tool-pick" aria-label="اختر أداة التقويم"></select><textarea data-field="row.{{ r.i }}.tool" placeholder="اكتب أداة التقويم…"{% if not r.tool %} hidden{% endif %}>{{ r.tool }}</textarea></td>
+                    <td class="st" rowspan="4"><button type="button" class="st-btn" data-st="y" aria-label="سلّم">{% if r.status == "y" %}✔{% endif %}</button></td>
+                    <td class="st" rowspan="4"><button type="button" class="st-btn" data-st="n" aria-label="لم يُسلّم">{% if r.status == "n" %}✔{% endif %}</button></td>
+                    <th class="act">الإجراءات المتبعة مع الطالب/ـة:</th>
+                    <th>تاريخ المتابعة</th>
+                    <th>توقيع الطالب/ـة</th>
+                    <th>توقيع ولي أمر الطالب/ـة</th>
+                </tr>
+                {% for a in r.acts %}
+                <tr>
+                    <td class="act">{{ a.n }}) {% if a.j == 2 %}أخرى/ <input class="fx" data-field="row.{{ r.i }}.other" value="{{ r.other }}">{% else %}{{ a.label }}{% endif %}</td>
+                    <td class="dt"><input type="date" data-field="row.{{ r.i }}.date.{{ a.j }}" value="{{ a.date }}"><span class="pt"></span></td>
+                    <td class="sig" data-slot="{{ a.s_slot }}" data-mode="{{ a.s.mode|default:'' }}" data-who="توقيع الطالب/ـة">
+                        <div class="sig-view">{% if a.s.mode == 'electronic' and a.s.uri %}<img src="{{ a.s.uri }}" alt="">{% elif a.s.mode == 'paper' %}<span class="paper">📄 ورقي</span>{% endif %}</div>
+                        <div class="sig-btns"><button type="button" data-sig="electronic" title="توقيع إلكتروني">🖊️</button><button type="button" data-sig="paper" title="توقيع ورقي">📄</button><button type="button" data-sig="" class="clr" title="مسح">↺</button></div>
+                    </td>
+                    <td class="sig" data-slot="{{ a.p_slot }}" data-mode="{{ a.p.mode|default:'' }}" data-who="توقيع ولي أمر الطالب/ـة">
+                        <div class="sig-view">{% if a.p.mode == 'electronic' and a.p.uri %}<img src="{{ a.p.uri }}" alt="">{% elif a.p.mode == 'paper' %}<span class="paper">📄 ورقي</span>{% endif %}</div>
+                        <div class="sig-btns"><button type="button" data-sig="electronic" title="توقيع إلكتروني">🖊️</button><button type="button" data-sig="paper" title="توقيع ورقي">📄</button><button type="button" data-sig="" class="clr" title="مسح">↺</button></div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            {% endfor %}
+        </table>
+
+        <p class="if-note">• ملاحظة/ في حالة تعذر التواصل مع الطالب أو ولي أمره فإنه يحق للجنة الفحص والتدقيق بالمدرسة اتخاذ الإجراء المناسب وفقًا لما جاء في ضوابط الفحص والتدقيق النهائي.</p>
+
+        <div class="if-foot">
+            <span class="lbl0">توقيع/</span>
+            {% for s in footer %}
+            <div class="who">
+                <strong>{{ s.label }}</strong>
+                <input class="fx" data-field="{{ s.key }}" value="{{ s.name }}" placeholder="الاسم">
+                <div class="sig" data-slot="{{ s.key }}" data-mode="{{ s.sig.mode|default:'' }}" data-who="{{ s.label }}">
+                    <div class="sig-view">{% if s.sig.mode == 'electronic' and s.sig.uri %}<img src="{{ s.sig.uri }}" alt="">{% elif s.sig.mode == 'paper' %}<span class="paper">📄 ورقي</span>{% endif %}</div>
+                    <div class="sig-btns"><button type="button" data-sig="electronic" title="توقيع إلكتروني">🖊️ إلكتروني</button><button type="button" data-sig="paper" title="توقيع ورقي">📄 ورقي</button><button type="button" data-sig="" class="clr" title="مسح">↺</button></div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    {{ tools_map|json_script:"tools-map" }}
+    <div class="if-saved" id="ifSaved">✔ حُفظ</div>
+    <div class="sp-modal" id="spModal" hidden role="dialog" aria-modal="true">
+        <div class="sp-box">
+            <h3>🖊️ <span id="spTitle">التوقيع</span></h3>
+            <p id="spWho"></p>
+            <div class="sp-wrap"><canvas id="spCanvas"></canvas><span class="ln"></span></div>
+            <div class="sp-err" id="spErr" hidden>يرجى التوقيع أولًا داخل المربع.</div>
+            <div class="sp-acts">
+                <button type="button" class="ok" id="spOk">✔ اعتماد التوقيع</button>
+                <button type="button" class="cl" id="spClear">↺ مسح</button>
+                <button type="button" class="cx" id="spCancel">إلغاء</button>
+            </div>
+        </div>
+    </div>
+</main>
+<script>
+(function () {
+    var URL = location.pathname;
+    var CSRF = (document.cookie.match(/csrftoken=([^;]+)/) || [])[1] || "{{ csrf_token }}";
+    var toast = document.getElementById("ifSaved"), tmr;
+    function saved() { toast.classList.add("on"); clearTimeout(tmr); tmr = setTimeout(function () { toast.classList.remove("on"); }, 900); }
+    function post(body) {
+        return fetch(URL, { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json", "X-CSRFToken": CSRF }, body: JSON.stringify(body) })
+            .then(function (r) { return r.json(); })
+            .catch(function () { alert("تعذّر الحفظ، تحقق من الاتصال."); return { ok: false }; });
+    }
+
+    // ----- الحقول النصية والتواريخ: حفظ عند الخروج من الخانة -----
+    function fmtDate(v) { if (!v) return ""; var p = v.split("-"); return p.length === 3 ? (+p[2]) + "/" + (+p[1]) + "/" + p[0] : v; }
+    function fitTA(t) { t.style.height = "auto"; t.style.height = Math.max(t.scrollHeight, 70) + "px"; }
+    document.querySelectorAll("[data-field]").forEach(function (el) {
+        var last = el.value;
+        if (el.type === "date") { el.nextElementSibling.textContent = fmtDate(el.value); }
+        if (el.tagName === "TEXTAREA") { fitTA(el); el.addEventListener("input", function () { fitTA(el); }); }
+        function commit() {
+            if (el.value === last) return;
+            if (el.getAttribute("data-field") === "student_name" && !el.value.trim()) { el.value = last; return; }
+            var v = el.value;
+            post({ field: el.getAttribute("data-field"), value: v }).then(function (d) {
+                if (d.ok) { last = v; saved(); if (el.type === "date") el.nextElementSibling.textContent = fmtDate(v); }
+                else if (d.error) alert(d.error);
+            });
+        }
+        el.addEventListener(el.type === "date" ? "change" : "blur", commit);
+    });
+
+    // ----- أدوات التقويم: نفس أدوات استمارة الفحص والتدقيق للمادة المختارة -----
+    var TOOLS = {};
+    try { TOOLS = JSON.parse(document.getElementById("tools-map").textContent); } catch (e) {}
+    var subjInput = document.querySelector('[data-field="subject"]');
+    var MANUAL = "__manual__";
+    function fillPickers() {
+        var list = TOOLS[(subjInput.value || "").trim()] || [];
+        document.querySelectorAll("select.tool-pick").forEach(function (sel) {
+            var ta = sel.nextElementSibling, v = ta.value.trim();
+            sel.innerHTML = "";
+            var o0 = document.createElement("option"); o0.value = ""; o0.textContent = list.length ? "— اختر الأداة —" : "— اختر المادة أولًا أو اكتب يدويًا —"; sel.appendChild(o0);
+            list.forEach(function (n) { var o = document.createElement("option"); o.value = n; o.textContent = n; sel.appendChild(o); });
+            var om = document.createElement("option"); om.value = MANUAL; om.textContent = "✏️ أداة أخرى (كتابة يدوية)"; sel.appendChild(om);
+            if (!v) { sel.value = ""; ta.hidden = true; ta.classList.remove("picked"); }
+            else if (list.indexOf(v) >= 0) { sel.value = v; ta.hidden = false; ta.classList.add("picked"); }
+            else { sel.value = MANUAL; ta.hidden = false; ta.classList.remove("picked"); }
+        });
+    }
+    document.querySelectorAll("select.tool-pick").forEach(function (sel) {
+        sel.addEventListener("change", function () {
+            var ta = sel.nextElementSibling;
+            if (sel.value === MANUAL) { ta.hidden = false; ta.classList.remove("picked"); ta.value = ""; ta.focus(); return; }
+            ta.value = sel.value; ta.hidden = !sel.value; ta.classList.toggle("picked", !!sel.value); fitTA(ta);
+            ta.dispatchEvent(new Event("blur"));
+        });
+    });
+    fillPickers();
+    subjInput.addEventListener("change", fillPickers);
+
+    // ----- سلّم / لم يُسلّم -----
+    document.querySelectorAll(".st-btn").forEach(function (b) {
+        b.addEventListener("click", function () {
+            var blk = b.closest("tbody"), i = blk.getAttribute("data-row");
+            var v = b.textContent.trim() ? "" : b.getAttribute("data-st");
+            post({ field: "row." + i + ".status", value: v }).then(function (d) {
+                if (!d.ok) return;
+                blk.querySelectorAll(".st-btn").forEach(function (x) { x.textContent = x.getAttribute("data-st") === v ? "✔" : ""; });
+                saved();
+            });
+        });
+    });
+
+    // ----- التوقيعات: إلكتروني أو ورقي -----
+    var modal = document.getElementById("spModal"), cv = document.getElementById("spCanvas"), cx = cv.getContext("2d");
+    var cur = null, down = false, has = false, prev = null;
+    function setup() {
+        var r = cv.getBoundingClientRect(), k = window.devicePixelRatio || 1;
+        cv.width = Math.round(r.width * k); cv.height = Math.round(r.height * k);
+        cx.setTransform(k, 0, 0, k, 0, 0); cx.lineWidth = 2.6; cx.lineCap = "round"; cx.lineJoin = "round"; cx.strokeStyle = "#0b1f4d";
+        cx.clearRect(0, 0, r.width, r.height); has = false; document.getElementById("spErr").hidden = true;
+    }
+    function at(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    cv.addEventListener("pointerdown", function (e) { down = true; prev = at(e); cv.setPointerCapture(e.pointerId); e.preventDefault(); });
+    cv.addEventListener("pointermove", function (e) { if (!down) return; var p = at(e); cx.beginPath(); cx.moveTo(prev.x, prev.y); cx.lineTo(p.x, p.y); cx.stroke(); prev = p; has = true; e.preventDefault(); });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) { cv.addEventListener(ev, function () { down = false; }); });
+    function trimmed() {
+        var w = cv.width, h = cv.height, d = cx.getImageData(0, 0, w, h).data, a = w, b = h, c = -1, e = -1;
+        for (var y = 0; y < h; y += 2) for (var x = 0; x < w; x += 2) if (d[(y * w + x) * 4 + 3] > 10) { if (x < a) a = x; if (x > c) c = x; if (y < b) b = y; if (y > e) e = y; }
+        if (c < 0) return null;
+        a = Math.max(0, a - 10); b = Math.max(0, b - 10); c = Math.min(w, c + 10); e = Math.min(h, e + 10);
+        var o = document.createElement("canvas"); o.width = c - a; o.height = e - b;
+        o.getContext("2d").drawImage(cv, a, b, o.width, o.height, 0, 0, o.width, o.height);
+        return o.toDataURL("image/png");
+    }
+    function render(cell, mode, uri) {
+        cell.setAttribute("data-mode", mode);
+        cell.querySelector(".sig-view").innerHTML = mode === "electronic" && uri ? '<img alt="" src="' + uri + '">' : (mode === "paper" ? '<span class="paper">📄 ورقي</span>' : "");
+    }
+    document.querySelectorAll(".sig [data-sig]").forEach(function (b) {
+        b.addEventListener("click", function () {
+            var cell = b.closest(".sig"), slot = cell.getAttribute("data-slot"), mode = b.getAttribute("data-sig");
+            if (mode === "electronic") {
+                cur = cell;
+                document.getElementById("spTitle").textContent = cell.getAttribute("data-who");
+                var nm = document.querySelector('[data-field="student_name"]').value;
+                var who = cell.closest(".who"); var nmInput = who ? who.querySelector("input.fx") : null;
+                document.getElementById("spWho").textContent = nmInput ? (nmInput.value || "") : ("الطالب/ـة: " + nm);
+                modal.hidden = false; setup(); return;
+            }
+            if (mode === "" && !confirm("مسح هذا التوقيع؟")) return;
+            post({ sig: slot, mode: mode }).then(function (d) { if (d.ok) { render(cell, mode, ""); saved(); } });
+        });
+    });
+    document.getElementById("spClear").addEventListener("click", setup);
+    document.getElementById("spCancel").addEventListener("click", function () { modal.hidden = true; cur = null; });
+    document.getElementById("spOk").addEventListener("click", function () {
+        var data = has ? trimmed() : null;
+        if (!data) { document.getElementById("spErr").hidden = false; return; }
+        var cell = cur;
+        post({ sig: cell.getAttribute("data-slot"), mode: "electronic", data: data }).then(function (d) {
+            if (d.ok) { render(cell, "electronic", data); modal.hidden = true; saved(); }
+            else alert(d.error || "تعذّر حفظ التوقيع");
+        });
+    });
+
+    // عند الطباعة: تكبير مربعات الأدوات لتظهر كاملة
+    window.addEventListener("beforeprint", function () { document.querySelectorAll("textarea[data-field]").forEach(function (t) { t.style.height = "auto"; if (t.scrollHeight) t.style.height = t.scrollHeight + "px"; }); });
+})();
+</script>
+<script src="/static/js/student_lookup.js?v=2" data-url="{% url 'student_lookup' team_id %}"></script>
+</body>
+</html>

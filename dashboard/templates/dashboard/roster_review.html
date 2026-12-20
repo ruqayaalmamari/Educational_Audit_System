@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مراجعة كشوف المعلمين – {{ team.name }}</title>
+    {% include "dashboard/_report_styles.html" %}
+    <style>
+        .rv-wrap { max-width: 980px; margin: 0 auto; }
+        .rv-head { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 18px; }
+        .rv-stat { background: #fff; border: 1px solid #e3edf3; border-radius: 16px; padding: 14px 16px; box-shadow: 0 6px 16px rgba(10,39,64,.06); border-top: 4px solid var(--c); }
+        .rv-stat .l { font-size: 13px; color: #64748b; font-weight: bold; }
+        .rv-stat .v { font-size: 30px; font-weight: 900; color: #0a2740; margin-top: 2px; }
+        .rv-stat .n { font-size: 12.5px; color: #64748b; }
+        .rv-bar { height: 7px; border-radius: 999px; background: #e2e8f0; margin-top: 8px; overflow: hidden; }
+        .rv-bar i { display: block; height: 100%; background: #16a34a; border-radius: 999px; }
+
+        .rv-h2 { font-size: 18px; color: #0a2740; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+        .rv-done { text-align: center; padding: 26px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 18px; color: #166534; font-weight: bold; font-size: 17px; margin-bottom: 18px; }
+
+        .rv-list { display: grid; gap: 10px; margin: 0 0 20px; }
+        .rv-item { display: grid; grid-template-columns: 56px 1fr auto; gap: 14px; align-items: center; background: #fff; border: 1px solid #e3edf3; border-radius: 16px; padding: 14px 16px; box-shadow: 0 6px 16px rgba(10,39,64,.05); border-inline-start: 5px solid var(--c); }
+        .rv-item.zero { opacity: .6; box-shadow: none; border-inline-start-color: #cbd5e1; padding: 10px 16px; }
+        .rv-num { width: 56px; height: 56px; border-radius: 14px; background: var(--bg); color: var(--c); display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; font-size: 22px; line-height: 1; }
+        .rv-num small { font-size: 16px; margin-bottom: 2px; }
+        .rv-item.zero .rv-num { background: #f1f5f9; color: #94a3b8; height: 44px; font-size: 18px; }
+        .rv-txt strong { display: block; font-size: 15.5px; color: #0a2740; }
+        .rv-txt .m { font-size: 13px; color: #64748b; margin-top: 2px; }
+        .rv-txt .t { font-size: 13px; color: #0a2740; margin-top: 4px; font-weight: bold; }
+        .rv-txt .t::before { content: "المطلوب: "; color: var(--c); }
+        .rv-item.zero .rv-txt .m, .rv-item.zero .rv-txt .t { display: none; }
+        .rv-go { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 12px; background: var(--c); color: #fff !important; font-weight: bold; text-decoration: none !important; white-space: nowrap; }
+        .rv-go:hover { filter: brightness(.92); }
+        .rv-ok { color: #16a34a; font-weight: bold; font-size: 13px; white-space: nowrap; }
+        .k-form { --c: #0e7490; --bg: #cffafe; }
+        .k-new { --c: #0f766e; --bg: #ccfbf1; }
+        .k-missing { --c: #b45309; --bg: #fef3c7; }
+        .k-changed { --c: #c2410c; --bg: #ffedd5; }
+
+        .rv-two { display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px; }
+        .rv-box { background: #fff; border: 1px solid #e3edf3; border-radius: 16px; padding: 14px 16px; box-shadow: 0 6px 16px rgba(10,39,64,.05); }
+        .rv-box ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+        .rv-box li { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+        .rv-box li a { color: #0a2740 !important; text-decoration: none !important; flex: 1; min-width: 0; }
+        .rv-box li a:hover { color: #0e7490 !important; }
+        .rv-box li b { min-width: 28px; text-align: center; padding: 1px 8px; border-radius: 999px; background: #e0f2fe; color: #0369a1; font-size: 13px; }
+        .rv-box .muted { color: #64748b; font-size: 13px; }
+        .rv-links { display: grid; gap: 8px; }
+        .rv-links a { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 12px; background: #f8fafc; border: 1px solid #e2e8f0; color: #0a2740 !important; text-decoration: none !important; font-weight: bold; font-size: 14px; }
+        .rv-links a:hover { background: #ecfeff; border-color: #67e8f9; }
+
+        @media (max-width: 760px) {
+            .rv-head { grid-template-columns: 1fr 1fr; }
+            .rv-head .rv-stat:first-child { grid-column: 1 / -1; }
+            .rv-item { grid-template-columns: 48px 1fr; }
+            .rv-num { width: 48px; height: 48px; font-size: 19px; }
+            .rv-go, .rv-ok { grid-column: 1 / -1; justify-content: center; }
+            .rv-two { grid-template-columns: 1fr; }
+        }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" %}
+
+<main>
+    <div class="with-back"><nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=team_id %}<span class="sep">‹</span><span class="current">مراجعة كشوف المعلمين</span></nav><a href="{% url 'team_detail' team_id %}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a></div>
+
+    <div class="rv-wrap">
+        <div class="rv-head">
+            <div class="rv-stat" style="--c:{% if rc.total_review %}#0e7490{% else %}#16a34a{% endif %}"><div class="l">بنود تنتظر قرارك</div><div class="v">{{ rc.total_review }}</div><div class="n">{% if rc.total_review %}راجعها من القائمة أدناه{% else %}لا شيء معلّق{% endif %}</div></div>
+            <div class="rv-stat" style="--c:#16a34a"><div class="l">تغطية الفحص</div><div class="v">{{ rc.coverage.pct }}%</div><div class="rv-bar"><i style="width: {{ rc.coverage.pct }}%"></i></div><div class="n">فُحص {{ rc.coverage.done }} من {{ rc.coverage.total }} معلم</div></div>
+            <div class="rv-stat" style="--c:#64748b"><div class="l">الكشوف الواصلة</div><div class="v">{{ rc.schools_with }} / {{ rc.schools_total }}</div><div class="n">{% if rc.schools_without %}لم يصل: {% for t, n in rc.schools_without_by_type %}{{ n }} {{ t }}{% if not forloop.last %}، {% endif %}{% endfor %}{% else %}كل مدارس الفريق{% endif %}</div></div>
+        </div>
+
+        {% if not rc.total_review %}
+        <div class="rv-done">✔ لا توجد بنود تحتاج مراجعة الآن. ستظهر هنا عند إضافة فاحص معلمًا من الاستمارة أو عند وصول كشوف المدارس.</div>
+        {% endif %}
+
+        <h2 class="rv-h2">📋 ما المطلوب منك</h2>
+        <div class="rv-list">
+            {% for g in guide %}
+            <div class="rv-item k-{{ g.kind }}{% if not g.n %} zero{% endif %}">
+                <div class="rv-num"><small>{{ g.icon }}</small>{{ g.n }}</div>
+                <div class="rv-txt">
+                    <strong>{{ g.title }}</strong>
+                    <div class="m">{{ g.means }}</div>
+                    <div class="t">{{ g.todo }}</div>
+                </div>
+                {% if g.n %}<a class="rv-go" href="{% url 'team_teachers' team_id %}?status=review_{{ g.kind }}">مراجعة ←</a>{% else %}<span class="rv-ok">✔ لا يوجد</span>{% endif %}
+            </div>
+            {% endfor %}
+        </div>
+
+        <div class="rv-two">
+            <div class="rv-box">
+                <h2 class="rv-h2">🏫 مدارس فيها بنود معلّقة</h2>
+                {% if top_schools %}
+                <ul>
+                    {% for s in top_schools %}
+                    <li><a href="{% url 'team_teachers' team_id %}?school={{ s.id }}&status=review">{{ s.name }}</a><b>{{ s.n }}</b></li>
+                    {% endfor %}
+                </ul>
+                {% if more_schools %}<p class="muted">و{{ more_schools }} مدارس أخرى.</p>{% endif %}
+                {% else %}
+                <p class="muted">لا توجد.</p>
+                {% endif %}
+            </div>
+            <div class="rv-box">
+                <h2 class="rv-h2">🔗 روابط سريعة</h2>
+                <div class="rv-links">
+                    <a href="{% url 'team_teachers' team_id %}">👩‍🏫 كشوف المعلمين كاملة <span>←</span></a>
+                    <a href="{% url 'team_teachers' team_id %}?status=pending">⏳ معلمون لم يُفحصوا <span>{{ rc.coverage.remaining }}</span></a>
+                    <a href="{% url 'team_teachers' team_id %}?status=excluded">⊘ غير خاضعين للفحص <span>{{ rc.excluded }}</span></a>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>غير المستكملين لأدوات التقويم – {{ team.name }}</title>
+    {% include "dashboard/_report_styles.html" %}
+    <style>
+        .inc-grid { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 18px; align-items: start; }
+        @media (max-width: 900px) { .inc-grid { grid-template-columns: 1fr; } }
+        .inc-grid .panel { margin-bottom: 0; }
+        .step-title { display: flex; align-items: center; gap: 10px; margin: 0 0 6px; font-size: 17px; color: #0a2740; }
+        .field { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
+        .field label { font-size: 13px; font-weight: bold; color: #4b6075; }
+        .field input, .field select { padding: 9px 11px; border: 1px solid #d5dee8; border-radius: 9px; font: inherit; font-size: 14px; background: #fbfcfd; }
+        .field input:focus, .field select:focus { outline: none; border-color: #1b5a86; background: #fff; }
+        .field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+        .actions-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+        .btn-green { background: #15803d; }
+        .hint { margin: 8px 0 0; color: #66788a; font-size: 12.5px; line-height: 1.6; }
+        .sch-group { margin-bottom: 16px; }
+        .sch-group h3 { margin: 0 0 8px; font-size: 15px; color: #0a2740; display: flex; align-items: center; gap: 8px; }
+        .sch-group h3 .n { font-size: 12px; background: #eef3f8; color: #4b6075; padding: 1px 9px; border-radius: 999px; }
+        .inc-list { display: grid; gap: 8px; }
+        .inc-item { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border: 1px solid #e3edf3; border-radius: 12px; background: #fff; text-decoration: none; color: #0a2740; transition: box-shadow .15s, border-color .15s; }
+        .inc-item:hover { border-color: #9cc7e0; box-shadow: 0 6px 16px rgba(10,39,64,.08); }
+        .inc-item .ic { flex: none; width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; background: #fff4e5; font-size: 18px; }
+        .inc-item .tx { flex: 1; min-width: 0; display: grid; gap: 2px; }
+        .inc-item .tx strong { font-size: 15px; }
+        .inc-item .tx small { color: #64748b; font-size: 12.5px; }
+        .chip { font-size: 12px; font-weight: bold; padding: 3px 10px; border-radius: 999px; background: #f1f5f9; color: #475569; white-space: nowrap; }
+        .chip.ok { background: #dcfce7; color: #15803d; }
+        .del-form { margin: 0; }
+        .del-btn { border: 1px solid #fecaca; background: #fff; color: #b42318; border-radius: 9px; padding: 6px 10px; cursor: pointer; font: inherit; font-size: 13px; }
+        .del-btn:hover { background: #fdecec; }
+        .messages { margin: 0 0 14px; padding: 0; list-style: none; display: grid; gap: 8px; }
+        .messages li { padding: 10px 14px; border-radius: 10px; font-weight: bold; }
+        .messages .success { background: #e7f6ee; color: #15803d; }
+        .messages .error { background: #fdecec; color: #b42318; }
+        .empty { text-align: center; color: #66788a; padding: 28px; }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" with page_title="استمارة غير المستكمل لأدوات التقويم المستمر" %}
+
+<main>
+    <div class="with-back"><nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=team_id %}<span class="sep">‹</span><span class="current">الحاصلون على صفر وغير المستكملين</span><span class="sep">‹</span><span class="current">غير المستكملين لأدوات التقويم</span></nav><a href="{% url 'team_detail' team_id %}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a></div>
+    <div class="toolbar">
+        <span class="spacer"></span>
+        <form method="get" class="period-form">
+            <label>الفصل الدراسي
+                <select name="semester" onchange="this.form.submit()">
+                    <option value="first" {% if semester == "first" %}selected{% endif %}>الأول</option>
+                    <option value="second" {% if semester == "second" %}selected{% endif %}>الثاني</option>
+                </select>
+            </label>
+            <label>العام الدراسي
+                <select name="year" onchange="this.form.submit()">
+                    {% for year in years %}<option value="{{ year }}" {% if year == academic_year %}selected{% endif %}>{{ year|ar_year }}</option>{% endfor %}
+                </select>
+            </label>
+        </form>
+    </div>
+
+    {% if messages %}<ul class="messages">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}
+
+    <datalist id="schools">{% for name in school_names %}<option value="{{ name }}">{% endfor %}</datalist>
+    <datalist id="subjects">{% for s in subjects %}<option value="{{ s }}">{% endfor %}</datalist>
+    <datalist id="grades">{% for g in grades %}<option value="{{ g }}">{% endfor %}</datalist>
+
+    <div class="inc-grid">
+        <form method="post" class="panel">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create">
+            <h2 class="step-title">＋ استمارة جديدة</h2>
+            <p class="sub" style="margin: 0;">استمارة لكل طالب في مادة. بعد الإنشاء تُفتح الاستمارة لتعبئتها وتوقيعها.</p>
+            <div class="field"><label>المدرسة</label><input type="text" name="school_name" list="schools" autocomplete="off" data-stu="school"></div>
+            <div class="field"><label>اسم الطالب/ـة *</label><input type="text" name="student_name" required data-stu="name" autocomplete="off" placeholder="اكتب الاسم أو رقم الطالب لاختياره من الكشف"></div>
+            <div class="field-row">
+                <div class="field"><label>الصف</label><input type="text" name="grade" list="grades" value="الثاني عشر" autocomplete="off" data-stu="grade"></div>
+                <div class="field"><label>الشعبة</label><input type="text" name="section" data-stu="section"></div>
+            </div>
+            <div class="field"><label>المادة</label><input type="text" name="subject" list="subjects" autocomplete="off"></div>
+            <div class="actions-row"><button type="submit" class="btn btn-green">＋ إنشاء وفتح الاستمارة</button></div>
+        </form>
+
+        <section class="panel">
+            <h2 class="step-title">📋 الاستمارات</h2>
+            <p class="sub" style="margin: 0 0 12px;">{{ forms_count }} استمارة · العام الدراسي {{ academic_year|ar_year }} · الفصل {{ semester_name }}</p>
+            {% for school, items in groups %}
+            <div class="sch-group">
+                <h3>🏫 {{ school }} <span class="n">{{ items|length }}</span></h3>
+                <div class="inc-list">
+                    {% for f in items %}
+                    <div class="inc-item">
+                        <a class="ic" href="{% url 'incomplete_form_edit' team_id f.id %}?{{ query }}" style="text-decoration:none;">⏳</a>
+                        <a class="tx" href="{% url 'incomplete_form_edit' team_id f.id %}?{{ query }}" style="text-decoration:none; color:inherit;">
+                            <strong>{{ f.student_name }}</strong>
+                            <small>{{ f.subject|default:"— المادة —" }}{% if f.grade %} · الصف {{ f.grade }}{% endif %}{% if f.section %} / {{ f.section }}{% endif %}</small>
+                        </a>
+                        <span class="chip">{{ f.tools_count }} أداة</span>
+                        <span class="chip{% if f.signed_footer == f.footer_total %} ok{% endif %}">✍ {{ f.signed_footer }}/{{ f.footer_total }}</span>
+                        {% if f.can_delete %}
+                        <form method="post" class="del-form" onsubmit="return confirm('حذف استمارة {{ f.student_name|escapejs }}؟');">
+                            {% csrf_token %}<input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="{{ f.id }}">
+                            <button type="submit" class="del-btn" title="حذف">🗑</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+            {% empty %}
+            <p class="empty">لا توجد استمارات لهذا الفصل بعد. أنشئ أول استمارة من النموذج المجاور.</p>
+            {% endfor %}
+            <p class="hint">✍ عدد توقيعات (معلم المادة، المعلم الأول، مدير المدرسة) المكتملة إلكترونيًا أو المحددة ورقيًا.</p>
+        </section>
+    </div>
+</main>
+<script src="/static/js/student_lookup.js?v=2" data-url="{% url 'student_lookup' team_id %}"></script>
+</body>
+</html>

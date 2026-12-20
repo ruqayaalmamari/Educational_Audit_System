@@ -1,0 +1,271 @@
+{# ===== توقيع المعلم: يُسأل عنه عند كل حفظ أو معاينة ===== #}
+<div class="tsig-modal" id="tsig-modal" hidden role="dialog" aria-modal="true" aria-labelledby="tsig-title">
+    <div class="tsig-box">
+        {# ----- الخطوة 1: توقيع الفاحص ----- #}
+        <div class="tsig-step" id="xsig-choose" hidden>
+            <div class="tsig-steps"><span class="on">١ {% if is_bilingual %}Examiner{% else %}توقيع الفاحص{% endif %}</span><span>٢ {% if is_bilingual %}Teacher{% else %}توقيع المعلم{% endif %}</span></div>
+            <h3>🖋️ {% if is_bilingual %}Your signature (examiner){% else %}توقيعك (الفاحص){% endif %}</h3>
+            <p class="tsig-sub">{% if is_bilingual %}Sign this form electronically before the teacher.{% else %}وقّع على الاستمارة إلكترونيًا قبل توقيع المعلم.{% endif %}</p>
+            <div class="tsig-current xsig-current">
+                <span>{% if is_bilingual %}Your saved signature{% else %}توقيعك المحفوظ{% endif %}</span>
+                <img id="xsig-img" alt="{% if is_bilingual %}Examiner signature{% else %}توقيع الفاحص{% endif %}">
+            </div>
+            <button type="button" class="tsig-opt tsig-keep" id="xsig-use">✔ {% if is_bilingual %}Sign with my saved signature{% else %}التوقيع بتوقيعي المحفوظ{% endif %}</button>
+            <button type="button" class="tsig-opt tsig-elec" id="xsig-new">🖊️ {% if is_bilingual %}Draw a new signature{% else %}رسم توقيع جديد{% endif %}</button>
+            <button type="button" class="tsig-cancel" data-cancel>{% if is_bilingual %}Cancel – back to the form{% else %}إلغاء والعودة للاستمارة{% endif %}</button>
+        </div>
+
+        <div class="tsig-step" id="xsig-pad" hidden>
+            <div class="tsig-steps"><span class="on">١ {% if is_bilingual %}Examiner{% else %}توقيع الفاحص{% endif %}</span><span>٢ {% if is_bilingual %}Teacher{% else %}توقيع المعلم{% endif %}</span></div>
+            <h3>🖋️ {% if is_bilingual %}Examiner signs here{% else %}يوقّع الفاحص هنا{% endif %}</h3>
+            <p class="tsig-sub">{% if is_bilingual %}It will also be saved as your signature for future forms.{% else %}سيُحفظ أيضًا توقيعًا لك في «توقيعي» للاستمارات القادمة.{% endif %}</p>
+            <div class="tsig-canvas-wrap"><canvas id="xsig-canvas"></canvas><span class="tsig-line"></span></div>
+            <p class="tsig-err" id="xsig-err" hidden>{% if is_bilingual %}Please sign first.{% else %}يرجى التوقيع أولًا داخل المربع.{% endif %}</p>
+            <div class="tsig-actions">
+                <button type="button" class="tsig-btn tsig-save" id="xsig-save">✔ {% if is_bilingual %}Confirm &amp; continue to the teacher{% else %}اعتماد توقيعي والانتقال لتوقيع المعلم{% endif %}</button>
+                <button type="button" class="tsig-btn tsig-clear" id="xsig-clear">↺ {% if is_bilingual %}Clear{% else %}مسح{% endif %}</button>
+                <button type="button" class="tsig-btn tsig-back" id="xsig-back">{% if is_bilingual %}Back{% else %}رجوع{% endif %}</button>
+            </div>
+        </div>
+
+        {# ----- الخطوة 2: توقيع المعلم ----- #}
+        <div class="tsig-step" id="tsig-choose">
+            <div class="tsig-steps xsig-only"><span class="done">✔ {% if is_bilingual %}Examiner{% else %}توقيع الفاحص{% endif %}</span><span class="on">٢ {% if is_bilingual %}Teacher{% else %}توقيع المعلم{% endif %}</span></div>
+            <h3 id="tsig-title">✍️ {% if is_bilingual %}Teacher's signature{% else %}توقيع المعلم{% endif %}</h3>
+            <p class="tsig-sub">{% if is_bilingual %}How will the teacher sign this form?{% else %}كيف سيوقّع المعلم على هذه الاستمارة؟{% endif %}</p>
+            {% if teacher_sig_uri %}
+            <div class="tsig-current">
+                <span>{% if is_bilingual %}Current signature{% else %}التوقيع الحالي{% endif %}{% if selected_draft.teacher_signed_at %} · {{ selected_draft.teacher_signed_at|date:"Y/m/d H:i" }}{% endif %}</span>
+                <img src="{{ teacher_sig_uri }}" alt="{% if is_bilingual %}Teacher signature{% else %}توقيع المعلم{% endif %}">
+            </div>
+            <button type="button" class="tsig-opt tsig-keep" data-mode="keep">✔ {% if is_bilingual %}Keep the current signature{% else %}الإبقاء على التوقيع الحالي{% endif %}</button>
+            {% endif %}
+            <button type="button" class="tsig-opt tsig-elec" data-mode="electronic">🖊️ {% if teacher_sig_uri %}{% if is_bilingual %}New electronic signature{% else %}توقيع إلكتروني جديد{% endif %}{% else %}{% if is_bilingual %}Electronic signature (now, on screen){% else %}توقيع إلكتروني (الآن على الشاشة){% endif %}{% endif %}</button>
+            <button type="button" class="tsig-opt tsig-paper" data-mode="paper">📄 {% if is_bilingual %}Paper signature (on the printed copy){% else %}توقيع ورقي (على النسخة المطبوعة){% endif %}</button>
+            <button type="button" class="tsig-cancel" data-cancel>{% if is_bilingual %}Cancel – back to the form{% else %}إلغاء والعودة للاستمارة{% endif %}</button>
+        </div>
+
+        <div class="tsig-step" id="tsig-pad" hidden>
+            <h3>🖊️ {% if is_bilingual %}Teacher signs here{% else %}يوقّع المعلم هنا{% endif %}</h3>
+            <p class="tsig-sub">{% if is_bilingual %}Use a finger, stylus or mouse.{% else %}بالإصبع أو القلم أو الماوس داخل المربع.{% endif %}</p>
+            <div class="tsig-canvas-wrap"><canvas id="tsig-canvas"></canvas><span class="tsig-line"></span></div>
+            <p class="tsig-err" id="tsig-err" hidden>{% if is_bilingual %}Please sign first.{% else %}يرجى التوقيع أولًا داخل المربع.{% endif %}</p>
+            <div class="tsig-actions">
+                <button type="button" class="tsig-btn tsig-save" id="tsig-save">✔ {% if is_bilingual %}Confirm signature &amp; save{% else %}اعتماد التوقيع والحفظ{% endif %}</button>
+                <button type="button" class="tsig-btn tsig-clear" id="tsig-clear">↺ {% if is_bilingual %}Clear{% else %}مسح{% endif %}</button>
+                <button type="button" class="tsig-btn tsig-back" id="tsig-back">{% if is_bilingual %}Back{% else %}رجوع{% endif %}</button>
+            </div>
+        </div>
+    </div>
+</div>
+<style>
+    .tsig-modal { position: fixed; inset: 0; z-index: 3000; background: rgba(15,23,42,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+    .tsig-modal[hidden] { display: none; }
+    .tsig-box { background: #fff; border-radius: 18px; width: min(560px, 100%); max-height: 100%; overflow: auto; padding: 20px; box-shadow: 0 24px 60px rgba(0,0,0,.3); font-family: Calibri, "Segoe UI", Arial, sans-serif; }
+    .tsig-step { display: flex; flex-direction: column; gap: 10px; }
+    .tsig-step[hidden] { display: none; }
+    .tsig-box h3 { margin: 0; font-size: 20px; color: #0a2740; }
+    .tsig-sub { margin: 0 0 4px; color: #64748b; font-size: 14px; }
+    .tsig-current { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border: 1px dashed #86efac; border-radius: 12px; background: #f0fdf4; }
+    .tsig-current span { font-size: 12.5px; color: #166534; font-weight: bold; }
+    .tsig-current img { max-height: 70px; max-width: 100%; }
+    .tsig-opt { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 13px 14px; border-radius: 12px; border: 1.5px solid #e2e8f0; background: #f8fafc; font: inherit; font-size: 16px; font-weight: bold; color: #0a2740; cursor: pointer; }
+    .tsig-opt:hover { border-color: #0f7f86; background: #e9f8fb; }
+    .tsig-keep { border-color: #86efac; background: #f0fdf4; color: #15803d; }
+    .tsig-elec { border-color: #7dd3e0; background: #e9f8fb; color: #0a5f68; }
+    .tsig-paper { border-color: #e2e8f0; }
+    .tsig-cancel { margin-top: 4px; background: none; border: none; color: #64748b; font: inherit; font-size: 14px; cursor: pointer; text-decoration: underline; }
+    .tsig-canvas-wrap { position: relative; border: 2px solid #cbd5e1; border-radius: 14px; background: #fff; height: 220px; touch-action: none; }
+    .tsig-canvas-wrap canvas { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 12px; cursor: crosshair; touch-action: none; }
+    .tsig-line { position: absolute; inset-inline: 24px; bottom: 46px; border-bottom: 1.5px dashed #cbd5e1; pointer-events: none; }
+    .tsig-err { margin: 0; color: #b91c1c; font-weight: bold; font-size: 14px; }
+    .tsig-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tsig-btn { flex: 1 1 auto; padding: 11px 14px; border-radius: 11px; border: none; font: inherit; font-weight: bold; font-size: 15px; cursor: pointer; }
+    .tsig-save { background: #15803d; color: #fff; flex-basis: 100%; }
+    .tsig-clear { background: #f1f5f9; color: #334155; }
+    .tsig-back { background: #fff; color: #64748b; border: 1px solid #e2e8f0; }
+    .tsig-steps { display: flex; gap: 6px; margin-bottom: 2px; }
+    .tsig-steps span { flex: 1; text-align: center; padding: 5px 8px; border-radius: 999px; background: #f1f5f9; color: #64748b; font-size: 12.5px; font-weight: bold; }
+    .tsig-steps span.on { background: #0f7f86; color: #fff; }
+    .tsig-steps span.done { background: #dcfce7; color: #15803d; }
+    .xsig-current { border-color: #7dd3e0; background: #ecfeff; }
+    .xsig-current span { color: #0e7490; }
+    .tsig-status { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 10px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: bold; }
+    .tsig-status.on { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
+    .tsig-status.off { background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+    @media (max-width: 640px) { .tsig-modal { padding: 0; align-items: flex-end; } .tsig-box { border-radius: 18px 18px 0 0; } .tsig-canvas-wrap { height: 200px; } }
+</style>
+<script>
+(function () {
+    var modal = document.getElementById("tsig-modal");
+    var bar = document.querySelector(".form-final-actions");
+    var saveBtn = document.querySelector(".form-final-actions .save-btn");
+    var form = (saveBtn && saveBtn.form) || (bar && bar.closest("form")) || document.forms[0];
+    if (!modal || !form) return;
+
+    // الحقول المخفية التي تُرسل مع الاستمارة
+    function hidden(name) {
+        var el = form.querySelector('input[name="' + name + '"]');
+        if (!el) { el = document.createElement("input"); el.type = "hidden"; el.name = name; form.appendChild(el); }
+        return el;
+    }
+    var modeInput = hidden("teacher_signature_mode");
+    var dataInput = hidden("teacher_signature_data");
+
+    // شارة حالة توقيع المعلم فوق أزرار الحفظ
+    var status = document.createElement("div");
+    status.className = "tsig-status " + ({{ teacher_sig_uri|yesno:"true,false" }} ? "on" : "off");
+    status.textContent = {{ teacher_sig_uri|yesno:"true,false" }}
+        ? "{% if is_bilingual %}✔ Teacher signed electronically{% else %}✔ وقّع المعلم إلكترونيًا{% endif %}"
+        : "{% if is_bilingual %}📄 Teacher signature: paper (not signed electronically){% else %}📄 توقيع المعلم: ورقي (لم يوقّع إلكترونيًا){% endif %}";
+    bar.parentNode.insertBefore(status, bar);
+
+    var pending = null; // الزر الذي ضُغط (حفظ / معاينة / إعادة إرسال)
+    var choose = document.getElementById("tsig-choose"), pad = document.getElementById("tsig-pad");
+
+    // ---------- توقيع الفاحص (قبل المعلم، عند الحفظ فقط) ----------
+    var ASK_EX = {{ ask_examiner_sig|yesno:"true,false" }};
+    var EX_URI = "{{ examiner_sig_uri|escapejs }}";
+    var exMode = hidden("examiner_signature_mode"), exData = hidden("examiner_signature_data");
+    var xChoose = document.getElementById("xsig-choose"), xPad = document.getElementById("xsig-pad");
+    if (EX_URI) document.getElementById("xsig-img").src = EX_URI;
+    var stepsBadge = modal.querySelector("#tsig-choose .xsig-only");
+
+    function show(el) { [xChoose, xPad, choose, pad].forEach(function (s) { s.hidden = s !== el; }); }
+    function isSave(btn) { return btn && (btn.value === "save_form" || btn.value === "resubmit"); }
+    function open() {
+        exMode.value = ""; exData.value = "";
+        modal.hidden = false;
+        if (ASK_EX && isSave(pending)) {
+            if (stepsBadge) stepsBadge.hidden = false;
+            if (EX_URI) { show(xChoose); } else { show(xPad); xpad.setup(); }
+        } else {
+            if (stepsBadge) stepsBadge.hidden = true;
+            show(choose);
+        }
+    }
+    function close() { modal.hidden = true; pending = null; }
+    function proceed(mode, data) {
+        modeInput.value = mode;
+        dataInput.value = data || "";
+        var btn = pending;
+        modal.hidden = true;
+        form.dataset.sigDone = "1";
+        if (form.requestSubmit && btn) form.requestSubmit(btn);
+        else {
+            if (btn && btn.name) { var a = hidden(btn.name); a.value = btn.value; }
+            form.submit();
+        }
+    }
+
+    form.addEventListener("submit", function (e) {
+        if (e.defaultPrevented) return;
+        var btn = e.submitter;
+        if (!btn || btn.hasAttribute("formaction")) return;       // زر الحذف لا يحتاج توقيعًا
+        if (form.dataset.sigDone === "1") { form.dataset.sigDone = ""; return; }
+        e.preventDefault();
+        pending = btn;
+        open();
+    });
+
+    document.getElementById("xsig-use").addEventListener("click", function () { exMode.value = "saved"; show(choose); });
+    document.getElementById("xsig-new").addEventListener("click", function () { show(xPad); xpad.setup(); });
+    document.getElementById("xsig-back").addEventListener("click", function () { if (EX_URI) show(xChoose); else close(); });
+    document.getElementById("xsig-clear").addEventListener("click", function () { xpad.setup(); });
+    document.getElementById("xsig-save").addEventListener("click", function () {
+        var data = xpad.drawn() ? xpad.trimmed() : null;
+        if (!data) { document.getElementById("xsig-err").hidden = false; return; }
+        exMode.value = "drawn"; exData.value = data;
+        show(choose);
+    });
+
+    modal.querySelectorAll("[data-mode]").forEach(function (b) {
+        b.addEventListener("click", function () {
+            var mode = b.getAttribute("data-mode");
+            if (mode === "electronic") { show(pad); setupCanvas(); return; }
+            proceed(mode);
+        });
+    });
+    modal.querySelectorAll("[data-cancel]").forEach(function (b) { b.addEventListener("click", close); });
+    document.getElementById("tsig-back").addEventListener("click", function () { show(choose); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !modal.hidden) close(); });
+
+    // لوحة رسم عامة (تُستخدم لتوقيع الفاحص)
+    function makePad(cv, errId) {
+        var c2 = cv.getContext("2d"), down = false, has = false, prev = null;
+        function setup() {
+            var r = cv.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
+            cv.width = Math.round(r.width * ratio); cv.height = Math.round(r.height * ratio);
+            c2.setTransform(ratio, 0, 0, ratio, 0, 0);
+            c2.lineWidth = 2.6; c2.lineCap = "round"; c2.lineJoin = "round"; c2.strokeStyle = "#0b1f4d";
+            c2.clearRect(0, 0, r.width, r.height); has = false;
+            document.getElementById(errId).hidden = true;
+        }
+        function at(e) { var r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+        cv.addEventListener("pointerdown", function (e) { down = true; prev = at(e); cv.setPointerCapture(e.pointerId); e.preventDefault(); });
+        cv.addEventListener("pointermove", function (e) {
+            if (!down) return;
+            var p = at(e); c2.beginPath(); c2.moveTo(prev.x, prev.y); c2.lineTo(p.x, p.y); c2.stroke();
+            prev = p; has = true; e.preventDefault();
+        });
+        ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) { cv.addEventListener(ev, function () { down = false; }); });
+        function trimmedPad() {
+            var w = cv.width, h = cv.height, d = c2.getImageData(0, 0, w, h).data;
+            var minX = w, minY = h, maxX = -1, maxY = -1;
+            for (var y = 0; y < h; y += 2) for (var x = 0; x < w; x += 2) {
+                if (d[(y * w + x) * 4 + 3] > 10) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+            }
+            if (maxX < 0) return null;
+            var pd = 12; minX = Math.max(0, minX - pd); minY = Math.max(0, minY - pd);
+            maxX = Math.min(w, maxX + pd); maxY = Math.min(h, maxY + pd);
+            var out = document.createElement("canvas"); out.width = maxX - minX; out.height = maxY - minY;
+            out.getContext("2d").drawImage(cv, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
+            return out.toDataURL("image/png");
+        }
+        return { setup: setup, drawn: function () { return has; }, trimmed: trimmedPad };
+    }
+    var xpad = makePad(document.getElementById("xsig-canvas"), "xsig-err");
+
+    // ---------- لوحة التوقيع ----------
+    var canvas = document.getElementById("tsig-canvas"), ctx = canvas.getContext("2d");
+    var drawing = false, drawn = false, last = null;
+    function setupCanvas() {
+        var r = canvas.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
+        canvas.width = Math.round(r.width * ratio); canvas.height = Math.round(r.height * ratio);
+        ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        ctx.lineWidth = 2.6; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#0b1f4d";
+        ctx.clearRect(0, 0, r.width, r.height);
+        drawn = false; document.getElementById("tsig-err").hidden = true;
+    }
+    function pos(e) { var r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    canvas.addEventListener("pointerdown", function (e) { drawing = true; last = pos(e); canvas.setPointerCapture(e.pointerId); e.preventDefault(); });
+    canvas.addEventListener("pointermove", function (e) {
+        if (!drawing) return;
+        var p = pos(e);
+        ctx.beginPath(); ctx.moveTo(last.x, last.y); ctx.lineTo(p.x, p.y); ctx.stroke();
+        last = p; drawn = true; e.preventDefault();
+    });
+    ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) { canvas.addEventListener(ev, function () { drawing = false; }); });
+    document.getElementById("tsig-clear").addEventListener("click", setupCanvas);
+
+    // قصّ الفراغ حول التوقيع قبل الإرسال
+    function trimmed() {
+        var w = canvas.width, h = canvas.height, d = ctx.getImageData(0, 0, w, h).data;
+        var minX = w, minY = h, maxX = -1, maxY = -1;
+        for (var y = 0; y < h; y += 2) for (var x = 0; x < w; x += 2) {
+            if (d[(y * w + x) * 4 + 3] > 10) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+        }
+        if (maxX < 0) return null;
+        var pad = 12; minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+        maxX = Math.min(w, maxX + pad); maxY = Math.min(h, maxY + pad);
+        var out = document.createElement("canvas"); out.width = maxX - minX; out.height = maxY - minY;
+        out.getContext("2d").drawImage(canvas, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
+        return out.toDataURL("image/png");
+    }
+    document.getElementById("tsig-save").addEventListener("click", function () {
+        var data = drawn ? trimmed() : null;
+        if (!data) { document.getElementById("tsig-err").hidden = false; return; }
+        proceed("electronic", data);
+    });
+})();
+</script>

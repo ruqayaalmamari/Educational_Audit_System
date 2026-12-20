@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>البريد</title>
+    {% include "dashboard/_report_styles.html" %}
+    {% include "dashboard/_admin_page_styles.html" %}
+    <style>
+        .mail-tabs { display: flex; gap: 6px; padding: 7px; background: #fff; border: 1px solid #e3edf3; border-radius: 16px; box-shadow: 0 6px 18px rgba(10,39,64,.07); }
+        .mail-tabs a, .mail-tabs button { flex: 1; text-align: center; padding: 10px 12px; border-radius: 11px; font-weight: bold; color: #0a2740; text-decoration: none; border: none; background: none; cursor: pointer; font-family: inherit; font-size: 15px; }
+        .mail-tabs a:hover { background: #eef7f8; }
+        .mail-tabs a.on { background: #0f7f86; color: #fff; }
+        .mail-tabs .new { background: #16a34a; color: #fff; }
+        .mail-tabs .new:hover { background: #15803d; }
+        .cnt { display: inline-block; min-width: 20px; padding: 0 6px; border-radius: 999px; background: #dc2626; color: #fff; font-size: 12px; margin-inline-start: 4px; }
+
+        .mail-grid { display: grid; grid-template-columns: 380px 1fr; gap: 16px; align-items: start; }
+        .mail-list { background: #fff; border: 1px solid #e3edf3; border-radius: 16px; overflow: hidden; box-shadow: 0 6px 18px rgba(10,39,64,.06); }
+        .mail-search { padding: 10px; border-bottom: 1px solid #edf2f7; }
+        .mail-search input { width: 100%; box-sizing: border-box; padding: 9px 12px; border: 1px solid #cfdbe6; border-radius: 10px; font-size: 14px; }
+        .mi { display: block; padding: 11px 14px; border-bottom: 1px solid #f1f5f9; text-decoration: none; color: #0a2740; }
+        .mi:hover { background: #f8fafc; }
+        .mi.on { background: #e6f6f7; border-inline-start: 4px solid #0f7f86; }
+        .mi.unread { background: #fffbeb; }
+        .mi.unread .mi-sub { font-weight: bold; }
+        .mi-top { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+        .mi-top strong { color: #0a2740; }
+        .mi-time { color: #94a3b8; font-size: 12px; white-space: nowrap; }
+        .mi-sub { font-size: 14px; margin-top: 3px; color: #1f2f3f; }
+        .mi-prev { font-size: 12.5px; color: #64748b; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #dc2626; margin-inline-end: 4px; }
+        .mail-empty { padding: 30px; text-align: center; color: #64748b; }
+
+        .reader, .composer { background: #fff; border: 1px solid #e3edf3; border-radius: 16px; padding: 18px 20px; box-shadow: 0 6px 18px rgba(10,39,64,.06); }
+        .reader h2 { margin: 0 0 8px; color: #0a2740; font-size: 20px; }
+        .r-meta { font-size: 13px; color: #64748b; line-height: 1.8; border-bottom: 1px solid #edf2f7; padding-bottom: 10px; margin-bottom: 12px; }
+        .r-meta strong { color: #0a2740; }
+        .r-body { white-space: pre-wrap; line-height: 1.9; font-size: 15px; color: #1f2f3f; }
+        .r-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+        .r-actions form { margin: 0; }
+        .rcpt { display: inline-block; margin: 2px 0 2px 4px; padding: 1px 8px; border-radius: 999px; font-size: 12px; background: #f1f5f9; }
+        .rcpt.read { background: #dcfce7; color: #166534; }
+        .attach { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 7px 12px; border-radius: 10px; background: #f1f5f9; color: #0a2740; text-decoration: none; font-weight: bold; font-size: 13px; }
+        .placeholder { text-align: center; color: #94a3b8; padding: 60px 20px; font-size: 15px; }
+
+        .composer h2 { margin: 0 0 12px; color: #0f7f86; font-size: 18px; }
+        .composer label.f { display: block; font-size: 13px; font-weight: bold; color: #44586b; margin: 10px 0 4px; }
+        .composer input[type=text], .composer textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #cfdbe6; border-radius: 10px; font-size: 14px; font-family: inherit; }
+        .composer textarea { min-height: 160px; resize: vertical; }
+        .picker { border: 1px solid #cfdbe6; border-radius: 12px; max-height: 260px; overflow: auto; }
+        .picker-search { position: sticky; top: 0; background: #fff; padding: 8px; border-bottom: 1px solid #edf2f7; display: flex; gap: 8px; align-items: center; }
+        .picker-search input { flex: 1; padding: 8px 10px; border: 1px solid #cfdbe6; border-radius: 9px; font-size: 13px; }
+        .picker-search .sel { font-size: 12.5px; color: #0f7f86; font-weight: bold; white-space: nowrap; }
+        .pt { padding: 6px 10px; background: #f8fafc; font-weight: bold; font-size: 13px; color: #0a2740; display: flex; align-items: center; gap: 8px; position: sticky; top: 49px; }
+        .pt label { font-weight: normal; font-size: 12px; color: #0f7f86; cursor: pointer; margin-inline-start: auto; }
+        .pm { display: flex; align-items: center; gap: 8px; padding: 6px 14px; font-size: 14px; cursor: pointer; }
+        .pm:hover { background: #f1f5f9; }
+        .pm small { color: #64748b; font-size: 12px; }
+        .pm.hide { display: none; }
+        .comp-foot { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; }
+        .comp-foot .spacer { flex: 1; }
+        @media (max-width: 900px) { .mail-grid { grid-template-columns: 1fr; } }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" %}
+
+<main>
+    <div class="with-back">
+        <nav class="mail-tabs" aria-label="البريد">
+            <a href="?compose=1" class="new">✏️ رسالة جديدة</a>
+            <a href="?box=inbox" class="{% if box == 'inbox' and not compose %}on{% endif %}">📥 الوارد{% if inbox_unread %}<span class="cnt">{{ inbox_unread }}</span>{% endif %}</a>
+            <a href="?box=sent" class="{% if box == 'sent' and not compose %}on{% endif %}">📤 المرسل</a>
+        </nav>
+        <a href="{{ my_team_url|default:'/' }}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a>
+    </div>
+
+    {% for m in messages %}
+    <div class="msg msg-{% if m.tags == 'error' %}error{% else %}success{% endif %}">{{ m }}</div>
+    {% endfor %}
+
+    <div class="mail-grid">
+        <div class="mail-list">
+            <form method="get" class="mail-search">
+                <input type="hidden" name="box" value="{{ box }}">
+                <input type="search" name="q" value="{{ q }}" placeholder="بحث في الموضوع والنص...">
+            </form>
+            {% for m in items %}
+            <a class="mi{% if opened and opened.id == m.id %} on{% endif %}{% if box == 'inbox' and not m.read_at %} unread{% endif %}" href="?box={{ box }}&amp;open={{ m.id }}{% if q %}&amp;q={{ q|urlencode }}{% endif %}">
+                <div class="mi-top">
+                    <strong>{% if box == 'inbox' and not m.read_at %}<span class="dot"></span>{% endif %}{% if box == 'sent' %}إلى: {{ m.recipients|join:"، "|truncatechars:40 }}{% else %}{{ m.sender_info.name }}{% endif %}</strong>
+                    <span class="mi-time">{{ m.created_at|date:"m/d H:i" }}</span>
+                </div>
+                <div class="mi-sub">{% if m.attachment %}📎 {% endif %}{{ m.subject }}</div>
+                <div class="mi-prev">{{ m.body|truncatechars:80 }}</div>
+            </a>
+            {% empty %}
+            <div class="mail-empty">{% if box == 'sent' %}لم ترسل أي رسالة بعد.{% else %}صندوق الوارد فارغ.{% endif %}</div>
+            {% endfor %}
+        </div>
+
+        {% if compose %}
+        <form method="post" action="{% url 'mail_action' %}" enctype="multipart/form-data" class="composer" id="composer">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="send">
+            {% if reply %}<input type="hidden" name="reply_to" value="{{ reply.id }}">{% endif %}
+            <h2>✏️ {% if reply %}الرد على: {{ reply.subject }}{% else %}رسالة جديدة{% endif %}</h2>
+
+            <label class="f">إلى</label>
+            <div class="picker">
+                <div class="picker-search">
+                    <input type="search" id="pick-q" placeholder="ابحث عن عضو بالاسم...">
+                    <span class="sel" id="pick-count">لم تختر أحدًا</span>
+                </div>
+                {% for t in teams %}
+                <div class="pt">{{ t.name }} <label><input type="checkbox" class="pick-team" data-team="{{ t.id }}"> تحديد الكل</label></div>
+                {% for p in t.members %}
+                <label class="pm" data-name="{{ p.name }}">
+                    <input type="checkbox" name="to" value="{{ p.id }}" class="pick" data-team="{{ t.id }}"
+                           {% if reply and reply.sender_id == p.id %}checked{% endif %}{% if to == p.id|stringformat:"s" %}checked{% endif %}>
+                    <span>{{ p.name }} <small>· {{ p.role }}</small></span>
+                </label>
+                {% endfor %}
+                {% endfor %}
+            </div>
+
+            <label class="f">الموضوع</label>
+            <input type="text" name="subject" maxlength="200" required value="{% if reply %}رد: {{ reply.subject }}{% endif %}">
+
+            <label class="f">نص الرسالة</label>
+            <textarea name="body" required>{% if reply %}
+
+
+———— الرسالة الأصلية من {{ reply.sender_info.name|default:"" }} ({{ reply.created_at|date:"Y/m/d H:i" }}) ————
+{{ reply.body }}{% endif %}</textarea>
+
+            <div class="comp-foot">
+                <label>📎 <input type="file" name="attachment" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.txt,.zip"></label>
+                <span class="spacer"></span>
+                <a href="?box=inbox" class="btn">إلغاء</a>
+                <button type="submit" class="btn btn-primary">📨 إرسال</button>
+            </div>
+        </form>
+        {% elif opened %}
+        <article class="reader">
+            <h2>{{ opened.subject }}</h2>
+            <div class="r-meta">
+                <div>من: <strong>{{ opened.sender_info.name }}</strong> · {{ opened.sender_info.role }}</div>
+                <div>إلى: {% for r in opened.recipient_list %}<span class="rcpt{% if r.read and opened.sender_id == user.id %} read{% endif %}" {% if opened.sender_id == user.id %}title="{% if r.read %}قرأها{% else %}لم يقرأها بعد{% endif %}"{% endif %}>{{ r.name }}{% if opened.sender_id == user.id and r.read %} ✔{% endif %}</span>{% endfor %}</div>
+                <div>التاريخ: {{ opened.created_at|date:"Y/m/d H:i" }}</div>
+            </div>
+            <div class="r-body">{{ opened.body }}</div>
+            {% if opened.attachment %}<a class="attach" href="{% url 'mail_file' opened.id %}" target="_blank" rel="noopener">📎 {{ opened.attachment_name|default:"مرفق" }}</a>{% endif %}
+            <div class="r-actions">
+                {% if opened.recipient_id == user.id and opened.sender_id %}
+                <a href="?reply={{ opened.id }}" class="btn btn-primary">↩ رد</a>
+                <form method="post" action="{% url 'mail_action' %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="unread"><input type="hidden" name="message_id" value="{{ opened.id }}">
+                    <button type="submit" class="btn">تعليم كغير مقروءة</button>
+                </form>
+                {% endif %}
+                {% if user.is_superuser and opened.recipient_id == user.id and opened.sender_id != user.id %}
+                <form method="post" action="{% url 'mail_action' %}" onsubmit="return confirm('حذف هذه الرسالة الواردة؟');">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete"><input type="hidden" name="message_id" value="{{ opened.id }}">
+                    <input type="hidden" name="box" value="inbox">
+                    <button type="submit" class="btn" style="background:#dc2626">🗑 حذف</button>
+                </form>
+                {% endif %}
+                {% if opened.sender_id == user.id and box == 'sent' %}
+                <form method="post" action="{% url 'mail_action' %}" onsubmit="return confirm('حذف الرسالة من صندوق المرسل؟');">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete"><input type="hidden" name="message_id" value="{{ opened.id }}">
+                    <input type="hidden" name="box" value="{{ box }}">
+                    <button type="submit" class="btn" style="background:#dc2626">🗑 حذف</button>
+                </form>
+                {% endif %}
+            </div>
+        </article>
+        {% else %}
+        <div class="reader placeholder">✉️ اختر رسالة من القائمة لقراءتها، أو اضغط «رسالة جديدة».</div>
+        {% endif %}
+    </div>
+</main>
+
+<script>
+(function () {
+    var picks = Array.prototype.slice.call(document.querySelectorAll(".pick"));
+    var count = document.getElementById("pick-count");
+    function update() {
+        var n = picks.filter(function (p) { return p.checked; }).length;
+        if (count) count.textContent = n ? ("المختارون: " + n) : "لم تختر أحدًا";
+    }
+    picks.forEach(function (p) { p.addEventListener("change", update); });
+    document.querySelectorAll(".pick-team").forEach(function (t) {
+        t.addEventListener("change", function () {
+            picks.forEach(function (p) { if (p.dataset.team === t.dataset.team) p.checked = t.checked; });
+            update();
+        });
+    });
+    var q = document.getElementById("pick-q");
+    if (q) q.addEventListener("input", function () {
+        var v = q.value.trim();
+        document.querySelectorAll(".pm").forEach(function (row) {
+            row.classList.toggle("hide", v && row.dataset.name.indexOf(v) === -1);
+        });
+    });
+    var composer = document.getElementById("composer");
+    if (composer) composer.addEventListener("submit", function (e) {
+        if (!picks.some(function (p) { return p.checked; })) { e.preventDefault(); alert("اختر مستلمًا واحدًا على الأقل."); }
+    });
+    update();
+})();
+</script>
+</body>
+</html>

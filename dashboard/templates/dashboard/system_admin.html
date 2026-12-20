@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة الإدارة</title>
+    {% include "dashboard/_report_styles.html" %}
+    {% include "dashboard/_admin_page_styles.html" %}
+    <style>
+        .sa-kpis { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .sa-kpi { position: relative; background: #fff; border: 1px solid #e3edf3; border-radius: 14px; padding: 16px 14px 14px;
+                  box-shadow: 0 6px 18px rgba(10,39,64,.07); overflow: hidden; display: flex; flex-direction: column; min-height: 140px; }
+        .sa-kpi::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--c, #14b8cc); }
+        .sa-kpi .l { font-size: 13.5px; font-weight: bold; color: #475569; }
+        .sa-kpi .v { font-size: 28px; font-weight: bold; color: #0a2740; margin: 6px 0 2px; white-space: nowrap; }
+        .sa-kpi .n { font-size: 12px; color: #64748b; line-height: 1.5; }
+        .sa-kpi .b { margin-top: auto; height: 7px; background: #e8eef3; border-radius: 999px; overflow: hidden; }
+        .sa-kpi .b span { display: block; height: 100%; background: var(--c, #14b8cc); border-radius: 999px; }
+
+        .sa-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 20px; }
+        .sa-tile { display: flex; gap: 12px; align-items: center; background: #fff; border: 1px solid #e3edf3; border-radius: 14px;
+                   padding: 16px; text-decoration: none; color: #0a2740; box-shadow: 0 6px 18px rgba(10,39,64,.06); transition: transform .15s, box-shadow .15s; }
+        .sa-tile:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(10,39,64,.11); color: #0a2740; }
+        .sa-tile .ic { width: 46px; height: 46px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; flex: none; background: var(--bg, #e0f2f4); }
+        .sa-tile strong { display: block; font-size: 15.5px; }
+        .sa-tile span.d { font-size: 12.5px; color: #64748b; }
+        .sa-tile .pill { margin-inline-start: auto; background: #dc2626; color: #fff; border-radius: 999px; padding: 1px 9px; font-size: 12px; font-weight: bold; }
+        .sa-tile button { all: unset; }
+
+        .sa-grid { display: grid; grid-template-columns: 1.4fr 1fr; gap: 16px; }
+        .mini-bar { height: 7px; background: #e8eef3; border-radius: 999px; overflow: hidden; margin-top: 4px; min-width: 90px; }
+        .mini-bar span { display: block; height: 100%; border-radius: 999px; }
+        .sys-list { list-style: none; margin: 0; padding: 0; }
+        .sys-list li { display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid #edf2f7; font-size: 14px; }
+        .sys-list li span:first-child { color: #64748b; }
+        .sys-list li span:last-child { font-weight: bold; color: #0a2740; text-align: left; direction: ltr; word-break: break-all; }
+        .ok { color: #166534 !important; } .bad { color: #b91c1c !important; } .warn { color: #92400e !important; }
+        .backup-form { margin-top: 12px; }
+        @media (max-width: 1100px) { .sa-kpis { grid-template-columns: repeat(3, 1fr); } .sa-tiles { grid-template-columns: repeat(2, 1fr); } .sa-grid { grid-template-columns: 1fr; } }
+        @media (max-width: 600px) { .sa-kpis, .sa-tiles { grid-template-columns: 1fr 1fr; } }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" with page_title="لوحة الإدارة" %}
+
+<main>
+    {% include "dashboard/_admin_tabs.html" with active="home" %}
+
+    {% for m in messages %}
+    <div class="msg msg-{% if m.tags == 'error' %}error{% else %}success{% endif %}">{{ m }}</div>
+    {% endfor %}
+
+    <!-- المؤشرات -->
+    <div class="sa-kpis">
+        <div class="sa-kpi" style="--c:#0f7f86">
+            <div class="l">الأعضاء</div>
+            <div class="v">{{ stats.members }}</div>
+            <div class="n">بحساب: {{ stats.accounts }} · بدون حساب: {{ stats.no_account }}</div>
+        </div>
+        <div class="sa-kpi" style="--c:#16a34a">
+            <div class="l">الحسابات المفعّلة</div>
+            <div class="v">{{ stats.activated }} / {{ stats.accounts }}</div>
+            <div class="n">بانتظار التفعيل: {{ stats.pending_activation }} · معطّلة: {{ stats.disabled }}</div>
+            <div class="b"><span style="width: {{ stats.activation_rate }}%"></span></div>
+        </div>
+        <div class="sa-kpi" style="--c:#2563eb">
+            <div class="l">دخلوا اليوم</div>
+            <div class="v">{{ stats.logins_today }}</div>
+            <div class="n">محاولات فاشلة خلال 7 أيام: <span class="{% if stats.failed_week %}bad{% endif %}">{{ stats.failed_week }}</span></div>
+        </div>
+        <div class="sa-kpi" style="--c:#f59e0b">
+            <div class="l">الاستمارات المعتمدة</div>
+            <div class="v">{{ stats.approved }} / {{ stats.forms }}</div>
+            <div class="n">نسبة الاعتماد {{ stats.approval_rate }}% · آخر 7 أيام: {{ stats.forms_week }}</div>
+            <div class="b"><span style="width: {{ stats.approval_rate }}%"></span></div>
+        </div>
+        <div class="sa-kpi" style="--c:#7c3aed">
+            <div class="l"><a href="#signatures" style="color:inherit;text-decoration:none;">التواقيع المحفوظة ↓</a></div>
+            <div class="v">{{ stats.signatures }} / {{ stats.accounts }}</div>
+            <div class="n">أعضاء أضافوا توقيعهم الإلكتروني</div>
+        </div>
+        <div class="sa-kpi" style="--c:#dc2626">
+            <div class="l">سلة المحذوفات</div>
+            <div class="v">{{ stats.trash }}</div>
+            <div class="n">عناصر يمكن استرجاعها</div>
+        </div>
+    </div>
+
+    <!-- الوصول السريع -->
+    <div class="sa-tiles">
+        <a class="sa-tile" href="{% url 'manage_member_accounts' %}" style="--bg:#dcfce7">
+            <div class="ic">👥</div>
+            <div><strong>إدارة الحسابات</strong><span class="d">إضافة الأعضاء وتعديلهم وكلمات المرور</span></div>
+            {% if stats.pending_activation %}<span class="pill" title="بانتظار التفعيل">{{ stats.pending_activation }}</span>{% endif %}
+        </a>
+        <a class="sa-tile" href="{% url 'activity_log' %}" style="--bg:#e0f2fe">
+            <div class="ic">📜</div>
+            <div><strong>سجل العمليات</strong><span class="d">من فعل ماذا ومتى</span></div>
+        </a>
+        <a class="sa-tile" href="{% url 'trash' %}" style="--bg:#fee2e2">
+            <div class="ic">🗑</div>
+            <div><strong>سلة المحذوفات</strong><span class="d">استرجاع ما حُذف خلال 30 يومًا</span></div>
+            {% if stats.trash %}<span class="pill">{{ stats.trash }}</span>{% endif %}
+        </a>
+        <a class="sa-tile" href="{% url 'public_library' %}" style="--bg:#fef3c7">
+            <div class="ic">📚</div>
+            <div><strong>ملفات المكتبة</strong><span class="d">إضافة الاستمارات والموجهات وحذفها</span></div>
+        </a>
+        {% for t in teams %}
+        <a class="sa-tile" href="{% url 'approvals' t.id %}" style="--bg:#ecfdf5">
+            <div class="ic">✅</div>
+            <div><strong>اعتماد {{ t.name }}</strong><span class="d">{{ t.approved }} من {{ t.forms }} معتمدة</span></div>
+        </a>
+        {% endfor %}
+        <a class="sa-tile" href="{% url 'indicators' %}" style="--bg:#ede9fe">
+            <div class="ic">📊</div>
+            <div><strong>المؤشرات</strong><span class="d">لوحة مؤشرات جميع الفرق</span></div>
+        </a>
+        <a class="sa-tile" href="{% url 'my_signature' %}" style="--bg:#f1f5f9">
+            <div class="ic">✍️</div>
+            <div><strong>توقيعي</strong><span class="d">التوقيع الإلكتروني</span></div>
+        </a>
+        <a class="sa-tile" href="/admin/" style="--bg:#f1f5f9">
+            <div class="ic">⚙️</div>
+            <div><strong>الإعدادات المتقدمة</strong><span class="d">جداول قاعدة البيانات (Django)</span></div>
+        </a>
+    </div>
+
+    <div class="sa-grid">
+        <section class="panel">
+            <h2>الفرق</h2>
+            <p class="sub">التفعيل والاعتماد لكل فريق</p>
+            <table class="log">
+                <thead>
+                    <tr><th>الفريق</th><th>الأعضاء</th><th>تفعيل الحسابات</th><th>الاستمارات المعتمدة</th></tr>
+                </thead>
+                <tbody>
+                    {% for t in teams %}
+                    <tr>
+                        <td><a href="{% url 'team_detail' t.id %}">{{ t.name }}</a></td>
+                        <td>{{ t.members }}</td>
+                        <td>{{ t.activated }} / {{ t.accounts }} ({{ t.activation_rate }}%)
+                            <div class="mini-bar"><span style="width: {{ t.activation_rate }}%; background:#16a34a"></span></div></td>
+                        <td>{{ t.approved }} / {{ t.forms }} ({{ t.approval_rate }}%)
+                            <div class="mini-bar"><span style="width: {{ t.approval_rate }}%; background:#f59e0b"></span></div></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+
+            <h2 style="margin-top:22px;">آخر العمليات</h2>
+            <table class="log">
+                <tbody>
+                    {% for log in recent %}
+                    <tr>
+                        <td class="when">{{ log.created_at|date:"m-d H:i" }}</td>
+                        <td><span class="tag tag-{{ log.action }}">{{ log.get_action_display }}</span></td>
+                        <td>{{ log.username }}</td>
+                        <td>{{ log.target_type }}{% if log.description %}: {{ log.description|truncatechars:60 }}{% endif %}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td class="empty">لا توجد عمليات بعد.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            <p style="margin:10px 0 0;"><a href="{% url 'activity_log' %}">عرض السجل كاملًا ←</a></p>
+        </section>
+
+        <section class="panel">
+            <h2>حالة النظام</h2>
+            <p class="sub">قاعدة البيانات والنسخ الاحتياطي</p>
+            <ul class="sys-list">
+                <li><span>وضع التشغيل</span><span>{{ system.mode }}</span></li>
+                <li><span>قاعدة البيانات</span><span class="{% if system.in_onedrive %}warn{% else %}ok{% endif %}">{{ system.db_path }}</span></li>
+                <li><span>حجم قاعدة البيانات</span><span>{{ system.db_size }}</span></li>
+                <li><span>مجلد النسخ الاحتياطي</span><span>{{ system.backup_dir }}</span></li>
+                <li><span>عدد النسخ المحفوظة</span><span>{{ system.backups }}</span></li>
+                <li><span>آخر نسخة احتياطية</span>
+                    <span class="{% if not system.last_backup or system.backup_age_days > 2 %}bad{% else %}ok{% endif %}">
+                        {% if system.last_backup %}{{ system.last_backup|date:"Y-m-d H:i" }} ({{ system.last_backup_size }}){% else %}لا توجد{% endif %}
+                    </span></li>
+                <li><span>البريد الإلكتروني (استعادة كلمة المرور)</span><span class="{% if system.email %}ok{% else %}warn{% endif %}">{% if system.email %}مُعدّ{% else %}غير مُعدّ{% endif %}</span></li>
+            </ul>
+            <h2 style="margin-top:20px;">التقارير الختامية</h2>
+            <p class="sub">حالة تواقيع رئيسي الفريقين والمشرف العام</p>
+            {% for fr in final_reports %}
+            <a href="{% url 'final_report' fr.report.school_type %}?year={{ fr.report.academic_year|urlencode }}&amp;semester={{ fr.report.semester }}" class="fr-row">
+                <span><strong>{{ fr.label }}</strong> · {{ fr.report.academic_year|ar_year }} · الفصل {{ fr.semester_name }}</span>
+                <span class="fr-dots">{% for x in fr.signers %}<i class="{% if x.signed %}on{% endif %}" title="{{ x.label }}: {% if x.signed %}وقّع{% else %}لم يوقّع{% endif %}"></i>{% endfor %}</span>
+                <span class="{% if fr.locked %}ok{% else %}warn{% endif %}" style="font-weight:bold;font-size:13px;">{% if fr.locked %}🔒 معتمد نهائيًا{% else %}{{ fr.signed }} / 3 تواقيع{% endif %}</span>
+            </a>
+            {% empty %}
+            <p class="muted">لم يُحفظ أي تقرير ختامي بعد.</p>
+            {% endfor %}
+            <style>
+                .fr-row { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border: 1px solid #edf2f7; border-radius: 10px; margin-bottom: 6px; text-decoration: none; color: #0a2740; font-size: 13.5px; }
+                .fr-row:hover { background: #f8fafc; }
+                .fr-row > span:first-child { flex: 1; }
+                .fr-dots { display: inline-flex; gap: 4px; }
+                .fr-dots i { width: 12px; height: 12px; border-radius: 50%; background: #e2e8f0; display: inline-block; }
+                .fr-dots i.on { background: #16a34a; }
+            </style>
+
+            <form method="post" class="backup-form" onsubmit="this.querySelector('button').disabled=true; this.querySelector('button').textContent='جارٍ إنشاء النسخة…';">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="backup">
+                <button type="submit" class="btn btn-primary">💾 إنشاء نسخة احتياطية الآن</button>
+            </form>
+        </section>
+    </div>
+
+    <section class="panel" id="signatures" style="margin-top:16px;">
+        <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;">
+            <div style="flex:1;min-width:240px;">
+                <h2>التواقيع الإلكترونية</h2>
+                <p class="sub">من أضاف توقيعه من الأعضاء، وأين استُخدم في الاستمارات</p>
+            </div>
+            <div class="sig-pills">
+                <button type="button" class="sig-pill on" data-sig="">الكل</button>
+                <button type="button" class="sig-pill" data-sig="saved">أضافوا توقيعًا ({{ sig_summary.saved }})</button>
+                <button type="button" class="sig-pill" data-sig="used">استُخدم ({{ sig_summary.used }})</button>
+                <button type="button" class="sig-pill" data-sig="missing">بدون توقيع ({{ sig_summary.missing }})</button>
+            </div>
+        </div>
+
+        {% if sig_summary.leaders_missing %}
+        <div class="sig-warn">⚠ رؤساء فرق لم يضيفوا توقيعهم بعد (لن يظهر توقيعهم في الاستمارات المعتمدة): <strong>{{ sig_summary.leaders_missing|join:"، " }}</strong></div>
+        {% endif %}
+
+        <table class="log" id="sig-table">
+            <thead>
+                <tr><th>العضو</th><th>الفريق</th><th>الدور</th><th>التوقيع</th><th>تاريخ الإضافة</th><th>الاستخدام</th></tr>
+            </thead>
+            <tbody>
+                {% for r in sig_rows %}
+                <tr data-saved="{% if r.saved %}1{% endif %}" data-used="{% if r.used %}1{% endif %}">
+                    <td><strong>{{ r.name }}</strong></td>
+                    <td>{{ r.team }}</td>
+                    <td>{{ r.role }}</td>
+                    <td>{% if r.saved %}<img class="sig-thumb" src="{% url 'signature_image_admin' r.user_id %}?t={{ r.saved|date:'U' }}" alt="توقيع {{ r.name }}" loading="lazy">{% else %}<span class="st-none-tag">لم يُضف</span>{% endif %}</td>
+                    <td class="when">{{ r.saved|date:"Y-m-d H:i"|default:"—" }}</td>
+                    <td>
+                        {% if r.saved %}
+                            {% if r.as_examiner %}<span class="use-tag">✍️ في {{ r.as_examiner }} استمارة (فاحص)</span>{% endif %}
+                            {% if r.as_leader %}<span class="use-tag lead">✅ في {{ r.as_leader }} استمارة معتمدة (رئيس الفريق)</span>{% endif %}
+                            {% if not r.used %}<span class="muted">لم يُستخدم بعد</span>{% endif %}
+                        {% else %}
+                            {% if r.as_examiner or r.as_leader %}<span class="miss-tag">له {{ r.as_examiner|add:r.as_leader }} استمارة تظهر بلا توقيع</span>{% else %}<span class="muted">—</span>{% endif %}
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+
+    <style>
+        .sig-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+        .sig-pill { border: 1px solid #d5e2ec; background: #fff; color: #0a2740; border-radius: 999px; padding: 7px 14px; font-weight: bold; cursor: pointer; font-family: inherit; font-size: 13.5px; }
+        .sig-pill.on { background: #7c3aed; border-color: #7c3aed; color: #fff; }
+        .sig-thumb { height: 38px; max-width: 150px; object-fit: contain; background: #fff; border: 1px solid #e2e8f0; border-radius: 8px; padding: 2px 6px; }
+        .use-tag { display: inline-block; margin: 2px 0 2px 6px; padding: 2px 10px; border-radius: 999px; background: #e0f2fe; color: #075985; font-size: 12px; font-weight: bold; }
+        .use-tag.lead { background: #dcfce7; color: #166534; }
+        .miss-tag { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #fee2e2; color: #b91c1c; font-size: 12px; font-weight: bold; }
+        .st-none-tag { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #f1f5f9; color: #64748b; font-size: 12px; font-weight: bold; }
+        .sig-warn { background: #fef3c7; border: 1px solid #fcd34d; color: #7c4a03; padding: 10px 14px; border-radius: 12px; margin: 6px 0 14px; font-size: 14px; }
+        #sig-table tr.hide { display: none; }
+    </style>
+    <script>
+    (function () {
+        var rows = document.querySelectorAll("#sig-table tbody tr");
+        document.querySelectorAll(".sig-pill").forEach(function (b) {
+            b.addEventListener("click", function () {
+                var f = b.dataset.sig;
+                document.querySelectorAll(".sig-pill").forEach(function (x) { x.classList.toggle("on", x === b); });
+                rows.forEach(function (r) {
+                    var show = !f || (f === "saved" && r.dataset.saved) || (f === "used" && r.dataset.used) || (f === "missing" && !r.dataset.saved);
+                    r.classList.toggle("hide", !show);
+                });
+            });
+        });
+    })();
+    </script>
+</main>
+</body>
+</html>

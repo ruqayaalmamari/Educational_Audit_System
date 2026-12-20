@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>صندوق الأدلة – الفريق {{ team_id }}</title>
+    {% include "dashboard/_report_styles.html" %}
+    {% include "dashboard/_admin_page_styles.html" %}
+    <style>
+        .ev-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+        .ev-stat { background: #fff; border: 1px solid #e3edf3; border-radius: 14px; padding: 12px 14px; }
+        .ev-stat b { display: block; font-size: 26px; color: #0a2740; }
+        .ev-stat span { color: #64748b; font-size: 13px; font-weight: bold; }
+        .ev-school { margin-top: 16px; }
+        .ev-school > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #123d61; color: #fff; border-radius: 14px; font-weight: bold; font-size: 16px; }
+        .ev-school > summary::-webkit-details-marker { display: none; }
+        .ev-school > summary::before { content: "▾"; transition: transform .15s; }
+        .ev-school:not([open]) > summary::before { transform: rotate(90deg); }
+        .ev-school > summary .n { margin-inline-start: auto; background: rgba(255,255,255,.18); padding: 2px 10px; border-radius: 999px; font-size: 13px; }
+        .ev-forms { display: grid; gap: 12px; margin-top: 10px; }
+        .ev-form { background: #fff; border: 1px solid #e3edf3; border-radius: 14px; padding: 12px 14px; display: grid; gap: 10px; }
+        .ev-form-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
+        .ev-form-head strong { color: #0a2740; font-size: 15.5px; }
+        .ev-tag { font-size: 12.5px; font-weight: bold; padding: 2px 10px; border-radius: 999px; background: #e0f2fe; color: #075985; }
+        .ev-tag.ok { background: #dcfce7; color: #166534; }
+        .ev-meta { color: #64748b; font-size: 13px; }
+        .ev-open { margin-inline-start: auto; font-size: 13px; font-weight: bold; color: #0f7f86; text-decoration: none; }
+        .ev-thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; }
+        .ev-thumbs figure { margin: 0; border: 1px solid #e2e8f0; border-radius: 10px; overflow: hidden; background: #f8fafc; }
+        .ev-thumbs img { width: 100%; height: 96px; object-fit: cover; display: block; cursor: zoom-in; background: #e2e8f0; }
+        .ev-thumbs figcaption { padding: 4px 6px; font-size: 11px; color: #475569; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ev-files { display: flex; flex-wrap: wrap; gap: 8px; }
+        .ev-file { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border: 1px solid #e2e8f0; border-radius: 10px; background: #f8fafc; color: #0a2740; text-decoration: none; font-size: 13px; max-width: 100%; }
+        .ev-file span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 260px; }
+        .ev-file small { color: #64748b; }
+        .ev-file:hover { background: #ecfeff; border-color: #99d6d2; }
+        .ev-empty { text-align: center; color: #64748b; padding: 30px; }
+        .evl { position: fixed; inset: 0; z-index: 3300; background: rgba(2,6,23,.92); display: flex; align-items: center; justify-content: center; }
+        .evl[hidden] { display: none; }
+        .evl figure { margin: 0; display: grid; gap: 8px; justify-items: center; }
+        .evl img { max-width: 92vw; max-height: 82vh; border-radius: 8px; background: #fff; }
+        .evl figcaption { color: #e2e8f0; font-size: 14px; text-align: center; }
+        .evl button { position: absolute; border: none; border-radius: 12px; background: rgba(255,255,255,.15); color: #fff; cursor: pointer; }
+        .evl .x { top: 14px; left: 14px; width: 42px; height: 42px; font-size: 18px; }
+        .evl .nav { top: 50%; transform: translateY(-50%); width: 46px; height: 64px; font-size: 30px; }
+        .evl .prev { right: 12px; } .evl .next { left: 12px; }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" with page_title="صندوق الأدلة" %}
+
+<main>
+    <div class="with-back"><nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=team_id %}<span class="sep">‹</span><a href="{% url 'saved_forms_home' team_id %}">الاستمارات المحفوظة</a><span class="sep">‹</span><span class="current">صندوق الأدلة</span></nav><a href="{% url 'saved_forms_home' team_id %}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a></div>
+
+    <div class="ev-stats">
+        <div class="ev-stat"><b>{{ total }}</b><span>دليل موثق</span></div>
+        <div class="ev-stat"><b>{{ images_count }}</b><span>صورة</span></div>
+        <div class="ev-stat"><b>{{ forms_count }}</b><span>استمارة لها أدلة</span></div>
+        <div class="ev-stat"><b>{{ total_size }}</b><span>الحجم الكلي</span></div>
+    </div>
+    {% if not follower %}<p class="ev-meta" style="margin:10px 2px 0">🔒 تظهر لك أدلة استماراتك فقط.</p>{% endif %}
+
+    <div class="panel" style="margin-top:14px">
+        <form method="get" class="filters">
+            <label>المدرسة
+                <select name="school" onchange="this.form.submit()">
+                    <option value="">جميع المدارس</option>
+                    {% for sid, name in schools %}<option value="{{ sid }}" {% if filters.school == sid|stringformat:"s" %}selected{% endif %}>{{ name }}</option>{% endfor %}
+                </select>
+            </label>
+            <label>المادة
+                <select name="subject" onchange="this.form.submit()">
+                    <option value="">جميع المواد</option>
+                    {% for key, name in subjects %}<option value="{{ key }}" {% if filters.subject == key %}selected{% endif %}>{{ name }}</option>{% endfor %}
+                </select>
+            </label>
+            {% if follower %}
+            <label>الفاحص
+                <select name="examiner" onchange="this.form.submit()">
+                    <option value="">جميع الفاحصين</option>
+                    {% for uid, name in examiners %}<option value="{{ uid }}" {% if filters.examiner == uid|stringformat:"s" %}selected{% endif %}>{{ name|default:uid }}</option>{% endfor %}
+                </select>
+            </label>
+            {% endif %}
+            <label>النوع
+                <select name="kind" onchange="this.form.submit()">
+                    <option value="">الكل</option>
+                    <option value="image" {% if filters.kind == 'image' %}selected{% endif %}>الصور</option>
+                    <option value="files" {% if filters.kind == 'files' %}selected{% endif %}>الملفات</option>
+                </select>
+            </label>
+            <label>بحث
+                <input type="search" name="q" value="{{ filters.q }}" placeholder="اسم المعلم أو الملف أو الوصف">
+            </label>
+            <button type="submit" class="btn">بحث</button>
+            {% if filters.school or filters.subject or filters.examiner or filters.kind or filters.q %}<a href="?" class="btn">مسح التصفية</a>{% endif %}
+        </form>
+    </div>
+
+    {% for g in groups %}
+    <details class="ev-school" open>
+        <summary>🏫 {{ g.name }} <span class="n">{{ g.forms|length }} استمارة · {{ g.count }} دليل</span></summary>
+        <div class="ev-forms">
+            {% for f in g.forms %}
+            <section class="ev-form">
+                <div class="ev-form-head">
+                    <strong>{{ f.audit.teacher_name|default:"—" }}</strong>
+                    <span class="ev-tag">{{ f.subject }}</span>
+                    {% if f.audit.approved_at %}<span class="ev-tag ok">✔ معتمدة</span>{% endif %}
+                    <span class="ev-meta">{% if f.examiner %}الفاحص: {{ f.examiner }} · {% endif %}{{ f.images|length }} صورة · {{ f.files|length }} ملف</span>
+                    <a class="ev-open" href="{% url 'saved_physics_forms' team_id %}?subject={{ f.audit.subject }}&amp;q={{ f.audit.teacher_name|urlencode }}">الاستمارة ←</a>
+                </div>
+                {% if f.images %}
+                <div class="ev-thumbs">
+                    {% for it in f.images %}
+                    <figure><img loading="lazy" src="{{ it.url }}" alt="{{ it.name }}" data-full="{{ it.url }}" data-cap="{{ f.audit.teacher_name }} – {{ it.note|default:it.name }} · {{ it.at }}"><figcaption title="{{ it.note|default:it.name }}">{{ it.note|default:it.name }}</figcaption></figure>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% if f.files %}
+                <div class="ev-files">
+                    {% for it in f.files %}
+                    <a class="ev-file" href="{{ it.url }}" target="_blank" rel="noopener" title="{{ it.note|default:it.name }}">{{ it.icon }} <span>{{ it.name }}</span> <small>{{ it.size }}</small></a>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </section>
+            {% endfor %}
+        </div>
+    </details>
+    {% empty %}
+    <div class="panel ev-empty">لا توجد أدلة موثقة{% if filters.school or filters.subject or filters.examiner or filters.kind or filters.q %} مطابقة للتصفية{% endif %}. يمكن توثيق الأدلة من زر 📎 في كل استمارة محفوظة.</div>
+    {% endfor %}
+</main>
+
+<div class="evl" id="evl" hidden role="dialog" aria-modal="true" aria-label="عرض الصورة">
+    <button type="button" class="x" id="evl-x" aria-label="إغلاق">✕</button>
+    <button type="button" class="nav prev" id="evl-prev" aria-label="السابقة">›</button>
+    <figure><img id="evl-img" alt=""><figcaption id="evl-cap"></figcaption></figure>
+    <button type="button" class="nav next" id="evl-next" aria-label="التالية">‹</button>
+</div>
+<script>
+(function () {
+    var imgs = Array.prototype.slice.call(document.querySelectorAll("img[data-full]")), lb = document.getElementById("evl"), k = 0;
+    function open(i) {
+        k = (i + imgs.length) % imgs.length;
+        document.getElementById("evl-img").src = imgs[k].dataset.full;
+        document.getElementById("evl-cap").textContent = imgs[k].dataset.cap + " · " + (k + 1) + " / " + imgs.length;
+        lb.hidden = false;
+    }
+    imgs.forEach(function (im, i) { im.addEventListener("click", function () { open(i); }); });
+    document.getElementById("evl-x").onclick = function () { lb.hidden = true; };
+    document.getElementById("evl-prev").onclick = function () { open(k - 1); };
+    document.getElementById("evl-next").onclick = function () { open(k + 1); };
+    lb.addEventListener("click", function (e) { if (e.target === lb) lb.hidden = true; });
+    document.addEventListener("keydown", function (e) {
+        if (lb.hidden) return;
+        if (e.key === "Escape") lb.hidden = true;
+        if (e.key === "ArrowLeft") open(k + 1);
+        if (e.key === "ArrowRight") open(k - 1);
+    });
+})();
+</script>
+</body>
+</html>

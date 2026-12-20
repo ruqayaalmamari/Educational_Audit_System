@@ -1,0 +1,166 @@
+<style>
+/* ===== صفحة المؤشرات: رسوم متنوعة ===== */
+html body main { max-width: 1280px !important; }
+
+/* لوحة الأرقام الداكنة */
+.ix-hero { display: grid; grid-template-columns: 1.5fr repeat(4, 1fr) 1fr; gap: 12px; padding: 16px; margin: 0 0 22px; border-radius: 22px; background: radial-gradient(circle at 85% -20%, #1e3a8a 0%, transparent 55%), linear-gradient(135deg, #0b1d33 0%, #0f2a47 55%, #11365a 100%); box-shadow: 0 16px 36px rgba(10,39,64,.28); color: #e2e8f0; }
+.ix-tile { display: flex; align-items: center; gap: 12px; padding: 14px; border-radius: 16px; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); min-width: 0; }
+.ix-big, .ix-adj { flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 6px; }
+.ix-lbl { font-size: 13.5px; color: #cbd5e1; font-weight: bold; }
+.ix-num { font-size: 40px; line-height: 1; color: #fff; }
+.ix-adj .ix-num { color: #fbbf24; }
+.ix-note { font-size: 12.5px; color: #94a3b8; }
+.ix-note b { color: #e2e8f0; }
+.ix-spark { width: 100%; height: 38px; }
+.ix-ring { flex: none; width: 74px; height: 74px; }
+.ix-ring .trk, .ix-tring .trk { fill: none; stroke: rgba(255,255,255,.12); stroke-width: 9; }
+.ix-ring .val { fill: none; stroke-width: 9; stroke-linecap: round; transition: stroke-dasharray .8s; }
+.ix-ring text { fill: #fff; font-size: 20px; font-weight: bold; text-anchor: middle; }
+.ix-side { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.ix-val { font-size: 20px; font-weight: bold; color: #fff; }
+.ix-val small { font-size: 13px; color: #94a3b8; }
+
+/* شبكة البطاقات */
+.ix-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 18px; margin-bottom: 22px; }
+.span-4 { grid-column: span 4; } .span-6 { grid-column: span 6; } .span-8 { grid-column: span 8; } .span-12 { grid-column: span 12; }
+.ix-card { background: #fff; border: 1px solid #e3edf3; border-radius: 20px; padding: 18px 20px; box-shadow: 0 8px 24px rgba(10,39,64,.07); min-width: 0; }
+.ix-h { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin-bottom: 14px; }
+.ix-h h2 { margin: 0 0 3px; font-size: 18px; color: #0a2740; }
+.ix-h p { margin: 0; color: #64748b; font-size: 13px; }
+.ix-chip { padding: 4px 12px; border-radius: 999px; background: #e4f5f5; color: #0f7f86; font-weight: bold; font-size: 13px; white-space: nowrap; }
+.ix-card .empty { color: #94a3b8; text-align: center; padding: 26px 0; margin: 0; }
+
+/* مساحة الخط الزمني */
+.ix-area { width: 100%; height: auto; overflow: visible; }
+.ix-area .grid { stroke: #e2e8f0; stroke-dasharray: 4 4; }
+.ix-area .ytick { fill: #94a3b8; font-size: 12px; text-anchor: end; }
+.ix-area .xtick { fill: #64748b; font-size: 12px; text-anchor: middle; }
+.ix-area .pv { fill: #0a2740; font-size: 12px; font-weight: bold; text-anchor: middle; }
+.ix-area .dot { fill: #fff; stroke: #0f7f86; stroke-width: 2.5; }
+.ix-area .hit { fill: transparent; cursor: pointer; }
+.ix-area .pt:hover .dot { r: 6.5; fill: #0f7f86; }
+.ix-area .pt.today .dot { fill: #f59e0b; stroke: #fff; r: 6; }
+
+/* الدوائر المجزأة */
+.ix-donut { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; justify-content: center; }
+.ix-donut svg { width: 170px; height: 170px; flex: none; }
+.ix-donut .dtrk { fill: none; stroke: #f1f5f9; stroke-width: 14; }
+.ix-donut .dseg { fill: none; stroke-width: 14; transition: stroke-width .15s; cursor: pointer; }
+.ix-donut .dseg:hover { stroke-width: 17; }
+.ix-donut .dc { font-size: 20px; font-weight: bold; fill: #0a2740; text-anchor: middle; }
+.ix-donut .ds { font-size: 10px; fill: #64748b; text-anchor: middle; }
+.ix-legend { list-style: none; margin: 0; padding: 0; flex: 1 1 200px; display: grid; gap: 8px; min-width: 0; }
+.ix-legend li { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: #334155; }
+.ix-legend i { flex: none; width: 12px; height: 12px; border-radius: 4px; }
+.ix-legend .l { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ix-legend b { color: #0a2740; }
+.ix-legend small { color: #94a3b8; min-width: 36px; text-align: end; }
+
+/* بطاقات الفرق */
+.ix-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 14px; }
+.ix-team { display: flex; gap: 14px; align-items: center; padding: 14px; border-radius: 16px; background: linear-gradient(135deg, color-mix(in srgb, var(--tc) 9%, #fff), #fff 70%); border: 1px solid color-mix(in srgb, var(--tc) 25%, #e2e8f0); border-inline-start: 5px solid var(--tc); }
+.ix-tring { flex: none; width: 88px; height: 88px; }
+.ix-tring .trk { stroke: #e2e8f0; }
+.ix-tring .val { fill: none; stroke: var(--tc); stroke-width: 9; stroke-linecap: round; }
+.ix-tring text { fill: #0a2740; font-size: 19px; font-weight: bold; text-anchor: middle; }
+.ix-tring text.s { font-size: 10px; fill: #64748b; font-weight: normal; }
+.ix-tinfo { flex: 1; min-width: 0; }
+.ix-tinfo h3 { margin: 0; font-size: 16px; color: #0a2740; }
+.ix-tinfo .muted { font-size: 12px; color: #64748b; }
+.ix-tstats { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.ix-tstats span { font-size: 12px; padding: 3px 9px; border-radius: 999px; background: #fff; border: 1px solid #e2e8f0; color: #475569; }
+.ix-tstats b { color: var(--tc); }
+.ix-cov { display: flex; align-items: center; gap: 8px; font-size: 12px; color: #64748b; }
+.ix-covbar { flex: 1; height: 7px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+.ix-covbar i { display: block; height: 100%; border-radius: 999px; background: var(--tc); }
+.ix-cov b { color: #0a2740; }
+
+/* أعمدة رأسية */
+.ix-cols { display: flex; align-items: flex-end; justify-content: space-around; gap: 14px; height: 250px; padding-top: 6px; }
+.ix-col { flex: 1; max-width: 90px; height: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.ix-col .v { font-weight: bold; color: #0a2740; font-size: 16px; }
+.ix-col .bar { flex: 1; width: 100%; display: flex; align-items: flex-end; background: #f8fafc; border-radius: 12px 12px 4px 4px; }
+.ix-col .bar i { display: block; width: 100%; min-height: 4px; border-radius: 12px 12px 4px 4px; background: linear-gradient(180deg, color-mix(in srgb, var(--cc) 55%, #fff), var(--cc)); box-shadow: 0 6px 14px color-mix(in srgb, var(--cc) 35%, transparent); transition: height .8s; }
+.ix-col .l { font-size: 13px; font-weight: bold; color: #334155; text-align: center; white-space: nowrap; }
+.ix-col .p { font-size: 11.5px; color: #94a3b8; }
+
+/* أشرطة أفقية متدرجة */
+.ix-hbars, .ix-lolli { display: grid; gap: 11px; }
+.ix-hb, .ix-lp { display: grid; grid-template-columns: minmax(110px, 38%) 1fr 34px; align-items: center; gap: 10px; font-size: 13.5px; }
+.ix-hb .l, .ix-lp .l { color: #334155; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ix-hb .t { height: 14px; border-radius: 999px; background: #f1f5f9; overflow: hidden; }
+.ix-hb .t i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #2563eb, #0f7f86); }
+.ix-hb b, .ix-lp b { color: #0a2740; text-align: center; }
+
+/* مخطط المصّاصة */
+.ix-lp .t { position: relative; height: 16px; }
+.ix-lp .t::before { content: ""; position: absolute; inset-inline: 0; top: 7px; height: 2px; background: #f1f5f9; }
+.ix-lp .t i { position: absolute; inset-inline-start: 0; top: 7px; height: 2px; background: #991b1b; }
+.ix-lp .t em { position: absolute; top: 0; width: 16px; height: 16px; border-radius: 50%; background: #991b1b; box-shadow: 0 0 0 4px #fde2e2; }
+
+/* خلايا الحرارة */
+.ix-heat { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.ix-cell { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px; border-radius: 14px; min-height: 92px; color: #0a2740; }
+.ix-cell .n { font-size: 24px; font-weight: bold; }
+.ix-cell .l { font-size: 13px; line-height: 1.4; flex: 1; }
+.ix-cell .s { font-size: 12px; opacity: .8; }
+.lv1 { background: #e4f5f5; } .lv2 { background: #b8e3e4; } .lv3 { background: #7cc8cb; }
+.lv4 { background: #2fa3a9; color: #fff !important; } .lv5 { background: #0b5f65; color: #fff !important; }
+.ix-legend-heat { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #64748b; }
+.ix-legend-heat i { width: 18px; height: 12px; border-radius: 3px; }
+
+/* جدول المقارنة: أشرطة صغيرة داخل الخلايا */
+.ix-mini { display: inline-flex; align-items: center; gap: 6px; min-width: 90px; }
+.ix-mini span { flex: 1; height: 6px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+.ix-mini i { display: block; height: 100%; background: #0f7f86; border-radius: 999px; }
+
+@media (max-width: 1100px) {
+    .ix-hero { grid-template-columns: repeat(3, 1fr); }
+    .span-4, .span-8 { grid-column: span 12; }
+}
+@media (max-width: 760px) {
+    .ix-hero { grid-template-columns: repeat(2, 1fr); }
+    .span-6 { grid-column: span 12; }
+}
+@media (max-width: 460px) { .ix-hero { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .ix-ring .val, .ix-col .bar i { transition: none; } }
+
+/* لوحة الأرقام بألوان الموقع (فاتحة: سماوي + أصفر) */
+html body .ix-hero { background: linear-gradient(135deg, #e9f8fb 0%, #d6f2f7 100%) !important; border: 1px solid #c4ebf0; box-shadow: 0 10px 26px rgba(10,159,179,.14) !important; color: #1f2937; }
+html body .ix-tile { background: #fff !important; border: 1px solid #d6f2f7 !important; box-shadow: 0 3px 10px rgba(10,39,64,.05); }
+html body .ix-lbl { color: #0a4a52 !important; }
+html body .ix-num { color: #0a2740 !important; }
+html body .ix-adj .ix-num { color: #c27c00 !important; }
+html body .ix-note { color: #5b6573 !important; }
+html body .ix-note b { color: #0a2740 !important; }
+html body .ix-ring .trk { stroke: #e2eef1 !important; }
+html body .ix-ring text { fill: #0a2740 !important; }
+html body .ix-val { color: #0a2740 !important; }
+html body .ix-val small { color: #66788a !important; }
+html body .ix-tile:nth-child(2) .val { stroke: #0a9fb3 !important; }
+html body .ix-tile:nth-child(3) .val { stroke: #0f7f86 !important; }
+html body .ix-tile:nth-child(4) .val { stroke: #16a34a !important; }
+html body .ix-tile:nth-child(5) .val { stroke: #e0a800 !important; }
+html body .ix-spark stop { stop-color: #0a9fb3 !important; }
+html body .ix-spark path[stroke] { stroke: #0a9fb3 !important; }
+/* الهاتف: إخفاء سهم العودة في صفحة المؤشرات */
+@media (max-width: 640px) {
+    html body .with-back > .back-icon { display: none !important; }
+}
+/* منع تجاوز حدود البطاقات (مفتاح الدوائر والجدول) على الهاتف */
+html body .ix-legend { grid-template-columns: minmax(0, 1fr); width: 100%; }
+html body .ix-legend li { min-width: 0; }
+html body .ix-legend .l { flex: 1 1 auto; }
+html body .ix-legend b, html body .ix-legend small { flex: none; }
+html body section.ix-card { max-width: 100%; }
+html body .ix-card .table-wrap { overflow-x: auto; max-width: 100%; -webkit-overflow-scrolling: touch; }
+@media (max-width: 640px) {
+    html body .ix-donut { flex-direction: column; }
+    html body .ix-donut svg { width: 150px; height: 150px; }
+    html body .ix-legend { flex: none; }
+    html body .ix-legend .l { white-space: normal; overflow: visible; line-height: 1.4; font-size: 13px; }
+    html body .ix-legend li { align-items: flex-start; }
+    html body .ix-legend i { margin-top: 4px; }
+}
+</style>
+

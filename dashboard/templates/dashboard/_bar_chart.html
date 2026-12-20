@@ -1,0 +1,41 @@
+{% comment %}
+رسم أعمدة أفقية: rows = [{label, value, width, share, note}]
+{% endcomment %}
+{% if rows %}
+<div class="bars" role="list">
+    {% for row in rows %}
+    <div class="bar-row" role="listitem"
+         data-tip="{{ row.label }}: {{ row.value }}{{ unit }}{% if row.share is not None %} ({{ row.share }}%){% endif %}{% if row.note %} – {{ row.note }}{% endif %}">
+        <span class="bar-label">{{ row.label }}</span>
+        <span class="bar-track">
+            <span class="bar-fill" style="width: {{ row.width }}%"></span>
+        </span>
+        <span class="bar-value">{{ row.value }}{{ unit }}{% if row.note %} <small>{{ row.note }}</small>{% endif %}</span>
+    </div>
+    {% endfor %}
+</div>
+
+<details class="table-view">
+    <summary>عرض كجدول</summary>
+    <table>
+        <thead>
+            <tr>
+                <th>البند</th>
+                <th class="num">القيمة</th>
+                {% if rows.0.share is not None %}<th class="num">النسبة</th>{% endif %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in rows %}
+            <tr>
+                <td>{{ row.label }}</td>
+                <td class="num">{{ row.value }}{{ unit }}{% if row.note %} ({{ row.note }}){% endif %}</td>
+                {% if row.share is not None %}<td class="num">{{ row.share }}%</td>{% endif %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</details>
+{% else %}
+<p class="empty">لا توجد بيانات بعد.</p>
+{% endif %}

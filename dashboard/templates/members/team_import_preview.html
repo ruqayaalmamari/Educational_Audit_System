@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>استيراد أعضاء {{ team_name }}</title>
+    {% include "dashboard/_report_styles.html" %}
+    <style>
+        .ti-note { background: #f0f9ff; border: 1px solid #bae6fd; color: #075985; border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; font-size: 14px; }
+        .ti-warn { background: #fff7ed; border: 1px solid #fed7aa; color: #9a3412; border-radius: 12px; padding: 10px 14px; margin: 0 0 12px; font-size: 14px; }
+        .ti-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin: 0 0 16px; }
+        .ti-kpi { background: #fff; border: 1px solid #e3edf3; border-top: 4px solid var(--c); border-radius: 14px; padding: 10px 14px; }
+        .ti-kpi span { display: block; font-size: 13px; color: #64748b; font-weight: bold; }
+        .ti-kpi b { font-size: 24px; color: #0a2740; }
+        .ti-box { background: #fff; border: 1px solid #e3edf3; border-radius: 16px; padding: 12px 14px; margin: 0 0 16px; box-shadow: 0 6px 16px rgba(10,39,64,.05); }
+        .ti-box h2 { margin: 0 0 10px; font-size: 16px; color: #0a2740; }
+        .ti-tbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+        .ti-tbl th { background: #0f7f86; color: #fff; padding: 8px 6px; text-align: right; white-space: nowrap; }
+        .ti-tbl td { border-bottom: 1px solid #eef2f6; padding: 7px 6px; vertical-align: top; }
+        .ti-tbl td.n { white-space: nowrap; direction: ltr; text-align: right; }
+        .tag { display: inline-block; padding: 1px 9px; border-radius: 999px; font-size: 12px; font-weight: bold; white-space: nowrap; border: 1px solid; }
+        .k-new { background: #dcfce7; color: #166534; border-color: #86efac; }
+        .k-moved { background: #dbeafe; color: #1e40af; border-color: #93c5fd; }
+        .k-updated { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+        .k-same { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
+        .k-del { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+        .chg { font-size: 12px; color: #64748b; }
+        .ti-acts { display: flex; gap: 10px; flex-wrap: wrap; position: sticky; bottom: 0; background: #f7fafc; padding: 12px 0; }
+        .ti-acts button { font: inherit; font-weight: bold; font-size: 14px; padding: 9px 20px; border-radius: 10px; border: none; cursor: pointer; }
+        .ti-acts .ok { background: #0f7f86; color: #fff; }
+        .ti-acts .no { background: #e2e8f0; color: #334155; }
+        @media (max-width: 760px) { .ti-kpis { grid-template-columns: repeat(2, 1fr); } .ti-tbl { font-size: 12.5px; } }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" %}
+<main>
+    <div class="with-back"><nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=team_id %}<span class="sep">‹</span><a href="{% url 'team_accounts' team_id %}">إدارة الحسابات</a><span class="sep">‹</span><span class="current">استيراد الأعضاء</span></nav></div>
+
+    <div class="ti-note">📄 الملف: <b>{{ file_name }}</b> · الورقة: <b>{{ sheet }}</b>. راجع التغييرات أدناه، ولن يتغير شيء قبل الضغط على «تنفيذ الاستيراد».</div>
+    {% for n in notes %}<div class="ti-note">ℹ {{ n }}</div>{% endfor %}
+    {% if kept_self %}<div class="ti-note">ℹ اسمك غير موجود في الملف، لذلك لن يُحذف حسابك ({{ kept_self.0.name }}).</div>{% endif %}
+
+    <div class="ti-kpis">
+        <div class="ti-kpi" style="--c:#0f7f86"><span>أعضاء الملف</span><b>{{ plan|length }}</b></div>
+        <div class="ti-kpi" style="--c:#16a34a"><span>جدد (يُنشأ لهم حساب)</span><b>{{ counts.new }}</b></div>
+        <div class="ti-kpi" style="--c:#2563eb"><span>منقولون من فرق أخرى</span><b>{{ counts.moved }}</b></div>
+        <div class="ti-kpi" style="--c:#f59e0b"><span>تتغير بياناتهم</span><b>{{ counts.updated }}</b></div>
+        <div class="ti-kpi" style="--c:#dc2626"><span>يُحذفون من الفريق</span><b>{{ removed|length }}</b></div>
+    </div>
+
+    <div class="ti-box">
+        <h2>أعضاء {{ team_name }} بعد الاستيراد</h2>
+        <div style="overflow-x:auto">
+        <table class="ti-tbl">
+            <thead><tr><th>م</th><th>الاسم</th><th>رقم الملف</th><th>الهاتف</th><th>المادة / الوظيفة</th><th>البريد</th><th>المهمة</th><th>الحالة</th></tr></thead>
+            <tbody>
+            {% for p in plan %}
+            <tr>
+                <td>{{ p.order }}</td>
+                <td>{{ p.row.name }}</td>
+                <td class="n">{{ p.row.file }}</td>
+                <td class="n">{{ p.row.phone }}</td>
+                <td>{{ p.row.spec }}</td>
+                <td class="n">{{ p.row.email }}</td>
+                <td>{{ p.role_name }}</td>
+                <td>
+                    {% if p.kind == "new" %}<span class="tag k-new">جديد</span>
+                    {% elif p.kind == "moved" %}<span class="tag k-moved">منقول</span>
+                    {% elif p.kind == "updated" %}<span class="tag k-updated">تحديث</span>
+                    {% else %}<span class="tag k-same">بلا تغيير</span>{% endif %}
+                    {% if p.changes %}<div class="chg">{{ p.changes|join:" · " }}</div>{% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        </div>
+    </div>
+
+    {% if removed %}
+    <div class="ti-box">
+        <h2>أعضاء حاليون غير موجودين في الملف (يُحذفون من الفريق)</h2>
+        <div class="ti-warn">يُعطَّل حساب كل عضو محذوف، وتبقى الاستمارات التي أدخلها محفوظة في النظام، ويمكن استرجاع العضو من سلة المحذوفات.</div>
+        <table class="ti-tbl">
+            <thead><tr><th>الاسم</th><th>رقم الملف</th><th>الدور</th><th>استماراته</th><th></th></tr></thead>
+            <tbody>
+            {% for r in removed %}
+            <tr><td>{{ r.member.name }}</td><td class="n">{{ r.member.file_number }}</td><td>{{ r.role }}</td><td>{{ r.forms }}</td><td><span class="tag k-del">يُحذف</span></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    <form method="post" class="ti-acts">
+        {% csrf_token %}
+        <button type="submit" name="step" value="apply" class="ok" onclick="return confirm('سيُستبدل أعضاء {{ team_name }} بأعضاء الملف{% if removed %} ويُحذف {{ removed|length }} عضوًا{% endif %}. هل تريد المتابعة؟');">✔ تنفيذ الاستيراد</button>
+        <button type="submit" name="step" value="cancel" class="no">إلغاء</button>
+    </form>
+</main>
+</body>
+</html>

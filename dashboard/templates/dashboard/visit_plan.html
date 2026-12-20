@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>خطة الزيارات – {{ team_name }}</title>
+    {% include "dashboard/_report_styles.html" %}
+    <style>
+        .vp-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 18px; }
+        .vp-kpi { background: #fff; border: 1px solid #e3edf3; border-radius: 16px; padding: 14px 16px; box-shadow: 0 6px 16px rgba(10,39,64,.06); border-top: 4px solid var(--c, #0f7f86); }
+        .vp-kpi .l { font-size: 13px; color: #64748b; font-weight: bold; }
+        .vp-kpi .v { font-size: 28px; font-weight: 900; color: #0a2740; margin-top: 4px; }
+        .vp-kpi .n { font-size: 12.5px; color: #64748b; }
+        .vp-kpi .bar { height: 7px; border-radius: 999px; background: #e2e8f0; margin-top: 8px; overflow: hidden; }
+        .vp-kpi .bar i { display: block; height: 100%; background: var(--c); border-radius: 999px; }
+        .vp-legend { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; font-size: 13px; color: #475569; align-items: center; }
+        .st { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: bold; white-space: nowrap; border: 1px solid; }
+        .st-done { background: #dcfce7; color: #166534; border-color: #86efac; }
+        .st-today { background: #fff7e6; color: #92400e; border-color: #fcd34d; }
+        .st-late { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+        .st-upcoming { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
+        .vp-late { background: #fff5f5; border: 1px solid #fecaca; border-radius: 16px; padding: 12px 16px; margin: 0 0 18px; }
+        .vp-late h2 { margin: 0 0 8px; font-size: 16px; color: #991b1b; }
+        .vp-late ul { margin: 0; padding-inline-start: 18px; display: grid; gap: 4px; font-size: 14px; }
+        .vp-days { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 16px; }
+        .vp-day { background: #fff; border: 1px solid #e3edf3; border-radius: 18px; box-shadow: 0 6px 18px rgba(10,39,64,.06); overflow: hidden; scroll-margin-top: 80px; }
+        .vp-day.today { border: 2px solid #3b82f6; box-shadow: 0 10px 26px rgba(59,130,246,.2); }
+        .vp-day.past { opacity: .96; }
+        .vp-dh { display: flex; align-items: center; gap: 10px; padding: 12px 14px; background: linear-gradient(90deg, #e9f8fb, #fff); border-bottom: 1px solid #eef2f6; }
+        .vp-day.today .vp-dh { background: linear-gradient(90deg, #dbeafe, #fff); }
+        .vp-date { flex: none; width: 54px; text-align: center; border-radius: 12px; background: #0f7f86; color: #fff; padding: 4px 0; line-height: 1.15; }
+        .vp-day.today .vp-date { background: #2563eb; }
+        .vp-date b { display: block; font-size: 22px; }
+        .vp-date small { font-size: 11px; }
+        .vp-dt { flex: 1; min-width: 0; }
+        .vp-dt strong { display: block; font-size: 16px; color: #0a2740; }
+        .vp-dt span { font-size: 12px; color: #64748b; }
+        .vp-cnt { font-size: 13px; font-weight: bold; color: #0f7f86; white-space: nowrap; }
+        .vp-list { list-style: none; margin: 0; padding: 6px 10px 10px; display: grid; gap: 6px; }
+        .vp-item { border: 1px solid #eef2f6; border-radius: 12px; padding: 8px 10px; display: grid; grid-template-columns: 1fr auto; gap: 4px 8px; align-items: center; }
+        .vp-item.s-late { background: #fffafa; border-color: #fecaca; }
+        .vp-item.s-done { background: #fbfffc; }
+        .vp-item .nm { font-weight: bold; color: #0a2740; font-size: 14px; line-height: 1.5; }
+        .vp-item .meta { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 12px; color: #64748b; }
+        .vp-edit { grid-column: 1 / -1; }
+        .vp-edit summary { cursor: pointer; font-size: 12.5px; color: #0f7f86; font-weight: bold; list-style: none; }
+        .vp-edit summary::-webkit-details-marker { display: none; }
+        .vp-edit form { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+        .vp-edit input { font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 8px; }
+        .vp-edit input[type=text] { flex: 1 1 160px; }
+        .vp-edit button { font: inherit; font-size: 13px; font-weight: bold; padding: 6px 14px; border: none; border-radius: 8px; background: #0f7f86; color: #fff; cursor: pointer; }
+        .vp-empty { text-align: center; padding: 30px; background: #fff; border: 1px dashed #cbd5e1; border-radius: 16px; color: #64748b; }
+        .msg { padding: 10px 14px; border-radius: 10px; margin: 0 0 12px; font-weight: bold; background: #dcfce7; color: #166534; }
+        .msg.error { background: #fee2e2; color: #991b1b; }
+        @media (max-width: 760px) { .vp-kpis { grid-template-columns: repeat(2, 1fr); } .vp-days { grid-template-columns: 1fr; } }
+        /* إضافة/تعديل/حذف */
+        .vp-form { display: flex !important; flex-wrap: wrap; gap: 8px; margin-top: 8px; align-items: flex-end; }
+        .vp-form label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; font-weight: bold; flex: 1 1 120px; min-width: 0; }
+        .vp-form label.w { flex: 1 1 100%; }
+        .vp-form input, .vp-form select { font: inherit; font-size: 13px; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 8px; width: 100%; box-sizing: border-box; }
+        .vp-form label input, .vp-form label select { flex: none !important; height: auto; }
+        .vp-btns { display: flex; gap: 8px; flex: 1 1 100%; }
+        .vp-btns button { font: inherit; font-size: 13px; font-weight: bold; padding: 7px 16px; border: none; border-radius: 8px; background: #0f7f86; color: #fff; cursor: pointer; }
+        .vp-btns button.del { background: #b91c1c; margin-inline-start: auto; }
+        .vp-add { background: #fff; border: 1px solid #bbf7d0; border-radius: 16px; padding: 12px 16px; margin: 0 0 18px; box-shadow: 0 6px 16px rgba(22,163,74,.08); }
+        .vp-add summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 8px; font-weight: bold; color: #fff; background: linear-gradient(135deg, #16a34a, #15803d); padding: 8px 16px 8px 12px; border-radius: 999px; box-shadow: 0 4px 12px rgba(22,163,74,.3); }
+        .vp-add summary::-webkit-details-marker { display: none; }
+        .vp-add summary .ic { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; border-radius: 50%; background: rgba(255,255,255,.25); font-size: 18px; font-weight: 900; }
+        .vp-add label { color: #334155; }
+        .vp-ro { margin: 0 0 14px; padding: 8px 14px; border-radius: 10px; background: #f1f5f9; color: #475569; font-size: 13px; font-weight: bold; }
+        .vp-stu { display: inline-flex; align-items: center; gap: 6px; margin: 0 0 14px; padding: 8px 16px; border-radius: 12px; background: #e9f8fb; border: 1px solid #bfe7ee; color: #0e7490 !important; font-weight: bold; text-decoration: none; }
+        .vp-stu b { background: #0e7490; color: #fff; border-radius: 999px; padding: 0 8px; font-size: 12.5px; }
+        .vp-stu:hover { background: #d5f3f8; }
+        .vp-tools { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 14px; }
+        .vp-tools .vp-stu { margin: 0; }
+        .vp-xls { background: #ecfdf3 !important; border-color: #a7e3bf !important; color: #15803d !important; }
+        .vp-xls:hover { background: #dcfce7 !important; }
+        /* عرض الأيام: تقويم أسبوعي + خط زمني يومي + نافذة تفاصيل المدرسة */
+        .vp-viewbar { display: inline-flex; gap: 4px; padding: 4px; background: #eef4f7; border: 1px solid #dbe7ee; border-radius: 12px; margin: 0 0 14px; }
+        .vp-vbtn { font: inherit; font-size: 14px; font-weight: bold; color: #475569; background: transparent; border: 0; border-radius: 9px; padding: 7px 16px; cursor: pointer; }
+        .vp-vbtn.on { background: #fff; color: #0f7f86; box-shadow: 0 1px 4px rgba(10,39,64,.12); }
+        .vp-pane[hidden] { display: none !important; }
+        .vp-cal-grid { display: grid; grid-template-columns: repeat(var(--cols, 5), minmax(0, 1fr)); gap: 8px; }
+        .vp-cal-hd { text-align: center; font-size: 13px; font-weight: bold; color: #64748b; padding: 2px 0; }
+        .vp-cell { background: #eef1f4; border: 1px solid #dfe5eb; border-radius: 12px; padding: 8px; min-height: 96px; display: flex; flex-direction: column; gap: 5px; scroll-margin-top: 90px; }
+        .vp-cell.empty { background: #f5f7f9; border-style: dashed; min-height: 0; }
+        .vp-cell.today { border: 2px solid #0f7f86; box-shadow: 0 6px 16px rgba(15,127,134,.15); }
+        .vp-cell-h { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #64748b; }
+        .vp-cell-h b { font-size: 15px; color: #0a2740; }
+        .vp-cell-h .wd { display: none; font-weight: bold; color: #0a2740; }
+        .vp-cell-h em { font-style: normal; font-weight: bold; font-size: 11.5px; color: #fff; background: #0f7f86; border-radius: 999px; padding: 1px 8px; }
+        .vp-cell-h .cnt { margin-inline-start: auto; font-weight: bold; color: #0f7f86; }
+        .vp-loc { font-size: 11.5px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .vp-chip { font: inherit; display: flex; align-items: flex-start; gap: 5px; width: 100%; text-align: start; border: 1px solid; border-radius: 8px; padding: 4px 8px; font-size: 13px; font-weight: bold; line-height: 1.45; cursor: pointer; }
+        .vp-chip span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .vp-chip:hover, .vp-chip:focus-visible { filter: brightness(.96); outline: 2px solid #0f7f86; outline-offset: 1px; }
+        .vp-chip.s-done { background: #ecfdf3; color: #166534; border-color: #bbf7d0; }
+        .vp-chip.s-today { background: #fff7e6; color: #92400e; border-color: #fcd34d; }
+        .vp-chip.s-late { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+        .vp-chip.s-upcoming { background: #fff; color: #334155; border-color: #e2e8f0; }
+        .vp-row { display: grid; grid-template-columns: 92px minmax(0, 1fr) 56px; gap: 12px; align-items: center; background: #fff; border: 1px solid #e3edf3; border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; scroll-margin-top: 90px; }
+        .vp-row.today { border: 2px solid #0f7f86; background: #f0fbfa; }
+        .vp-row .dt b { display: block; font-size: 18px; color: #0a2740; line-height: 1.2; }
+        .vp-row .dt span { font-size: 12.5px; color: #64748b; }
+        .vp-row.today .dt span { color: #0f7f86; font-weight: bold; }
+        .vp-row .sc { display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+        .vp-row .vp-chip { width: auto; max-width: 100%; }
+        .vp-row .pg { font-size: 13px; font-weight: bold; color: #0f7f86; text-align: left; }
+        .vp-row .vp-loc { grid-column: 2 / -1; margin-top: -4px; }
+        .vp-past { margin-bottom: 8px; }
+        .vp-past > summary { cursor: pointer; list-style: none; background: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; padding: 10px 14px; font-size: 13.5px; font-weight: bold; color: #475569; margin-bottom: 8px; }
+        .vp-past > summary::-webkit-details-marker { display: none; }
+        .vp-past > summary b.late { color: #b91c1c; }
+        .vp-past[open] > summary .arr { display: inline-block; transform: rotate(-90deg); }
+        .vp-dlg { border: 0; border-radius: 18px; padding: 0; width: min(520px, 94vw); box-shadow: 0 24px 60px rgba(10,39,64,.3); }
+        .vp-dlg::backdrop { background: rgba(10,39,64,.45); }
+        .vp-dlg-in { padding: 18px 20px 20px; }
+        .vp-dlg-h { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; }
+        .vp-dlg-h h3 { margin: 0; font-size: 18px; color: #0a2740; line-height: 1.5; flex: 1; }
+        .vp-dlg-x { font: inherit; font-size: 20px; line-height: 1; border: 0; background: #f1f5f9; color: #475569; width: 34px; height: 34px; border-radius: 50%; cursor: pointer; flex: none; }
+        .vp-dlg-when { font-size: 13.5px; color: #475569; margin: 0 0 12px; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+        .vp-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 12px; }
+        .vp-fact { background: #f8fafc; border: 1px solid #eef2f6; border-radius: 10px; padding: 8px 10px; font-size: 12px; color: #64748b; }
+        .vp-fact b { display: block; font-size: 15px; color: #0a2740; margin-top: 2px; }
+        .vp-links { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; }
+        .vp-links a { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 10px; background: #e9f8fb; border: 1px solid #bfe7ee; color: #0e7490; font-weight: bold; font-size: 13px; text-decoration: none; }
+        .vp-links a.full { background: #ecfdf3; border-color: #bbf7d0; color: #15803d; }
+        .vp-links a .warn { color: #b91c1c; }
+        .vp-dlg { max-height: 90vh; overflow: auto; }
+        .vp-subj { margin-top: 12px; border-top: 1px solid #eef2f6; padding-top: 10px; }
+        .vp-subj-h { font-weight: bold; color: #0a2740; font-size: 14px; margin-bottom: 6px; }
+        .vp-subj-h small { color: #64748b; font-weight: normal; }
+        .vp-sg { border: 1px solid #e8eef3; border-radius: 10px; margin-bottom: 5px; background: #f8fafc; }
+        .vp-sg > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 6px; padding: 7px 10px; font-size: 13.5px; }
+        .vp-sg > summary::-webkit-details-marker { display: none; }
+        .vp-sg > summary .sn { flex: 1; font-weight: bold; color: #0a2740; }
+        .vp-sg > summary .sn::before { content: "◂ "; color: #94a3b8; }
+        .vp-sg[open] > summary .sn::before { content: "▾ "; }
+        .vp-sg .sb { font-size: 12px; font-weight: bold; color: #0e7490; background: #e9f8fb; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+        .vp-sg .sb.ok { color: #15803d; background: #ecfdf3; }
+        .vp-sg ul { list-style: none; margin: 0; padding: 0 10px 8px; }
+        .vp-sg li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 2px; border-top: 1px dashed #e2e8f0; font-size: 13px; color: #334155; }
+        .vp-sg li .sc { color: #64748b; white-space: nowrap; }
+        .vp-sg li .sn-names { white-space: normal; text-align: left; }
+        .vp-sg li .sn-names b { color: #0e7490; background: #e9f8fb; border-radius: 6px; padding: 1px 7px; }
+        .vp-sg li b.ok { color: #16a34a; }
+        .vp-sg li.ex { opacity: .6; }
+        .vp-dlg .vp-edit { margin-top: 10px; border-top: 1px solid #eef2f6; padding-top: 10px; }
+        .vp-dlg .vp-edit summary { color: #0f7f86; }
+        .vp-dlg .vp-form label { color: #334155; }
+        @media (max-width: 760px) {
+            .vp-cal-grid { grid-template-columns: 1fr; }
+            .vp-cal-hd, .vp-cell.empty { display: none; }
+            .vp-cell { min-height: 0; }
+            .vp-cell-h .wd { display: inline; }
+            .vp-row { grid-template-columns: 64px minmax(0, 1fr); }
+            .vp-row .pg { grid-column: 1; grid-row: 2; text-align: right; }
+            .vp-row .vp-loc { grid-column: 2; }
+            .vp-row .vp-chip { width: 100%; }
+            .vp-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .vp-vbtn { padding: 7px 12px; font-size: 13px; }
+        }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" %}
+
+<main>
+    <div class="with-back"><nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=team_id %}<span class="sep">‹</span><span class="current">خطة الزيارات</span></nav><a href="{% url 'team_detail' team_id %}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a></div>
+
+    {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+
+    {% if can_edit %}
+    <details class="vp-add" id="add"{% if not summary.has_plan %} open{% endif %}>
+        <summary><span class="ic">+</span> إضافة مدرسة إلى الخطة</summary>
+        <form method="post" class="vp-form">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add">
+            <label class="w">المدرسة
+                <select name="school_id" id="vpSchool">
+                    <option value="new">➕ مدرسة جديدة…</option>
+                    {% for s in free_schools %}<option value="{{ s.id }}">{{ s.name }} ({{ s.code }})</option>{% endfor %}
+                </select>
+            </label>
+            <label class="w nw">اسم المدرسة<input type="text" name="name"></label>
+            <label class="nw">الرمز<input type="text" name="code"></label>
+            <label class="nw">الولاية<input type="text" name="wilayat"></label>
+            <label class="nw">النوع<select name="school_type">{% for tc in type_choices %}<option>{{ tc }}</option>{% endfor %}</select></label>
+            <label>التاريخ<input type="date" name="visit_date" value="{{ today|date:'Y-m-d' }}" required></label>
+            <label>المكان<input type="text" name="location" placeholder="مكان الفحص"></label>
+            <div class="vp-btns"><button type="submit">➕ إضافة</button></div>
+        </form>
+    </details>
+    <script>
+    (function () {
+        var sel = document.getElementById("vpSchool"); if (!sel) return;
+        function sync() {
+            var isNew = sel.value === "new";
+            document.querySelectorAll(".vp-add .nw").forEach(function (l) {
+                l.style.display = isNew ? "" : "none";
+                var inp = l.querySelector("input[name=name],input[name=code]");
+                if (inp) inp.required = isNew;
+            });
+        }
+        sel.addEventListener("change", sync); sync();
+    })();
+    </script>
+    {% else %}
+    <p class="vp-ro">👁 عرض فقط — إضافة المدارس وتعديلها وحذفها من صلاحيات المقرر ورئيس الفريق والمشرف العام.</p>
+    {% endif %}
+
+    <div class="vp-tools">
+        <a class="vp-stu" href="{% url 'school_students' team_id %}">👨‍🎓 طلبة المدارس{% if students_total %} <b>{{ students_total }}</b>{% endif %}</a>
+        {% if summary.has_plan %}<a class="vp-stu vp-xls" href="?export=xlsx" title="تصدير الخطة بجميع أيامها إلى ملف Excel">📥 تصدير الخطة (Excel)</a>{% endif %}
+    </div>
+
+    {% if not summary.has_plan %}
+    <div class="vp-empty">لم تُضف خطة زيارات لهذا الفريق بعد.</div>
+    {% else %}
+    <div class="vp-kpis">
+        <div class="vp-kpi" style="--c:#0f7f86"><div class="l">مدارس الخطة</div><div class="v">{{ summary.total }}</div><div class="n">{{ days|length }} أيام عمل</div></div>
+        <div class="vp-kpi" style="--c:#16a34a"><div class="l">المدارس المنجزة</div><div class="v">{{ summary.done }} / {{ summary.total }}</div><div class="bar"><i style="width: {{ summary.progress }}%"></i></div></div>
+        <div class="vp-kpi" style="--c:#2563eb"><div class="l">الالتزام بالخطة حتى اليوم</div><div class="v">{{ summary.compliance }}%</div><div class="n">{{ summary.done_due }} من {{ summary.due }} مدرسة حلّ موعدها</div></div>
+        <div class="vp-kpi" style="--c:{% if summary.late %}#dc2626{% else %}#94a3b8{% endif %}"><div class="l">مدارس متأخرة</div><div class="v"{% if summary.late %} style="color:#b91c1c"{% endif %}>{{ summary.late|length }}</div><div class="n">تجاوزت موعدها دون استمارات</div></div>
+    </div>
+
+    {% if summary.late %}
+    <section class="vp-late">
+        <h2>⚠ مدارس تجاوزت موعدها ولم تُسلَّم لها استمارات</h2>
+        <ul>{% for i in summary.late %}<li><a href="#v{{ i.visit.id }}">{{ i.school.name }}</a> – موعدها {{ i.visit.visit_date|date:"Y/m/d" }}</li>{% endfor %}</ul>
+    </section>
+    {% endif %}
+
+    <div class="vp-legend">
+        <span class="st st-done">✔ أُنجزت</span>
+        <span class="st st-today">⏳ اليوم</span>
+        <span class="st st-late">⚠ متأخرة</span>
+        <span class="st st-upcoming">قادمة</span>
+        <span>· «أُنجزت» = سُلّمت للمدرسة استمارة واحدة على الأقل.</span>
+    </div>
+
+    <div class="vp-viewbar" role="group" aria-label="طريقة عرض الخطة">
+        <button type="button" class="vp-vbtn" data-view="cal" aria-pressed="false">📅 تقويم أسبوعي</button>
+        <button type="button" class="vp-vbtn" data-view="line" aria-pressed="false">📋 خط زمني يومي</button>
+    </div>
+
+    <section class="vp-pane vp-cal" data-pane="cal">
+        <div class="vp-cal-grid" style="--cols: {{ week_cols|length }}">
+            {% for w in week_cols %}<div class="vp-cal-hd">{{ w }}</div>{% endfor %}
+            {% for wk in weeks %}{% for c in wk.cells %}{% with d=c.day %}
+            {% if d %}
+            <div class="vp-cell{% if d.is_today %} today{% elif d.is_past %} past{% endif %}" id="c{{ d.date|date:'md' }}">
+                <div class="vp-cell-h"><span class="wd">{{ d.weekday }}</span><b>{{ d.date|date:"j/n" }}</b>{% if d.is_today %}<em>اليوم</em>{% endif %}<span class="cnt" title="المنجز من مدارس اليوم">{{ d.done }}/{{ d.items|length }}</span></div>
+                {% if d.locations %}<div class="vp-loc" title="{{ d.locations|join:' · ' }}">📍 {{ d.locations|join:" · " }}</div>{% endif %}
+                {% for i in d.items %}<button type="button" class="vp-chip s-{{ i.status }}" data-v="{{ i.visit.id }}" title="{{ i.school.name }} – {{ i.status_label }}">{% if i.status == 'done' %}✔{% elif i.status == 'today' %}⏳{% elif i.status == 'late' %}⚠{% endif %}<span>{{ i.school.name }}</span></button>{% endfor %}
+            </div>
+            {% else %}
+            <div class="vp-cell empty"><div class="vp-cell-h"><b>{{ c.date|date:"j/n" }}</b></div></div>
+            {% endif %}
+            {% endwith %}{% endfor %}{% endfor %}
+        </div>
+    </section>
+
+    <section class="vp-pane vp-line" data-pane="line" hidden>
+        {% if past_days %}
+        <details class="vp-past">
+            <summary><span class="arr">◂</span> الأيام المنقضية: {{ past_days|length }} أيام · {{ past_stats.schools }} مدرسة · أُنجز {{ past_stats.done }}{% if past_stats.late %} · <b class="late">متأخرة {{ past_stats.late }}</b>{% endif %} <small>(اضغط للعرض)</small></summary>
+            {% for d in past_days %}{% include "dashboard/_visit_plan_row.html" %}{% endfor %}
+        </details>
+        {% endif %}
+        {% for d in days %}{% if not d.is_past %}{% include "dashboard/_visit_plan_row.html" %}{% endif %}{% endfor %}
+    </section>
+
+    {# تفاصيل كل مدرسة: تُعرض في نافذة صغيرة عند الضغط على اسمها #}
+    {% for d in days %}{% for i in d.items %}
+    <template id="vt-{{ i.visit.id }}">
+        <div class="vp-dlg-h">
+            <h3>{{ i.school.name }}</h3>
+            <button type="button" class="vp-dlg-x" data-close aria-label="إغلاق">×</button>
+        </div>
+        <p class="vp-dlg-when">
+            <span class="st st-{{ i.status }}">{% if i.status == 'done' %}✔{% elif i.status == 'today' %}⏳{% elif i.status == 'late' %}⚠{% endif %} {{ i.status_label }}</span>
+            <span>📅 {{ d.weekday }} {{ i.visit.visit_date|date:"Y/m/d" }}</span>
+            {% if i.visit.location %}<span>📍 {{ i.visit.location }}</span>{% endif %}
+        </p>
+        <div class="vp-facts">
+            <div class="vp-fact">الرمز<b>{{ i.school.code|default:"—" }}</b></div>
+            <div class="vp-fact">الولاية<b>{{ i.school.wilayat|default:"—" }}</b></div>
+            <div class="vp-fact">النوع<b>{{ i.school.school_type|default:"—" }}</b></div>
+            <div class="vp-fact">الاستمارات<b>{{ i.forms }}</b></div>
+            <div class="vp-fact">المعلمون المفحوصون<b>{% if i.tcov and i.tcov.total %}{{ i.tcov.done }} / {{ i.tcov.total }}{% else %}—{% endif %}</b></div>
+            <div class="vp-fact">الطلبة<b>{{ i.students|default:"—" }}</b></div>
+        </div>
+        <div class="vp-links">
+            {% if i.tcov and i.tcov.total %}<a class="{% if i.tcov.done == i.tcov.total %}full{% endif %}" href="{% url 'team_teachers' team_id %}#s{{ i.school.id }}">👩‍🏫 معلمو المدرسة</a>{% endif %}
+            {% if i.students %}<a href="{% url 'school_students' team_id %}?school={{ i.school.id }}">👨‍🎓 طلبة المدرسة{% if i.students_new %} <span class="warn">⚠ {{ i.students_new }}</span>{% endif %}</a>{% endif %}
+        </div>
+        {% if i.subjects %}
+        <div class="vp-subj">
+            <div class="vp-subj-h">📚 المواد ومعلموها <small>({{ i.subjects|length }} مادة)</small></div>
+            {% for g in i.subjects %}
+            <details class="vp-sg">
+                <summary><span class="sn">{{ g.name }}</span><span class="sb" title="عدد المعلمين">👩‍🏫 {{ g.count }}</span>{% if g.sections %}<span class="sb" title="مجموع الشعب">{{ g.sections }} {% if g.sections == 1 %}شعبة{% elif g.sections == 2 %}شعبتان{% elif g.sections <= 10 %}شعب{% else %}شعبة{% endif %}</span>{% endif %}{% if g.done %}<span class="sb ok" title="معلمون سُلّمت لهم استمارات">✔ {{ g.done }}</span>{% endif %}</summary>
+                <ul>{% for t in g.teachers %}<li{% if t.excluded %} class="ex"{% endif %}><span>{% if t.done %}<b class="ok">✔</b> {% endif %}{{ t.name }}{% if t.excluded %} <small>(غير خاضع للفحص)</small>{% endif %}</span><span class="sc">{% if t.section_names %}<span class="sn-names" title="أسماء الشعب">الشعب: <b><bdi>{{ t.section_names }}</bdi></b></span>{% elif t.sections %}{{ t.sections }} {% if t.sections == 1 %}شعبة{% elif t.sections == 2 %}شعبتان{% elif t.sections <= 10 %}شعب{% else %}شعبة{% endif %}{% else %}—{% endif %}</span></li>{% endfor %}</ul>
+            </details>
+            {% endfor %}
+        </div>
+        {% endif %}
+        {% if can_edit %}
+        <details class="vp-edit">
+            <summary>✏️ تعديل أو حذف</summary>
+            <form method="post" class="vp-form">
+                {% csrf_token %}
+                <input type="hidden" name="visit_id" value="{{ i.visit.id }}">
+                <label class="w">اسم المدرسة<input type="text" name="name" value="{{ i.school.name }}" required></label>
+                <label>الرمز<input type="text" name="code" value="{{ i.school.code }}" required></label>
+                <label>الولاية<input type="text" name="wilayat" value="{{ i.school.wilayat }}"></label>
+                <label>النوع<select name="school_type">{% for tc in type_choices %}<option{% if tc == i.school.school_type %} selected{% endif %}>{{ tc }}</option>{% endfor %}{% if i.school.school_type and i.school.school_type not in type_choices %}<option selected>{{ i.school.school_type }}</option>{% endif %}</select></label>
+                <label>التاريخ<input type="date" name="visit_date" value="{{ i.visit.visit_date|date:'Y-m-d' }}" required></label>
+                <label>المكان<input type="text" name="location" value="{{ i.visit.location }}" placeholder="مكان الفحص"></label>
+                <div class="vp-btns">
+                    <button type="submit" name="action" value="update">💾 حفظ</button>
+                    <button type="submit" name="action" value="delete" class="del" formnovalidate
+                            onclick="return confirm('حذف «{{ i.school.name|escapejs }}» من خطة الزيارات؟{% if i.forms %}\nستبقى المدرسة في القائمة لأن لها استمارات.{% else %}\nستُحذف المدرسة أيضًا من قائمة مدارس الفريق.{% endif %}');">🗑 حذف</button>
+                </div>
+            </form>
+        </details>
+        {% endif %}
+    </template>
+    {% endfor %}{% endfor %}
+    <dialog class="vp-dlg" id="vp-dlg" aria-label="تفاصيل المدرسة"><div class="vp-dlg-in"></div></dialog>
+    {% endif %}
+</main>
+<script>
+(function () {
+    var KEY = "vpView";
+    var btns = document.querySelectorAll(".vp-vbtn");
+    if (!btns.length) return;
+    var panes = document.querySelectorAll(".vp-pane");
+    function show(v, scroll) {
+        panes.forEach(function (p) { p.hidden = p.getAttribute("data-pane") !== v; });
+        btns.forEach(function (b) { var on = b.getAttribute("data-view") === v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); });
+        try { localStorage.setItem(KEY, v); } catch (e) {}
+        if (scroll) {
+            var t = document.querySelector('[data-pane="' + v + '"] .today');
+            if (t) t.scrollIntoView({ block: "center" });
+        }
+    }
+    btns.forEach(function (b) { b.addEventListener("click", function () { show(b.getAttribute("data-view"), true); }); });
+    var saved = null;
+    try { saved = localStorage.getItem(KEY); } catch (e) {}
+    var initial = saved || (window.matchMedia("(max-width: 760px)").matches ? "line" : "cal");
+    show(initial, !location.hash);
+
+    // نافذة تفاصيل المدرسة
+    var dlg = document.getElementById("vp-dlg");
+    var box = dlg.querySelector(".vp-dlg-in");
+    function openVisit(id) {
+        var tpl = document.getElementById("vt-" + id);
+        if (!tpl) return false;
+        box.innerHTML = "";
+        box.appendChild(tpl.content.cloneNode(true));
+        if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+        return true;
+    }
+    dlg.addEventListener("click", function (e) {
+        if (e.target === dlg || e.target.closest("[data-close]")) dlg.close();
+    });
+    document.addEventListener("click", function (e) {
+        var c = e.target.closest(".vp-chip");
+        if (c) { openVisit(c.getAttribute("data-v")); return; }
+        var a = e.target.closest('a[href^="#v"]');
+        if (a && openVisit(a.getAttribute("href").slice(2))) e.preventDefault();
+    });
+    var m = /^#v(\d+)$/.exec(location.hash);
+    if (m) openVisit(m[1]);
+})();
+</script>
+</body>
+</html>

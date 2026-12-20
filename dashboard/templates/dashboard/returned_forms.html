@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الاستمارات المُرجعة – {{ team.name }}</title>
+    {% include "dashboard/_report_styles.html" %}
+    {% include "dashboard/_admin_page_styles.html" %}
+    <style>
+        .rt-card { background: #fff; border: 1px solid #fde68a; border-inline-start: 6px solid #f59e0b; border-radius: 16px; padding: 16px 18px; margin-bottom: 14px; box-shadow: 0 6px 18px rgba(10,39,64,.07); }
+        .rt-top { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+        .rt-top h3 { margin: 0; font-size: 17px; color: #0a2740; flex: 1; }
+        .rt-tag { padding: 3px 10px; border-radius: 999px; background: #fef3c7; color: #92400e; font-weight: bold; font-size: 12px; }
+        .rt-meta { color: #64748b; font-size: 13px; margin-top: 4px; }
+        .rt-note { margin-top: 12px; background: #fffbeb; border: 1px dashed #f59e0b; border-radius: 12px; padding: 12px 14px; }
+        .rt-note b { display: block; color: #92400e; font-size: 13px; margin-bottom: 4px; }
+        .rt-note p { margin: 0; white-space: pre-wrap; line-height: 1.8; color: #1f2f3f; font-size: 15px; }
+        .rt-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+        .btn-edit { background: #f59e0b; }
+        .btn-edit:hover { background: #d97706; }
+        .hist { margin-top: 10px; font-size: 13px; }
+        .hist summary { cursor: pointer; color: #0f7f86; font-weight: bold; }
+        .hist ol { margin: 8px 0 0; padding-inline-start: 22px; line-height: 1.9; color: #475569; }
+        .hist .n { color: #92400e; }
+        .empty-rt { text-align: center; padding: 40px; background: #fff; border-radius: 16px; border: 1px dashed #cbd5e1; color: #166534; font-weight: bold; }
+        .rt-intro { background: #eef7f8; border: 1px solid #cde7ea; color: #0a4a52; border-radius: 12px; padding: 10px 14px; margin-bottom: 14px; font-size: 14px; }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" %}
+
+<main>
+    <div class="with-back"><nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=team.id %}<span class="sep">‹</span><span class="current">الاستمارات المُرجعة</span></nav><a href="{% url 'team_detail' team.id %}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a></div>
+
+    <div class="rt-intro">↩ هذه استمارات أرجعها رئيس الفريق لإجراء تعديل. اقرأ الملاحظة، ثم افتح الاستمارة وعدّلها واضغط <strong>«حفظ وإعادة الإرسال»</strong> لتعود إليه للاعتماد.</div>
+
+    {% for a in audits %}
+    <article class="rt-card">
+        <div class="rt-top">
+            <h3>{{ a.get_subject_display }} – {{ a.teacher_name|default:"—" }}</h3>
+            <span class="rt-tag">↩ مُرجعة</span>
+        </div>
+        <div class="rt-meta">{{ a.school.name }}{% if see_all and a.examiner_name %} · الفاحص: {{ a.examiner_name }}{% endif %} · أرجعها {{ a.returner|default:"رئيس الفريق" }} في {{ a.returned_at|date:"Y/m/d H:i" }}</div>
+        <div class="rt-note">
+            <b>📝 ملاحظة رئيس الفريق:</b>
+            <p>{{ a.return_note }}</p>
+        </div>
+        <div class="rt-actions">
+            {% if a.examiner_id == user.id or user.is_superuser %}
+            <a class="btn btn-edit" href="{% url 'physics_form' team.id %}?subject={{ a.subject }}&amp;draft={{ a.id }}">✏️ تعديل الاستمارة</a>
+            {% endif %}
+            <a class="btn" href="{% url 'export_physics_pdf' team.id a.id %}?inline=1" target="_blank" rel="noopener">👁 معاينة</a>
+            {% if user.is_superuser %}
+            <form method="post" action="{% url 'delete_saved_physics_form' team.id a.id %}" style="display:inline" onsubmit="return confirm('حذف هذه الاستمارة؟ تنتقل إلى سلة المحذوفات ويمكن استرجاعها خلال 30 يومًا.');">
+                {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="btn" style="color:#b91c1c;border:1px solid #fecaca;background:#fff;cursor:pointer;">🗑 حذف</button>
+            </form>
+            {% endif %}
+        </div>
+        {% if a.history|length > 1 %}
+        <details class="hist">
+            <summary>سجل المراجعة ({{ a.history|length }})</summary>
+            <ol>
+                {% for h in a.history %}
+                <li>{{ h.get_action_display }} – {{ h.user_name }} – {{ h.created_at|date:"Y/m/d H:i" }}{% if h.note %}: <span class="n">{{ h.note|truncatechars:120 }}</span>{% endif %}</li>
+                {% endfor %}
+            </ol>
+        </details>
+        {% endif %}
+    </article>
+    {% empty %}
+    <div class="empty-rt">✔ لا توجد استمارات مُرجعة لك. أحسنت!</div>
+    {% endfor %}
+</main>
+</body>
+</html>

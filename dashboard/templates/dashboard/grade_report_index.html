@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كشوف النتائج – {{ team.name }}</title>
+    {% include "dashboard/_report_styles.html" %}
+    <style>
+        .section-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 10px;
+            margin: 8px 0 14px;
+        }
+
+        .section-head h2 {
+            margin: 0;
+            font-size: 20px;
+            color: #0a2740;
+        }
+
+        .section-head p {
+            margin: 4px 0 0;
+            color: #66788a;
+            font-size: 14px;
+        }
+
+        /* بطاقات الكشوف (مضغوطة) */
+        .report-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 10px;
+            margin-bottom: 26px;
+        }
+
+        .report-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            background: white;
+            border: 1px solid #e3eaf2;
+            border-radius: 12px;
+            text-decoration: none;
+            color: #0a2740;
+            box-shadow: 0 1px 2px rgba(10, 39, 64, .04);
+            transition: border-color .15s, box-shadow .15s, background .15s;
+        }
+
+        .report-card:hover {
+            border-color: #b9d3e8;
+            background: #f8fbfe;
+            box-shadow: 0 4px 12px rgba(10, 39, 64, .08);
+        }
+
+        .report-icon {
+            flex: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            font-size: 17px;
+            color: white;
+            background: linear-gradient(135deg, #134468, #1b6fa3);
+        }
+
+        .icon-summary { background: linear-gradient(135deg, #0f7f86, #22a39f); }
+        .icon-notes { background: linear-gradient(135deg, #8a5a14, #c9a24a); }
+        .icon-count { background: linear-gradient(135deg, #5b3f8c, #8b6cc4); }
+
+        .report-card h3 {
+            flex: 1;
+            margin: 0;
+            font-size: 14px;
+            line-height: 1.45;
+        }
+
+        .card-number {
+            flex: none;
+            min-width: 30px;
+            padding: 2px 9px;
+            border-radius: 999px;
+            background: #eef3f8;
+            color: #134468;
+            font-size: 13px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        /* كشف أسماء الطلبة حسب المادة */
+        .filter-chips {
+            display: inline-flex;
+            padding: 4px;
+            gap: 4px;
+            border-radius: 999px;
+            background: #eef3f8;
+        }
+
+        .filter-chips button {
+            border: none;
+            background: transparent;
+            padding: 7px 16px;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #4b6075;
+            cursor: pointer;
+        }
+
+        .filter-chips button.active {
+            background: white;
+            color: #0a2740;
+            box-shadow: 0 1px 3px rgba(10, 39, 64, .12);
+        }
+
+        .groups {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+            gap: 18px;
+        }
+
+        .subject-group {
+            border-radius: 18px;
+            padding: 18px;
+            border: 1px solid transparent;
+        }
+
+        .group-applied {
+            background: linear-gradient(135deg, #eef6fc 0%, #eaf6f5 100%);
+            border-color: #d6e7f3;
+        }
+
+        .group-humanities {
+            background: linear-gradient(135deg, #fcf7ee 0%, #faf2ec 100%);
+            border-color: #f0e3cc;
+        }
+
+        .group-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0 0 12px;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .group-applied .group-label { color: #134468; }
+        .group-humanities .group-label { color: #8a5a14; }
+
+        .group-label .group-total {
+            margin-inline-start: auto;
+            font-size: 13px;
+            font-weight: normal;
+            color: #66788a;
+        }
+
+        .group-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .group-applied .group-dot { background: #0f7f86; }
+        .group-humanities .group-dot { background: #c9a24a; }
+
+        .subject-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .subject-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 11px 14px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, .9);
+            border: 1px solid rgba(255, 255, 255, .95);
+            color: #0e3354;
+            font-weight: bold;
+            text-decoration: none;
+            transition: background .15s, color .15s;
+        }
+
+        .subject-row:hover {
+            background: #134468;
+            color: white;
+        }
+
+        .group-humanities .subject-row:hover { background: #8a5a14; }
+
+        .subject-row .num {
+            flex: none;
+            min-width: 30px;
+            padding: 2px 9px;
+            border-radius: 999px;
+            background: #134468;
+            color: white;
+            font-size: 13px;
+            text-align: center;
+        }
+
+        .group-humanities .subject-row .num { background: #8a5a14; }
+        .subject-row:hover .num { background: white; color: #134468; }
+        .group-humanities .subject-row:hover .num { color: #8a5a14; }
+
+        .subject-row.zero {
+            background: rgba(255, 255, 255, .45);
+            color: #8a99a8;
+            font-weight: normal;
+        }
+
+        .subject-row.zero .num {
+            background: transparent;
+            color: #a0aec0;
+        }
+
+        .only-cases .subject-row.zero { display: none; }
+
+        .group-empty {
+            display: none;
+            padding: 14px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, .55);
+            color: #8a99a8;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .only-cases .subject-group.no-cases .group-empty { display: block; }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" with page_title="كشوف النتائج" %}
+
+<main>
+    <div class="with-back"><nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=team.id %}<span class="sep">‹</span><span class="current">الكشوف</span></nav><a href="{{ my_team_url|default:'/' }}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a></div>
+    <div class="toolbar">
+        <span class="spacer"></span>
+        <form method="get" class="period-form">
+            <label>
+                الفصل الدراسي
+                <select name="semester" onchange="this.form.submit()">
+                    <option value="first" {% if semester == "first" %}selected{% endif %}>الأول</option>
+                    <option value="second" {% if semester == "second" %}selected{% endif %}>الثاني</option>
+                </select>
+            </label>
+            <label>
+                العام الدراسي
+                <select name="year" onchange="this.form.submit()">
+                    {% for year in years %}
+                    <option value="{{ year }}" {% if year == academic_year %}selected{% endif %}>{{ year|ar_year }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </form>
+    </div>
+
+    <div class="section-head">
+        <div>
+            <h2>كشوف الفريق</h2>
+            <p>العام الدراسي {{ academic_year|ar_year }} · الفصل الدراسي {{ semester_name }} · تتحدث تلقائيًا من استمارات الفحص والتدقيق</p>
+        </div>
+    </div>
+
+    <div class="rc-grid">
+        <a class="rc c1" href="{% url 'grade_adjustments_names' team.id %}?{{ query }}" title="كشف أسماء الطلبة المعدلة درجاتهم">
+            <div class="rc-top">
+                <span class="rc-icon">📋</span>
+                <span class="rc-group">تعديل الدرجات</span>
+                {% if report_status %}{% include "dashboard/_sup_status.html" with s=report_status.grades %}{% endif %}
+            </div>
+            <h3>كشف أسماء الطلبة المعدلة درجاتهم</h3>
+            <p>أسماء الطلبة ودرجاتهم قبل التعديل وبعده وسبب التعديل، لكل مادة.</p>
+            <div class="rc-foot">
+                <div class="rc-num"><strong>{{ total }}</strong><span>حالة تعديل</span></div>
+                <span class="rc-open">فتح الكشف
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+                </span>
+            </div>
+        </a>
+        <a class="rc c2" href="{% url 'grade_adjustments_summary' team.id %}?{{ query }}" title="كشف بعدد حالات الدرجات المعدلة">
+            <div class="rc-top">
+                <span class="rc-icon">📊</span>
+                <span class="rc-group">تعديل الدرجات</span>
+            </div>
+            <h3>كشف بعدد حالات الدرجات المعدلة</h3>
+            <p>توزيع حالات التعديل على المواد وأسباب التعديل الستة.</p>
+            <div class="rc-foot">
+                <div class="rc-num"><strong>{{ total }}</strong><span>حالة تعديل</span></div>
+                <span class="rc-open">فتح الكشف
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+                </span>
+            </div>
+        </a>
+        <a class="rc c3" href="{% url 'technical_notes_list' team.id %}?{{ query }}" title="كشف بالاستمارات المتضمنة للملحوظات الفنية">
+            <div class="rc-top">
+                <span class="rc-icon">📝</span>
+                <span class="rc-group">الملحوظات الفنية</span>
+            </div>
+            <h3>كشف بالاستمارات المتضمنة للملحوظات الفنية</h3>
+            <p>الاستمارات التي سُجّلت فيها ملحوظات فنية على أدوات التقويم.</p>
+            <div class="rc-foot">
+                <div class="rc-num"><strong>{{ notes_total }}</strong><span>استمارة</span></div>
+                <span class="rc-open">فتح الكشف
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+                </span>
+            </div>
+        </a>
+        <a class="rc c4" href="{% url 'technical_notes_count' team.id %}?{{ query }}" title="كشف بعدد الاستمارات المتضمنة للملحوظات الفنية">
+            <div class="rc-top">
+                <span class="rc-icon">🔢</span>
+                <span class="rc-group">الملحوظات الفنية</span>
+            </div>
+            <h3>كشف بعدد الاستمارات المتضمنة للملحوظات الفنية</h3>
+            <p>أعداد الاستمارات ذات الملحوظات الفنية لكل مادة وأداة تقويم.</p>
+            <div class="rc-foot">
+                <div class="rc-num"><strong>{{ notes_total }}</strong><span>استمارة</span></div>
+                <span class="rc-open">فتح الكشف
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>
+                </span>
+            </div>
+        </a>
+    </div>
+    <p class="rc-hint">كل كشف يُصدَّر بالقالب الرسمي إلى Word أو PDF أو يُطبع مباشرة من داخله.</p>
+
+    <style>
+        .sup-st { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: bold; white-space: nowrap; }
+        .sup-st.done { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .sup-st.waiting { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+        .rc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 6px; }
+        .rc {
+            --c: #1b5a86; --bg: #e8f1f8;
+            position: relative; display: flex; flex-direction: column; gap: 8px;
+            background: #fff; border: 1px solid #e3edf3; border-radius: 18px;
+            padding: 20px 18px 16px; text-decoration: none; color: #0a2740;
+            box-shadow: 0 8px 22px rgba(10, 39, 64, .07); overflow: hidden;
+            transition: transform .18s, box-shadow .18s, border-color .18s;
+        }
+        .rc::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 5px; background: var(--c); }
+        .rc:hover { transform: translateY(-4px); box-shadow: 0 16px 32px rgba(10, 39, 64, .13); border-color: var(--c); color: #0a2740; }
+        .rc.c1 { --c: #1b5a86; --bg: #e3eef8; }
+        .rc.c2 { --c: #0f7f86; --bg: #def4f3; }
+        .rc.c3 { --c: #b7791f; --bg: #fdf1dc; }
+        .rc.c4 { --c: #6b46c1; --bg: #ede7fb; }
+        .rc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .rc-icon { width: 52px; height: 52px; border-radius: 15px; background: var(--bg); display: inline-flex; align-items: center; justify-content: center; font-size: 26px; }
+        .rc-group { font-size: 12px; font-weight: bold; color: var(--c); background: var(--bg); padding: 3px 10px; border-radius: 999px; }
+        .rc h3 { margin: 6px 0 0; font-size: 17px; line-height: 1.45; color: #0a2740; min-height: 50px; }
+        .rc p { margin: 0; font-size: 13px; line-height: 1.6; color: #64748b; min-height: 42px; }
+        .rc-foot { margin-top: auto; padding-top: 12px; border-top: 1px dashed #e2e8f0; display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+        .rc-num strong { display: block; font-size: 30px; line-height: 1; color: var(--c); }
+        .rc-num span { font-size: 12px; color: #64748b; font-weight: bold; }
+        .rc-open { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: bold; color: var(--c); padding: 7px 12px; border-radius: 10px; background: var(--bg); transition: background .18s, color .18s; }
+        .rc:hover .rc-open { background: var(--c); color: #fff; }
+        .rc-hint { margin: 14px 2px 0; font-size: 13px; color: #64748b; }
+        @media (max-width: 1100px) { .rc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 600px) { .rc-grid { grid-template-columns: 1fr; } }
+    </style>
+
+</main>
+
+</body>
+</html>

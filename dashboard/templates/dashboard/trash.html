@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>سلة المحذوفات – إدارة النظام</title>
+    {% include "dashboard/_report_styles.html" %}
+    {% include "dashboard/_admin_page_styles.html" %}
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" with page_title="سلة المحذوفات" %}
+
+<main>
+    {% include "dashboard/_admin_tabs.html" with active="trash" %}
+
+    {% for m in messages %}
+    <div class="msg msg-{{ m.tags }}">{{ m }}</div>
+    {% endfor %}
+
+    <div class="info">
+        كل ما يُحذف من الموقع (استمارات، ملفات المكتبة، طلبة، أعضاء، مدارس، تقارير ختامية) يُحفظ هنا
+        {{ trash_days }} يومًا مع كل بياناته المرتبطة، ويمكن استرجاعه بضغطة واحدة. بعد انتهاء المدة يُحذف نهائيًا.
+    </div>
+
+    <div class="panel">
+        <form method="get" class="filters">
+            <label>العرض
+                <select name="show" onchange="this.form.submit()">
+                    <option value="deleted" {% if show == "deleted" %}selected{% endif %}>المحذوفات ({{ deleted_count }})</option>
+                    <option value="restored" {% if show == "restored" %}selected{% endif %}>ما تم استرجاعه ({{ restored_count }})</option>
+                </select>
+            </label>
+            <label>النوع
+                <select name="type" onchange="this.form.submit()">
+                    <option value="">الكل</option>
+                    {% for t in types %}
+                    <option value="{{ t }}" {% if type == t %}selected{% endif %}>{{ t }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </form>
+    </div>
+
+    <div class="panel">
+        {% if items %}
+        <table class="log">
+            <thead>
+                <tr>
+                    <th>النوع</th>
+                    <th>العنصر</th>
+                    <th>الفريق</th>
+                    <th>حذفه</th>
+                    <th>وقت الحذف</th>
+                    {% if show == "deleted" %}<th>المتبقي</th><th>إجراء</th>{% else %}<th>وقت الاسترجاع</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in items %}
+                {% with r=item.record %}
+                <tr>
+                    <td>{{ r.target_type }}</td>
+                    <td>{{ r.description|default:"—" }}
+                        {% if r.related_count %}<div class="muted">ومعه {{ r.related_count }} عنصر مرتبط (حالات تعديل درجات، ملحوظات...)</div>{% endif %}
+                    </td>
+                    <td>{{ item.team_name|default:"—" }}</td>
+                    <td>{{ r.deleted_by_name|default:"—" }}</td>
+                    <td class="when">{{ r.deleted_at|date:"Y-m-d H:i" }}</td>
+                    {% if show == "deleted" %}
+                    <td><span class="days">{{ item.remaining }} يوم</span></td>
+                    <td>
+                        <div class="row-actions">
+                            <form method="post" action="{% url 'trash_restore' r.id %}">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-sm btn-restore">استرجاع</button>
+                            </form>
+                            <form method="post" action="{% url 'trash_purge' r.id %}"
+                                  onsubmit="return confirm('سيتم حذف هذا العنصر نهائيًا ولا يمكن استرجاعه بعد ذلك. هل أنت متأكد؟');">
+                                {% csrf_token %}
+                                <button type="submit" class="btn-sm btn-purge">حذف نهائي</button>
+                            </form>
+                        </div>
+                    </td>
+                    {% else %}
+                    <td class="when">{{ r.restored_at|date:"Y-m-d H:i" }}</td>
+                    {% endif %}
+                </tr>
+                {% endwith %}
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div class="empty">{% if show == "deleted" %}سلة المحذوفات فارغة.{% else %}لم يُسترجع أي عنصر بعد.{% endif %}</div>
+        {% endif %}
+    </div>
+</main>
+</body>
+</html>

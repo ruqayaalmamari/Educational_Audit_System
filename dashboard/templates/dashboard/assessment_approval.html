@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اعتماد التقويم – {{ team.name }}</title>
+    {% include "dashboard/_report_styles.html" %}
+    <style>
+        .aa-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #fff; border: 1px solid #e3edf3; border-radius: 16px; padding: 12px 14px; margin: 0 0 14px; box-shadow: 0 6px 16px rgba(10,39,64,.06); }
+        .aa-bar h1 { margin: 0; font-size: 20px; color: #0a2740; flex: 1 1 260px; }
+        .aa-bar p { margin: 2px 0 0; font-size: 13px; color: #64748b; font-weight: normal; }
+        .aa-bar select { font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; }
+        .aa-btn { font: inherit; font-weight: bold; font-size: 14px; padding: 8px 14px; border-radius: 10px; border: 0; background: #0a2740; color: #fff; cursor: pointer; text-decoration: none; }
+        .aa-btn.light { background: #e9f8fb; color: #0e7490 !important; border: 1px solid #bfe7ee; }
+        .aa-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 0 0 14px; }
+        .aa-kpi { background: #fff; border: 1px solid #e3edf3; border-radius: 14px; padding: 10px 12px; border-top: 4px solid var(--c, #0f7f86); }
+        .aa-kpi .l { font-size: 12.5px; color: #64748b; font-weight: bold; }
+        .aa-kpi .v { font-size: 26px; font-weight: 900; color: #0a2740; }
+        .aa-kpi .bar { height: 6px; border-radius: 999px; background: #e2e8f0; margin-top: 4px; overflow: hidden; }
+        .aa-kpi .bar i { display: block; height: 100%; background: var(--c); }
+        .aa-sheet { background: #fff; border: 1px solid #e3edf3; border-radius: 18px; padding: 8px 10px; box-shadow: 0 8px 20px rgba(10,39,64,.07); }
+        .aa-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .aa-table th { background: #0f7f86; color: #fff; padding: 9px 6px; font-size: 13px; position: sticky; top: 0; }
+        .aa-table td { border-bottom: 1px solid #e8eef3; padding: 8px 6px; text-align: center; vertical-align: middle; }
+        .aa-table td.nm { text-align: right; font-weight: bold; color: #0a2740; }
+        .aa-table td.nm small { display: block; font-weight: normal; color: #64748b; font-size: 12px; }
+        .aa-st { display: inline-block; border-radius: 999px; padding: 2px 10px; font-size: 12.5px; font-weight: bold; white-space: nowrap; }
+        .aa-st.none { background: #fee2e2; color: #991b1b; }
+        .aa-st.partial { background: #fef3c7; color: #92400e; }
+        .aa-st.done { background: #dcfce7; color: #166534; }
+        .aa-pct { display: inline-flex; align-items: center; gap: 6px; min-width: 130px; }
+        .aa-pct i { flex: 1; height: 8px; border-radius: 999px; background: #e2e8f0; overflow: hidden; display: block; }
+        .aa-pct i b { display: block; height: 100%; background: #16a34a; }
+        .aa-pct.partial i b { background: #f59e0b; }
+        .aa-pct.none i b { background: #dc2626; }
+        .aa-pct span { font-weight: bold; font-size: 13px; min-width: 38px; }
+        .aa-n { font-weight: 900; color: #b91c1c; }
+        .aa-n.zero { color: #16a34a; }
+        .aa-tog { font: inherit; font-size: 13px; font-weight: bold; padding: 5px 10px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; white-space: nowrap; }
+        tr.aa-det > td { background: #f8fafc; text-align: right; padding: 10px 14px; }
+        tr.aa-det[hidden] { display: none; }
+        .aa-subj { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; border: 1px solid #e8eef3; border-radius: 10px; }
+        .aa-subj th { background: #e6f4f5; color: #0a2740; padding: 6px; font-size: 12.5px; position: static; }
+        .aa-subj td { border-bottom: 1px solid #eef2f6; padding: 6px; }
+        .aa-subj td:first-child { text-align: right; font-weight: bold; }
+        .aa-subj details summary { cursor: pointer; color: #0e7490; font-size: 12.5px; }
+        .aa-subj details ol { margin: 6px 0 0; padding-inline-start: 22px; text-align: right; columns: 2; font-size: 12.5px; color: #334155; }
+        .aa-missing { margin-top: 14px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 12px; padding: 10px 14px; font-size: 13.5px; color: #92400e; }
+        .aa-warn { background: #fef3c7; color: #92400e; border-radius: 12px; padding: 10px 14px; margin: 0 0 14px; font-weight: bold; }
+        .aa-empty { text-align: center; padding: 30px; background: #fff; border: 1px dashed #cbd5e1; border-radius: 16px; color: #64748b; }
+        .aa-hint { font-size: 12.5px; color: #64748b; margin: 8px 4px 0; }
+        @media (max-width: 760px) {
+            .aa-tw { overflow-x: auto; }
+            .aa-table { min-width: 720px; }
+            .aa-subj details ol { columns: 1; }
+        }
+        @page { size: A4 landscape; margin: 10mm; }
+        @media print {
+            html body .user-bar, header, nav, .with-back, .aa-bar select, .aa-bar .aa-btn, .aa-tog, .site-footer { display: none !important; }
+            html, html body { background: #fff !important; }
+            html body::before, html body::after { display: none !important; content: none !important; }
+            main { max-width: none !important; margin: 0 !important; padding: 0 !important; }
+            tr.aa-det[hidden] { display: table-row !important; }
+            .aa-subj details ol { display: none; }
+            .aa-table th, .aa-st, .aa-pct i b, .aa-kpi { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .aa-table tr { break-inside: avoid; }
+        }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" %}
+
+<main>
+    <div class="with-back"><nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=team_id %}<span class="sep">‹</span><span class="current">اعتماد التقويم</span></nav><a href="{% url 'team_detail' team_id %}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a></div>
+
+    <div class="aa-bar">
+        <h1>✅ اعتماد التقويم{% if period %} <p>{{ team.name }} · {{ period.academic_year }} · الفصل {% if period.semester == "second" %}الثاني{% else %}الأول{% endif %} · من سجل درجات التقويم المستمر: المعتمد = نوع التقويم <b>T</b></p>{% endif %}</h1>
+        {% if periods|length > 1 %}
+        <form method="get">
+            <select name="p" onchange="var v=this.value.split('|');location.search='?year='+encodeURIComponent(v[0])+'&semester='+v[1];">
+                {% for p in periods %}<option value="{{ p.academic_year }}|{{ p.semester }}"{% if p.academic_year == period.academic_year and p.semester == period.semester %} selected{% endif %}>{{ p.academic_year }} – الفصل {% if p.semester == "second" %}الثاني{% else %}الأول{% endif %}</option>{% endfor %}
+            </select>
+        </form>
+        {% endif %}
+        <a class="aa-btn light" href="{% url 'zero_grades' team_id %}">📒 رفع سجل الدرجات</a>
+        {% if schools %}<button type="button" class="aa-btn" onclick="window.print()">🖨️ طباعة</button>{% endif %}
+    </div>
+
+    {% if not period %}
+    <div class="aa-empty">لم يُستورد سجل درجات التقويم المستمر لمدارس الفريق بعد. ارفع ملف البوابة من صفحة <a href="{% url 'zero_grades' team_id %}">الحاصلون على درجة (صفر)</a>، ثم ارجع إلى هذه الصفحة.</div>
+    {% else %}
+    {% if not has_type %}
+    <div class="aa-warn">⚠ السجل المستورد حاليًا لا يتضمن عمود نوع التقويم (ExamType)، لأنه رُفع قبل إضافة هذه الميزة. أعد رفع ملف البوابة نفسه من صفحة «الحاصلون على صفر» لتظهر حالة الاعتماد بدقة.</div>
+    {% endif %}
+
+    <div class="aa-kpis">
+        <div class="aa-kpi" style="--c:#0f7f86"><div class="l">نسبة الاعتماد</div><div class="v">{{ totals.pct }}%</div><div class="bar"><i style="width: {{ totals.pct }}%"></i></div></div>
+        <div class="aa-kpi" style="--c:#0a2740"><div class="l">المدارس في السجل</div><div class="v">{{ totals.schools }}</div></div>
+        <div class="aa-kpi" style="--c:#dc2626"><div class="l">غير معتمدة</div><div class="v">{{ totals.none }}</div></div>
+        <div class="aa-kpi" style="--c:#f59e0b"><div class="l">معتمدة جزئيًا</div><div class="v">{{ totals.partial }}</div></div>
+        <div class="aa-kpi" style="--c:#16a34a"><div class="l">معتمدة بالكامل</div><div class="v">{{ totals.done }}</div></div>
+        <div class="aa-kpi" style="--c:#b91c1c"><div class="l">طلبة بمواد غير معتمدة</div><div class="v">{{ totals.pending_students }}</div></div>
+        <div class="aa-kpi" style="--c:#92400e"><div class="l">درجات مواد غير معتمدة</div><div class="v">{{ totals.pending }}</div></div>
+    </div>
+
+    <div class="aa-sheet aa-tw">
+        <table class="aa-table">
+            <thead><tr><th>#</th><th style="width:30%">المدرسة</th><th>الحالة</th><th>نسبة الاعتماد</th><th>مواد غير معتمدة</th><th>طلبة غير معتمدين</th><th title="عدد (طالب × مادة) بلا اعتماد">درجات غير معتمدة</th><th></th></tr></thead>
+            <tbody>
+            {% for r in schools %}
+            <tr>
+                <td>{{ forloop.counter }}</td>
+                <td class="nm">{{ r.school.name }}<small>رمز {{ r.school.code }}{% if r.school.wilayat %} · {{ r.school.wilayat }}{% endif %} · {{ r.students }} طالبًا · {{ r.subjects }} مادة</small></td>
+                <td><span class="aa-st {{ r.status }}">{% if r.status == "done" %}✔ معتمدة{% elif r.status == "partial" %}◐ معتمدة جزئيًا{% else %}✖ غير معتمدة{% endif %}</span></td>
+                <td><span class="aa-pct {{ r.status }}"><span>{{ r.pct }}%</span><i><b style="width: {{ r.pct }}%"></b></i></span></td>
+                <td><span class="aa-n{% if not r.pending_subjects %} zero{% endif %}">{{ r.pending_subjects }}</span> / {{ r.subjects }}</td>
+                <td><span class="aa-n{% if not r.pending_students %} zero{% endif %}">{{ r.pending_students }}</span> / {{ r.students }}</td>
+                <td><span class="aa-n{% if not r.pending %} zero{% endif %}">{{ r.pending }}</span></td>
+                <td>{% if r.subject_rows %}<button type="button" class="aa-tog" data-t="d{{ r.school.id }}">التفاصيل ▾</button>{% endif %}</td>
+            </tr>
+            {% if r.subject_rows %}
+            <tr class="aa-det" id="d{{ r.school.id }}" hidden><td colspan="8">
+                <table class="aa-subj">
+                    <thead><tr><th style="width:26%">المادة</th><th>غير معتمد / الكل</th><th>الشعب</th><th style="width:40%">الطلبة</th></tr></thead>
+                    <tbody>
+                    {% for x in r.subject_rows %}
+                    <tr>
+                        <td>{{ x.name }}</td>
+                        <td><span class="aa-n">{{ x.pending }}</span> / {{ x.total }}</td>
+                        <td>{{ x.sections|join:"، "|default:"—" }}</td>
+                        <td><details><summary>عرض أسماء الطلبة ({{ x.pending }})</summary><ol>{% for n in x.names %}<li>{{ n }}</li>{% endfor %}</ol></details></td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </td></tr>
+            {% endif %}
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <p class="aa-hint">الترتيب: غير المعتمدة أولًا ثم المعتمدة جزئيًا ثم المعتمدة بالكامل، والأكثر نقصًا في الأعلى. «غير معتمد» = طالب في مادة ليس له في السجل أي درجة نوعها T.</p>
+
+    {% if missing %}
+    <div class="aa-missing"><b>مدارس الفريق غير الموجودة في السجل المستورد ({{ missing|length }}):</b> {% for s in missing %}{{ s.name }}{% if not forloop.last %}، {% endif %}{% endfor %}</div>
+    {% endif %}
+    {% endif %}
+</main>
+<script>
+document.querySelectorAll(".aa-tog").forEach(function (b) {
+    b.addEventListener("click", function () {
+        var r = document.getElementById(b.getAttribute("data-t")); if (!r) return;
+        r.hidden = !r.hidden; b.textContent = r.hidden ? "التفاصيل ▾" : "إخفاء ▴";
+    });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>توزيع المعلمين على الفاحصين – {{ team_name }}</title>
+    {% include "dashboard/_report_styles.html" %}
+    <style>
+        .tl-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
+        .tl-kpi { background: #fff; border: 1px solid #e3edf3; border-top: 4px solid var(--c, #0f7f86); border-radius: 14px; padding: 12px 14px; box-shadow: 0 6px 16px rgba(10,39,64,.05); }
+        .tl-kpi span { display: block; font-size: 13px; color: #64748b; font-weight: bold; }
+        .tl-kpi b { font-size: 26px; color: #0a2740; }
+        .tl-kpi small { display: block; font-size: 12px; color: #64748b; }
+        .tl-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; font-size: 13px; color: #475569; margin: 0 0 12px; }
+        .lv { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: bold; border: 1px solid; white-space: nowrap; }
+        .lv-ok { background: #dcfce7; color: #166534; border-color: #86efac; }
+        .lv-warn { background: #fef3c7; color: #92400e; border-color: #fcd34d; }
+        .lv-high { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+        .lv-none { background: #7f1d1d; color: #fff; border-color: #7f1d1d; }
+        .lv-idle { background: #f1f5f9; color: #475569; border-color: #e2e8f0; }
+        .tl-box { background: #fff; border: 1px solid #e3edf3; border-radius: 16px; box-shadow: 0 6px 18px rgba(10,39,64,.06); overflow: hidden; }
+        .tl-tbl { width: 100%; border-collapse: collapse; font-size: 14px; table-layout: fixed; }
+        .tl-tbl th { background: #0f7f86; color: #fff; padding: 10px 8px; text-align: center; font-size: 13px; }
+        .tl-tbl th:first-child { text-align: right; }
+        .tl-tbl td { padding: 9px 8px; border-bottom: 1px solid #eef2f6; text-align: center; vertical-align: middle; }
+        .tl-tbl td.sj { text-align: right; font-weight: bold; color: #0a2740; }
+        .tl-tbl td.sj small { display: block; font-weight: normal; color: #0e7490; font-size: 12px; }
+        .tl-tbl tr.main:hover td { background: #f8fdfe; }
+        .cnt { font: inherit; font-weight: 900; font-size: 15px; min-width: 52px; padding: 4px 12px; border-radius: 10px; border: 1px solid #bfe7ee; background: #e9f8fb; color: #0e7490; cursor: pointer; }
+        .cnt:hover, .cnt[aria-expanded=true] { background: #0e7490; color: #fff; }
+        .cnt.ex { background: #eef2ff; border-color: #c7d2fe; color: #3730a3; }
+        .cnt.ex:hover, .cnt.ex[aria-expanded=true] { background: #3730a3; color: #fff; }
+        .cnt.zero { background: #fee2e2; border-color: #fca5a5; color: #991b1b; cursor: default; }
+        .ratio { font-weight: 900; font-size: 16px; color: #0a2740; }
+        .rbar { height: 6px; border-radius: 999px; background: #e2e8f0; margin-top: 4px; overflow: hidden; }
+        .rbar i { display: block; height: 100%; background: #0f7f86; border-radius: 999px; }
+        tr.main.l-warn .rbar i { background: #f59e0b; } tr.main.l-high .rbar i { background: #dc2626; }
+        .done { font-size: 12px; color: #64748b; display: block; margin-top: 2px; }
+        tr.det > td { background: #f8fafc; padding: 12px 14px; text-align: right; }
+        tr.det[hidden] { display: none; }
+        .day { background: #fff; border: 1px solid #e3edf3; border-radius: 12px; margin: 0 0 10px; overflow: hidden; }
+        .day-h { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 8px 12px; background: #e9f8fb; font-size: 13.5px; color: #0a2740; }
+        .day-h b { font-size: 14.5px; }
+        .day-h .pe { margin-inline-start: auto; font-weight: bold; color: #0e7490; }
+        .day-h .pe.hi { color: #b91c1c; }
+        .sub { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .sub th { background: #f1f5f9; color: #334155; padding: 6px 8px; text-align: right; font-size: 12.5px; }
+        .sub td { padding: 6px 8px; border-top: 1px solid #f1f5f9; text-align: right; }
+        .sub td.n { direction: ltr; text-align: right; white-space: nowrap; }
+        .st-d { color: #166534; font-weight: bold; } .st-p { color: #92400e; }
+        .exl { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+        .exc { background: #fff; border: 1px solid #e0e7ff; border-radius: 12px; padding: 10px 12px; display: grid; gap: 2px; font-size: 13px; }
+        .exc b { color: #1e1b4b; font-size: 14.5px; }
+        .exc span { color: #475569; }
+        .exc .f { color: #3730a3; font-weight: bold; }
+        .exc a { color: #0e7490 !important; text-decoration: none; direction: ltr; text-align: right; }
+        .note { font-size: 13px; color: #64748b; margin: 0 0 8px; }
+        .unm { margin-top: 16px; background: #fff7ed; border: 1px solid #fed7aa; border-radius: 14px; padding: 10px 14px; font-size: 13.5px; color: #9a3412; }
+        @media (max-width: 900px) {
+            .tl-kpis { grid-template-columns: repeat(2, 1fr); }
+            .tl-tbl { table-layout: auto; font-size: 13px; }
+            .tl-tbl .hide-sm { display: none; }
+        }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" %}
+<main>
+    <div class="with-back"><nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=team_id %}<span class="sep">‹</span><span class="current">توزيع المعلمين على الفاحصين</span></nav><a href="{% url 'team_detail' team_id %}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a></div>
+
+    <div class="tl-kpis">
+        <div class="tl-kpi" style="--c:#0f7f86"><span>المعلمون الخاضعون للفحص</span><b>{{ totals.teachers }}</b></div>
+        <div class="tl-kpi" style="--c:#3730a3"><span>الفاحصون</span><b>{{ totals.examiners }}</b></div>
+        <div class="tl-kpi" style="--c:#2563eb"><span>متوسط المعلمين لكل فاحص</span><b>{{ totals.ratio|floatformat:"-1"|default:"—" }}</b><small>الوسيط بين المواد: {{ totals.ref|floatformat:"-1"|default:"—" }}</small></div>
+        <div class="tl-kpi" style="--c:#dc2626"><span>مواد حملها مرتفع</span><b>{{ totals.high }}</b><small>أكثر من 1.6 ضعف الوسيط</small></div>
+        <div class="tl-kpi" style="--c:#7f1d1d"><span>مواد بلا فاحص</span><b>{{ totals.no_examiner }}</b></div>
+    </div>
+
+    <div class="tl-legend">
+        <span class="lv lv-ok">متوازن</span><span class="lv lv-warn">أعلى من المعتاد</span><span class="lv lv-high">مرتفع</span><span class="lv lv-none">بلا فاحص</span>
+        <span>· اضغط على عدد المعلمين لعرضهم موزعين على أيام الخطة، وعلى عدد الفاحصين لعرض بياناتهم.</span>
+    </div>
+
+    <div class="tl-box">
+        <table class="tl-tbl">
+            <colgroup><col style="width:22%"><col><col><col><col class="hide-sm"><col class="hide-sm"><col></colgroup>
+            <thead><tr>
+                <th>المادة</th><th>المعلمون</th><th>الفاحصون</th><th>نصيب الفاحص</th>
+                <th class="hide-sm">أعلى حمل يومي للفاحص</th><th class="hide-sm">أيام الفحص</th><th>التوازن</th>
+            </tr></thead>
+            <tbody>
+            {% for r in rows %}
+            <tr class="main l-{{ r.level }}">
+                <td class="sj">{{ r.label }}{% if r.covered_note %}<small>{{ r.covered_note }}</small>{% endif %}</td>
+                <td>{% if r.teachers %}<button type="button" class="cnt" data-t="t{{ forloop.counter }}" aria-expanded="false">{{ r.teachers }}</button><span class="done">فُحص {{ r.done }}</span>{% else %}<span class="cnt zero">0</span>{% endif %}</td>
+                <td>{% if r.examiners %}<button type="button" class="cnt ex" data-t="e{{ forloop.counter }}" aria-expanded="false">{{ r.examiners }}</button>{% else %}<span class="cnt zero">0</span>{% endif %}</td>
+                <td>{% if r.ratio is not None %}<span class="ratio">{{ r.ratio|floatformat:"-1" }}</span> <small>معلم</small><div class="rbar"><i style="width:{{ r.bar }}%"></i></div>{% else %}—{% endif %}</td>
+                <td class="hide-sm">{% if r.max_day %}<b>{{ r.max_day }}</b> <small>في اليوم</small>{% if r.avg_day %}<span class="done">المتوسط {{ r.avg_day|floatformat:"-1" }}</span>{% endif %}{% else %}—{% endif %}</td>
+                <td class="hide-sm">{{ r.n_days }}{% if r.undated %} <small style="color:#b45309">(+{{ r.undated }} بلا موعد)</small>{% endif %}</td>
+                <td>{% if r.level == "ok" %}<span class="lv lv-ok">متوازن</span>{% elif r.level == "warn" %}<span class="lv lv-warn">أعلى من المعتاد</span>{% elif r.level == "high" %}<span class="lv lv-high">مرتفع</span>{% elif r.level == "none" %}<span class="lv lv-none">بلا فاحص</span>{% else %}<span class="lv lv-idle">لا معلمين</span>{% endif %}</td>
+            </tr>
+            {% if r.teachers %}
+            <tr class="det" id="t{{ forloop.counter }}" hidden><td colspan="7">
+                <p class="note">معلمو {{ r.label }} موزعون على أيام خطة الزيارات{% if r.examiners %}، ونصيب كل فاحص في اليوم = عدد معلمي اليوم ÷ {{ r.examiners }} فاحص{% endif %}.</p>
+                {% for d in r.days %}
+                <div class="day">
+                    <div class="day-h">
+                        <b>{% if d.date %}{{ d.weekday }} {{ d.date|date:"Y/m/d" }}{% else %}⚠ مدارس بلا موعد في الخطة{% endif %}</b>
+                        <span>{{ d.n }} معلم</span>
+                        <span>{% for s, c in d.schools %}{{ s }} ({{ c }}){% if not forloop.last %} · {% endif %}{% endfor %}</span>
+                        {% if d.per_ex %}<span class="pe{% if d.hi %} hi{% endif %}"{% if d.hi %} title="أعلى بوضوح من متوسط اليوم ({{ r.avg_day }})"{% endif %}>≈ {{ d.per_ex }} لكل فاحص{% if d.hi %} ⚠{% endif %}</span>{% endif %}
+                    </div>
+                    <table class="sub">
+                        <thead><tr><th>المعلم</th><th>الرقم الوظيفي</th><th>المادة في الكشف</th><th>المدرسة</th><th>الشعب</th><th>عام التعيين</th><th>الحالة</th></tr></thead>
+                        <tbody>
+                        {% for t in d.teachers %}
+                        <tr><td>{{ t.name }}</td><td class="n">{{ t.file_number }}</td><td>{{ t.subject }}</td><td>{{ t.school.name }}</td><td>{{ t.sections|default:"—" }}</td><td>{{ t.appointment_year|default:"—" }}</td>
+                            <td>{% if t.done %}<span class="st-d">✔ فُحص{% if t.done_by %} – {{ t.done_by }}{% endif %}</span>{% else %}<span class="st-p">لم يُفحص</span>{% endif %}</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% endfor %}
+            </td></tr>
+            {% endif %}
+            {% if r.examiners %}
+            <tr class="det" id="e{{ forloop.counter }}" hidden><td colspan="7">
+                <div class="exl">
+                {% for x in r.ex_rows %}
+                    <div class="exc">
+                        <b>{{ x.m.name }}</b>
+                        <span>{{ x.m.specialization|default:"—" }}{% if r.covered_note and x.own %} · <b style="font-size:12px;color:#0e7490">فاحص {{ x.own }}</b>{% endif %}</span>
+                        <span>رقم الملف: {{ x.m.file_number|default:"—" }}</span>
+                        {% if x.m.phone %}<a href="tel:{{ x.m.phone }}">📞 {{ x.m.phone }}</a>{% endif %}
+                        {% if x.m.email %}<a href="mailto:{{ x.m.email }}">✉ {{ x.m.email }}</a>{% endif %}
+                        <span class="f">استمارات {{ r.label }} المنجزة: {{ x.forms }}{% if r.teachers %} من نصيب ≈ {{ r.ratio|floatformat:"0" }}{% endif %}</span>
+                    </div>
+                {% endfor %}
+                </div>
+            </td></tr>
+            {% endif %}
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if unmatched %}
+    <div class="unm">⚠ فاحصون لم تُعرف مادتهم من بياناتهم، فلم يُحسبوا في أي مادة (صحّح خانة المادة في «إدارة حسابات الفريق»):
+        {% for m in unmatched %}<b>{{ m.name }}</b> ({{ m.specialization|default:"بلا مادة" }}){% if not forloop.last %} · {% endif %}{% endfor %}
+    </div>
+    {% endif %}
+</main>
+<script>
+document.querySelectorAll(".cnt[data-t]").forEach(function (b) {
+    b.addEventListener("click", function () {
+        var row = document.getElementById(b.dataset.t);
+        var open = row.hidden;
+        row.hidden = !open;
+        b.setAttribute("aria-expanded", String(open));
+    });
+});
+</script>
+</body>
+</html>

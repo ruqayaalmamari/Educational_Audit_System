@@ -1,0 +1,143 @@
+{% comment %} نافذة «إرسال نسخة للمدرسة» المشتركة: صفحة الاستمارات المحفوظة وصفحة الاعتماد {% endcomment %}
+<div class="sd" id="sd" hidden role="dialog" aria-modal="true" aria-label="إرسال نسخة للمدرسة">
+    <div class="sd-box">
+        <h3>📤 إرسال نسخة من الاستمارة المعتمدة للمدرسة</h3>
+        <p class="sd-title" id="sd-title"></p>
+
+        <div class="sd-prev" id="sd-prev" hidden>
+            <strong>⚠ سبق إرسال هذه الاستمارة للمدرسة</strong>
+            <span id="sd-prev-note"></span>
+            <span class="sd-changed" id="sd-changed" hidden>✏️ عُدّلت الاستمارة أو أُعيد اعتمادها بعد آخر إرسال، فيُستحسن إرسال النسخة المحدّثة.</span>
+            <span class="sd-same" id="sd-same" hidden>لم تتغير الاستمارة منذ آخر إرسال.</span>
+            <button type="button" class="btn sd-again" id="sd-again">↻ إرسال مرة أخرى</button>
+        </div>
+
+        <div id="sd-body">
+        <form method="post" id="sd-form" class="sd-sec">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <input type="hidden" name="via" value="email">
+            <input type="hidden" name="resend" id="sd-resend" value="">
+            <strong>✉ بالبريد الإلكتروني (PDF مرفق)</strong>
+            <label for="sd-email">بريد المدرسة <span id="sd-school"></span>:</label>
+            <input type="email" name="email" id="sd-email" required dir="ltr" placeholder="school@moe.om">
+            <label class="sd-chk"><input type="checkbox" name="save_email" value="1" checked> حفظ هذا البريد للمدرسة</label>
+            {% if not email_ready %}
+            <p class="sd-warn">البريد الصادر غير مفعّل في النظام بعد؛ سيُحفظ بريد المدرسة فقط. لتفعيله: انسخ الملف <b>email_settings.example.json</b> باسم <b>email_settings.json</b> في مجلد النظام واكتب فيه بيانات بريد الإرسال، ثم أعد تشغيل الخادم.</p>
+            {% endif %}
+            <button type="submit" class="btn sd-mail">✉ إرسال بالبريد</button>
+        </form>
+
+        <div class="sd-sec">
+            <strong>💬 عبر واتساب لممثل المدرسة</strong>
+            <p class="sd-help">يفتح واتساب برسالة جاهزة، ويُنزَّل ملف PDF للاستمارة لترفقه في المحادثة.</p>
+            <div id="sd-reps" class="sd-reps"></div>
+        </div>
+        </div>
+
+        <div class="sd-actions">
+            <button type="button" class="btn sd-close" id="sd-cancel">إغلاق</button>
+        </div>
+    </div>
+</div>
+<style>
+    [data-tip] { position: relative; }
+    [data-tip]:hover::after, [data-tip]:focus-visible::after {
+        content: attr(data-tip);
+        position: absolute; bottom: calc(100% + 7px); left: 50%; transform: translateX(-50%);
+        background: #0f172a; color: #fff; font-size: 12px; font-weight: bold; line-height: 1.5;
+        padding: 5px 9px; border-radius: 7px; white-space: nowrap; z-index: 50; pointer-events: none;
+    }
+    [data-tip]:hover::before, [data-tip]:focus-visible::before {
+        content: ""; position: absolute; bottom: calc(100% + 1px); left: 50%; transform: translateX(-50%);
+        border: 6px solid transparent; border-top-color: #0f172a; z-index: 50; pointer-events: none;
+    }
+    
+    .btn-send { background:#0369a1 !important; color:#fff !important; border:none; cursor:pointer; font-family:inherit; }
+    .btn-send:hover { background:#075985 !important; }
+    .badge-sent { display:inline-flex; align-items:center; padding:6px 10px; border-radius:999px; background:#e0f2fe; color:#075985; font-weight:bold; font-size:12.5px; white-space:nowrap; }
+    .sd { position:fixed; inset:0; z-index:3000; background:rgba(15,23,42,.55); display:flex; align-items:center; justify-content:center; padding:16px; }
+    .sd[hidden] { display:none; }
+    .sd-box { background:#fff; border-radius:18px; width:min(540px,100%); max-height:100%; overflow:auto; padding:20px; box-shadow:0 24px 60px rgba(0,0,0,.3); display:grid; gap:12px; }
+    .sd-box h3 { margin:0; color:#0a2740; }
+    .sd-title { margin:0; color:#0f7f86; font-weight:bold; }
+    .sd-sec { display:grid; gap:7px; padding:12px; border:1px solid #e2e8f0; border-radius:12px; background:#f8fafc; }
+    .sd-sec strong { color:#0a2740; }
+    .sd-sec label { font-weight:bold; color:#334155; font-size:14px; }
+    .sd-sec input[type=email] { padding:9px 10px; border:1px solid #cbd5e1; border-radius:10px; font:inherit; }
+    .sd-chk { font-weight:normal !important; display:flex; gap:6px; align-items:center; }
+    .sd-warn { margin:0; padding:8px 10px; border-radius:8px; background:#fef3c7; color:#92400e; font-size:12.5px; line-height:1.7; }
+    .sd-help { margin:0; color:#64748b; font-size:12.5px; }
+    .sd-reps { display:flex; flex-wrap:wrap; gap:8px; }
+    .sd-prev { display:grid; gap:6px; padding:12px; border-radius:12px; background:#fff7ed; border:1px solid #fdba74; color:#9a3412; font-size:13.5px; line-height:1.7; }
+    .sd-prev[hidden], #sd-body[hidden], .sd-prev [hidden] { display:none; }
+    .sd-prev strong { color:#c2410c; font-size:14.5px; }
+    .sd-changed { color:#b45309; font-weight:bold; }
+    .sd-same { color:#64748b; }
+    .sd-again { justify-self:start; background:#ea580c; color:#fff; border:none; cursor:pointer; padding:8px 14px; border-radius:10px; font-weight:bold; font-family:inherit; }
+    #sd-body { display:grid; gap:12px; }
+    .sd-wa { background:#16a34a; color:#fff; border:none; cursor:pointer; font-family:inherit; padding:9px 14px; border-radius:10px; font-weight:bold; }
+    .sd-wa:hover { background:#15803d; }
+    .sd-mail { background:#0369a1; color:#fff; border:none; cursor:pointer; padding:9px 16px; border-radius:10px; font-weight:bold; justify-self:start; }
+    .sd-none { color:#b91c1c; font-size:13px; }
+    .sd-actions { display:flex; justify-content:flex-end; }
+    .sd-close { background:#e2e8f0; color:#334155; border:none; cursor:pointer; }
+    .sd-actions .btn { padding:9px 16px; border-radius:10px; font-weight:bold; }
+</style>
+<script>
+(function () {
+    var sd = document.getElementById("sd");
+    if (!sd) return;
+    var form = document.getElementById("sd-form"), box = document.getElementById("sd-reps");
+    var csrf = form.querySelector("[name=csrfmiddlewaretoken]").value;
+    function close() { sd.hidden = true; }
+    document.querySelectorAll("[data-send]").forEach(function (b) {
+        b.addEventListener("click", function () {
+            var d = b.dataset, reps = [];
+            try { reps = JSON.parse(d.reps || "[]"); } catch (e) {}
+            form.action = d.send;
+            document.getElementById("sd-title").textContent = d.title || "";
+            document.getElementById("sd-school").textContent = "(" + (d.school || "") + ")";
+            document.getElementById("sd-email").value = d.email || "";
+            // تنبيه إن سبق الإرسال: تظهر خيارات الإرسال بعد تأكيد «إرسال مرة أخرى»
+            var sent = d.sent || "";
+            document.getElementById("sd-prev").hidden = !sent;
+            document.getElementById("sd-prev-note").textContent = sent;
+            document.getElementById("sd-changed").hidden = d.changed !== "1";
+            document.getElementById("sd-same").hidden = d.changed === "1";
+            document.getElementById("sd-again").hidden = false;
+            document.getElementById("sd-body").hidden = !!sent;
+            document.getElementById("sd-resend").value = sent ? "1" : "";
+            box.innerHTML = "";
+            if (!reps.length) {
+                var n = document.createElement("span");
+                n.className = "sd-none";
+                n.textContent = "لا يوجد رقم هاتف لممثل هذه المدرسة في النظام.";
+                box.appendChild(n);
+            }
+            reps.forEach(function (r) {
+                var w = document.createElement("button");
+                w.type = "button"; w.className = "sd-wa";
+                w.textContent = "💬 " + r.name + " (" + r.phone + ")";
+                w.addEventListener("click", function () {
+                    window.open("https://wa.me/" + r.wa + "?text=" + d.msg, "_blank", "noopener");
+                    var a = document.createElement("a");
+                    a.href = d.pdf; a.download = ""; document.body.appendChild(a); a.click(); a.remove();
+                    var fd = new FormData();
+                    fd.append("via", "whatsapp"); fd.append("to", r.name + " " + r.phone);
+                    fetch(d.send, { method: "POST", body: fd, headers: { "X-CSRFToken": csrf }, credentials: "same-origin" });
+                });
+                box.appendChild(w);
+            });
+            sd.hidden = false;
+        });
+    });
+    document.getElementById("sd-again").addEventListener("click", function () {
+        document.getElementById("sd-body").hidden = false;
+        this.hidden = true;
+    });
+    document.getElementById("sd-cancel").addEventListener("click", close);
+    sd.addEventListener("click", function (e) { if (e.target === sd) close(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") close(); });
+})();
+</script>

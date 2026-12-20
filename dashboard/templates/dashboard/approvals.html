@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>اعتماد الاستمارات – {{ team.name }}</title>
+    {% include "dashboard/_report_styles.html" %}
+    {% include "dashboard/_admin_page_styles.html" %}
+    <style>
+        .progress-card { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+        .progress-card .big { font-size: 30px; font-weight: bold; color: #0a2740; }
+        .progress-track { flex: 1 1 260px; height: 14px; background: #e6eef4; border-radius: 999px; overflow: hidden; }
+        .progress-track span { display: block; height: 100%; background: linear-gradient(90deg, #16a34a, #22c55e); border-radius: 999px; }
+        .progress-note { color: #475569; font-size: 14px; }
+        .bulk-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+        .bulk-bar .sel-note { color: #334155 !important; background: #f1f5f9 !important; font-size: 14px; font-weight: bold; padding: 6px 12px; border-radius: 8px; }
+        .btn-green { background: #16a34a; }
+        .btn-gray { background: #94a3b8; }
+        .btn-view { background: #0f7f86; }
+        .btn-sm2 { padding: 6px 12px; font-size: 13px; border-radius: 8px; }
+        .flag { display: inline-block; margin-top: 4px; padding: 1px 8px; border-radius: 999px; background: #fef3c7; color: #92400e; font-size: 12px; font-weight: bold; }
+        .ok-tag { display: inline-block; padding: 2px 10px; border-radius: 999px; background: #dcfce7; color: #166534; font-size: 12px; font-weight: bold; }
+        td.chk, th.chk { width: 34px; text-align: center; }
+        td.chk input, th.chk input { width: 18px; height: 18px; cursor: pointer; }
+        .warn-sig { background: #fef3c7; border: 1px solid #fcd34d; color: #7c4a03; padding: 10px 14px; border-radius: 12px; margin-bottom: 14px; font-weight: bold; }
+        .warn-sig a { color: #7c4a03; }
+        .pv { position: fixed; inset: 0; z-index: 1000; background: rgba(15,23,42,.6); display: flex; align-items: center; justify-content: center; padding: 18px; }
+        .pv[hidden] { display: none; }
+        .pv-box { background: #fff; border-radius: 14px; width: min(1100px,100%); height: 100%; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+        .pv-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+        .pv-head strong { font-size: 16px; color: #0a2740; }
+        .pv-title { flex: 1; color: #475569; font-size: 14px; }
+        .pv-body { position: relative; flex: 1; }
+        .pv-body iframe { width: 100%; height: 100%; border: 0; }
+        .pv-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #475569; font-size: 16px; font-weight: bold; }
+        .pv-head form { margin: 0; }
+        .pv-status { font-size: 13px; font-weight: bold; color: #166534; }
+        .pv-status.warn { color: #92400e; }
+        tr.just-approved td { background: #f0fdf4 !important; }
+        .btn-return { background: #f59e0b !important; color: #fff !important; }
+        .btn-return:hover { background: #d97706 !important; }
+        .flag-re { background: #e0f2fe; color: #075985; }
+        .ret-note { margin-top: 4px; font-size: 12.5px; color: #92400e; background: #fffbeb; border-radius: 8px; padding: 4px 8px; }
+        .ret-note small { color: #94a3b8; }
+        .rd { position: fixed; inset: 0; z-index: 1100; background: rgba(15,23,42,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+        .rd[hidden] { display: none; }
+        .rd-box { background: #fff; border-radius: 16px; width: min(560px, 100%); padding: 20px 22px; box-shadow: 0 20px 60px rgba(0,0,0,.3); border-top: 6px solid #f59e0b; }
+        .rd-box h3 { margin: 0 0 4px; color: #92400e; font-size: 19px; }
+        .rd-title { margin: 0 0 12px; color: #475569; font-size: 14px; }
+        .rd-box label { font-weight: bold; color: #0a2740; font-size: 14px; }
+        .rd-box textarea { width: 100%; box-sizing: border-box; min-height: 130px; margin-top: 6px; padding: 10px 12px; border: 1px solid #fcd34d; border-radius: 10px; font-size: 14px; font-family: inherit; resize: vertical; }
+        .rd-help { font-size: 12.5px; color: #64748b; margin: 8px 0 0; }
+        .rd-actions { display: flex; gap: 8px; margin-top: 14px; }
+        nav.crumbs { display: flex; align-items: center; flex-wrap: wrap; }
+        .crumb-back { margin-inline-start: auto; width: 36px; height: 36px; border-radius: 10px; background: #f59e0b; color: #fff !important;
+                      display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(245,158,11,.35); text-decoration: none; }
+        .crumb-back:hover { background: #d97706; }
+            .bulk-bar .all-m { display: none; }
+        /* الشاشات الكبيرة: الجدول يتسع للصفحة دون شريط تمرير، وكل بيانات الاستمارة في سطر واحد */
+        @media (min-width: 701px) {
+            .tbl-wrap { overflow: visible; }
+            table.log { width: 100%; table-layout: fixed; }
+            table.log th.chk, table.log td.chk { width: 38px; }
+            table.log th:nth-child(2) { width: 14%; }
+            table.log th:nth-child(3) { width: 15%; }
+            table.log th:nth-child(5) { width: 12%; }
+            table.log th:nth-child(6) { width: 80px; }
+            table.log th:nth-child(7) { width: {% if user.is_superuser %}268px{% else %}205px{% endif %}; }
+            table.log th, table.log td { vertical-align: middle; padding: 8px 7px; }
+            table.log thead th { font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            table.log tbody td { font-size: 12.5px; line-height: 1.45; }
+            table.log td.c-subj { font-size: 12px; }
+            table.log td.c-sch { font-size: 12px; letter-spacing: -.1px; }
+            table.log td.c-subj, table.log td.c-sch, table.log td.c-ex { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+            table.log td.when { white-space: normal; font-size: 11.5px; line-height: 1.35; }
+            table.log td .ret-note { white-space: normal; }
+            table.log td.c-acts .row-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 5px; }
+            table.log td.c-acts .row-actions > * { white-space: nowrap; margin: 0; padding: 5px 8px; font-size: 12px; }
+        }
+        .btn-del { background: #fff; color: #b91c1c; border: 1px solid #fecaca; }
+        .btn-del:hover { background: #fef2f2; }
+        /* الهاتف: كل استمارة بطاقة مستقلة بدل الجدول العريض */
+        @media (max-width: 700px) {
+            table.log, table.log tbody { display: block; width: 100%; }
+            table.log thead { display: none; }
+            table.log tr { position: relative; display: block; background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px 14px 10px; margin: 0 0 12px; box-shadow: 0 4px 12px rgba(10,39,64,.06); }
+            table.log td { display: flex; gap: 8px; align-items: baseline; padding: 3px 0 !important; border: 0 !important; text-align: start !important; font-size: 14px; background: none !important; }
+            table.log td[data-label]::before { content: attr(data-label) ":"; flex: none; min-width: 78px; color: #64748b; font-weight: bold; font-size: 12.5px; }
+            table.log td.c-subj { font-size: 16px; font-weight: bold; color: #0a2740; padding: 0 30px 6px 0 !important; margin-bottom: 4px; border-bottom: 1px dashed #e2e8f0 !important; }
+            table.log td.c-subj::before { display: none; }
+            table.log td.chk { position: absolute; top: 10px; inset-inline-end: 12px; padding: 0 !important; }
+            table.log td.chk input { width: 20px; height: 20px; }
+            table.log td:not(.c-subj):not(.chk):not(.c-acts) { flex-wrap: wrap; }
+            table.log td.c-acts { display: block; padding-top: 10px !important; margin-top: 6px; border-top: 1px dashed #e2e8f0 !important; }
+            table.log td.c-acts .row-actions { display: flex !important; flex-wrap: nowrap; gap: 6px; }
+            table.log td.c-acts .row-actions > * { flex: 1 1 0; justify-content: center; text-align: center; white-space: nowrap; padding: 8px 6px !important; font-size: 13px !important; }
+            .bulk-bar { flex-wrap: wrap; gap: 8px; }
+            .bulk-bar .all-m { display: inline-flex !important; }
+        }
+</style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" with page_title="اعتماد الاستمارات" %}
+
+<main>
+    <div class="with-back"><nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=team.id %}<span class="sep">‹</span><span class="current">اعتماد الاستمارات</span></nav><a href="{% if user.is_superuser %}{% url 'system_admin' %}{% else %}{% url 'team_detail' team.id %}{% endif %}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a></div>
+
+    {% for m in messages %}
+    <div class="msg {% if m.tags == 'warning' %}warn-sig{% elif m.tags == 'error' %}msg-error{% else %}msg-success{% endif %}">{{ m }}</div>
+    {% endfor %}
+
+    {% if not has_signature %}
+    <div class="warn-sig">✍️ لم يُحفظ توقيع لرئيس الفريق بعد، فلن يظهر في الاستمارات المعتمدة. <a href="{% url 'my_signature' %}">أضف التوقيع الآن</a></div>
+    {% endif %}
+
+    <div class="panel progress-card">
+        <div class="big">{{ percent }}%</div>
+        <div class="progress-track"><span style="width: {{ percent }}%"></span></div>
+        <div class="progress-note">معتمدة <strong>{{ approved_total }}</strong> من <strong>{{ total }}</strong> استمارة · بانتظار الاعتماد <strong>{{ pending_total }}</strong></div>
+    </div>
+
+    <div class="admin-tabs">
+        <a href="?tab=pending" class="{% if tab == 'pending' %}on{% endif %}">بانتظار الاعتماد ({{ pending_total }})</a>
+        <a href="?tab=returned" class="{% if tab == 'returned' %}on{% endif %}">↩ مُرجعة للفاحص ({{ returned_total }})</a>
+        <a href="?tab=approved" class="{% if tab == 'approved' %}on{% endif %}">معتمدة ({{ approved_total }})</a>
+    </div>
+
+    <div class="panel">
+        <form method="get" class="filters" id="flt">
+            <input type="hidden" name="tab" value="{{ tab }}">
+            <label>المادة
+                <select name="subject" onchange="this.form.submit()">
+                    <option value="">جميع المواد</option>
+                    {% for key, name in subject_options %}
+                    <option value="{{ key }}" {% if filters.subject == key %}selected{% endif %}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>الفاحص
+                <select name="examiner" onchange="this.form.submit()">
+                    <option value="">جميع الفاحصين</option>
+                    {% for uid, name in examiner_options %}
+                    <option value="{{ uid }}" {% if filters.examiner == uid|stringformat:"s" %}selected{% endif %}>{{ name|default:uid }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>المدرسة
+                <select name="school" onchange="this.form.submit()">
+                    <option value="">جميع المدارس</option>
+                    {% for sid, name in school_options %}
+                    <option value="{{ sid }}" {% if filters.school == sid|stringformat:"s" %}selected{% endif %}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            {% if filters.subject or filters.examiner or filters.school %}<a href="?tab={{ tab }}" class="btn">مسح التصفية</a>{% endif %}
+        </form>
+    </div>
+
+    <div class="panel">
+        {% if audits %}
+        <form method="post" action="{% url 'bulk_approval' team.id %}" id="bulk">
+            {% csrf_token %}
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <input type="hidden" name="action" value="{% if tab == 'approved' %}unapprove{% else %}approve{% endif %}">
+            <div class="bulk-bar">
+                {% if tab == 'pending' %}
+                <button type="submit" class="btn btn-green" id="bulk-btn" disabled>✔ اعتماد المحدد</button>
+                {% else %}
+                <button type="submit" class="btn btn-gray" id="bulk-btn" disabled>إلغاء اعتماد المحدد</button>
+                {% endif %}
+                <span class="sel-note" id="sel-count">لم تحدد أي استمارة</span>
+                <button type="button" class="btn btn-gray all-m" onclick="document.getElementById('all').click()">☑ تحديد الكل</button>
+            </div>
+
+            <div class="tbl-wrap">
+            <table class="log">
+                <thead>
+                    <tr>
+                        <th class="chk"><input type="checkbox" id="all" aria-label="تحديد الكل"></th>
+                        <th>المادة</th>
+                        <th>المعلم</th>
+                        <th>المدرسة</th>
+                        <th>الفاحص</th>
+                        <th>{% if tab == 'approved' %}تاريخ الاعتماد{% else %}آخر تحديث{% endif %}</th>
+                        <th>إجراء</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in audits %}
+                    <tr>
+                        <td class="chk"><input type="checkbox" name="ids" value="{{ a.id }}" class="row-chk" aria-label="تحديد"></td>
+                        <td class="c-subj" data-label="المادة" title="{{ a.get_subject_display }}">{{ a.get_subject_display }}</td>
+                        <td data-label="المعلم">{{ a.teacher_name|default:"—" }}
+                            {% if a.edited_after_approval %}<div><span class="flag" title="اعتُمدت سابقًا ثم عدّلها الفاحص فأُلغي الاعتماد تلقائيًا">⚠ عُدّلت بعد الاعتماد</span></div>{% endif %}
+                            {% if tab == 'pending' and a.resubmitted_at %}<div><span class="flag flag-re" title="أعادها الفاحص بعد تعديلها">🔄 أُعيدت بعد التعديل {{ a.resubmitted_at|date:"m/d H:i" }}</span></div>{% endif %}
+                            {% if tab == 'returned' %}<div class="ret-note" title="{{ a.return_note }}">📝 {{ a.return_note|truncatechars:90 }}<small> · {{ a.returned_at|date:"Y/m/d H:i" }}</small></div>{% endif %}
+                        </td>
+                        <td class="c-sch" data-label="المدرسة" title="{{ a.school.name }}">{{ a.school.name }}</td>
+                        <td class="c-ex" data-label="الفاحص" title="{{ a.examiner_display|default:'' }}">{{ a.examiner_display|default:"—" }}</td>
+                        <td class="when" data-label="{% if tab == 'approved' %}الاعتماد{% else %}آخر تحديث{% endif %}">
+                            {% if tab == 'approved' %}{{ a.approved_at|date:"Y-m-d H:i" }}{% if a.approver_display %}<div class="muted">{{ a.approver_display }}</div>{% endif %}
+                            {% else %}{{ a.updated_at|date:"Y-m-d H:i" }}{% endif %}
+                        </td>
+                        <td class="c-acts">
+                            <div class="row-actions">
+                                {% if tab != 'returned' %}
+                                <button type="button" class="btn btn-sm2 btn-return" data-return="{{ a.id }}"
+                                        data-title="{{ a.get_subject_display }} – {{ a.teacher_name }}">↩ إرجاع</button>
+                                {% endif %}
+                                <button type="button" class="btn btn-sm2 btn-view"
+                                        data-preview="{% url 'export_physics_pdf' team.id a.id %}?inline=1"
+                                        data-id="{{ a.id }}"
+                                        data-title="{{ a.get_subject_display }} – {{ a.teacher_name }} – {{ a.school.name }}">👁 معاينة</button>
+                                {% if a.approved_at %}
+                                <button type="button" class="btn btn-sm2 btn-send{% if a.school_sent_at %} is-sent{% endif %}"
+                                        data-tip="{% if a.school_sent_at %}أُرسلت للمدرسة ({{ a.school_sent_at|date:'Y/m/d H:i' }}) – إرسال مرة أخرى{% else %}إرسال نسخة للمدرسة{% endif %}" aria-label="إرسال نسخة للمدرسة"
+                                        data-send="{% url 'send_to_school' team.id a.id %}"
+                                        data-pdf="{% url 'export_physics_pdf' team.id a.id %}"
+                                        data-title="{{ a.get_subject_display }} – {{ a.teacher_name }} – {{ a.school.name }}"
+                                        data-school="{{ a.school.name }}"
+                                        data-email="{{ a.school_email }}"
+                                        data-reps="{{ a.school_reps_json }}"
+                                        data-msg="{{ a.school_msg }}" data-sent="{{ a.school_sent_note }}" data-changed="{% if a.school_changed_after_sent %}1{% endif %}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg>{% if a.school_sent_at %}<span class="sent-dot" aria-hidden="true">✔</span>{% endif %}</button>
+                                {% endif %}
+                                {% if tab == 'approved' %}
+                                <span class="ok-tag">✔ معتمدة</span>
+                                <button type="button" class="btn btn-sm2 btn-gray" data-one="unapprove" data-id="{{ a.id }}">إلغاء</button>
+                                {% else %}
+                                <button type="button" class="btn btn-sm2 btn-green" data-one="approve" data-id="{{ a.id }}">✔ اعتماد</button>
+                                {% endif %}
+                                {% if user.is_superuser %}
+                                <button type="submit" class="btn btn-sm2 btn-del" title="حذف الاستمارة (مدير النظام)"
+                                        formaction="{% url 'delete_saved_physics_form' team.id a.id %}" formmethod="post" formnovalidate
+                                        name="next" value="{{ request.get_full_path }}"
+                                        onclick="return confirm('حذف هذه الاستمارة؟ تنتقل إلى سلة المحذوفات ويمكن استرجاعها خلال 30 يومًا.');">🗑 حذف</button>
+                                {% endif %}
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            </div>
+        </form>
+        {% else %}
+        <div class="empty">{% if tab == 'pending' %}لا توجد استمارات بانتظار الاعتماد 🎉{% else %}لم تُعتمد أي استمارة بعد.{% endif %}</div>
+        {% endif %}
+    </div>
+</main>
+
+{% include "dashboard/_send_school_dialog.html" %}
+<style>
+    .row-actions .btn-send { position: relative; padding-inline: 10px; }
+    .row-actions .btn-send .sent-dot { position: absolute; top: -5px; left: -5px; width: 15px; height: 15px; border-radius: 50%; background: #16a34a; color: #fff; font-size: 9px; line-height: 15px; text-align: center; }
+</style>
+
+<form method="post" action="{% url 'bulk_approval' team.id %}" id="one-form" hidden>
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <input type="hidden" name="action" id="one-action">
+    <input type="hidden" name="ids" id="one-id">
+</form>
+
+<div class="rd" id="rd" hidden role="dialog" aria-modal="true" aria-label="إرجاع الاستمارة للفاحص">
+    <form method="post" action="{% url 'return_audit' team.id %}" class="rd-box" id="rd-form">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <input type="hidden" name="audit_id" id="rd-id">
+        <h3>↩ إرجاع الاستمارة للفاحص</h3>
+        <p class="rd-title" id="rd-title"></p>
+        <label for="rd-note">اكتب الملاحظة التي ترغب في إرسالها للفاحص:</label>
+        <textarea name="note" id="rd-note" required placeholder="مثال: سبب التعديل في الحالة رقم 3 غير مكتوب، والدرجة بعد التعديل تحتاج مراجعة."></textarea>
+        <p class="rd-help">ستنتقل الاستمارة إلى ملف «الاستمارات المُرجعة» لدى الفاحص مع ملاحظتك، وتصله رسالة في البريد، وتعود إليك بعد أن يعدّلها ويعيد إرسالها.</p>
+        <div class="rd-actions">
+            <button type="submit" class="btn btn-return">↩ إرجاع وإرسال الملاحظة</button>
+            <button type="button" class="btn btn-gray" id="rd-cancel">إلغاء</button>
+        </div>
+    </form>
+</div>
+
+<div class="pv" id="pv" hidden role="dialog" aria-modal="true" aria-label="معاينة الاستمارة">
+    <div class="pv-box">
+        <div class="pv-head">
+            <strong>معاينة الاستمارة</strong>
+            <span class="pv-title" id="pv-title"></span>
+            <span class="pv-status" id="pv-status"></span>
+            <button type="button" class="btn btn-sm2 btn-return" id="pv-return">↩ إرجاع للفاحص</button>
+            <button type="button" class="btn btn-green btn-sm2" id="pv-approve">✔ اعتماد هذه الاستمارة</button>
+            <button type="button" class="btn btn-gray btn-sm2" id="pv-close">إغلاق</button>
+        </div>
+        <div class="pv-body">
+            <div class="pv-loading" id="pv-loading">جارٍ تجهيز الاستمارة… قد يستغرق ذلك بضع ثوانٍ</div>
+            <iframe id="pv-frame" title="الاستمارة"></iframe>
+        </div>
+    </div>
+</div>
+
+<script>
+(function () {
+    var all = document.getElementById("all");
+    var boxes = Array.prototype.slice.call(document.querySelectorAll(".row-chk"));
+    var btn = document.getElementById("bulk-btn");
+    var count = document.getElementById("sel-count");
+    function update() {
+        var n = boxes.filter(function (b) { return b.checked; }).length;
+        if (btn) btn.disabled = n === 0;
+        if (count) count.textContent = n ? ("المحدد: " + n + " استمارة") : "لم تحدد أي استمارة";
+        if (all) all.checked = n > 0 && n === boxes.length;
+    }
+    if (all) all.addEventListener("change", function () { boxes.forEach(function (b) { b.checked = all.checked; }); update(); });
+    boxes.forEach(function (b) { b.addEventListener("change", update); });
+    var bulk = document.getElementById("bulk");
+    if (bulk) bulk.addEventListener("submit", function (e) {
+        var n = boxes.filter(function (b) { return b.checked; }).length;
+        var verb = bulk.querySelector("[name=action]").value === "approve" ? "اعتماد" : "إلغاء اعتماد";
+        if (!confirm("هل تريد " + verb + " " + n + " استمارة؟")) e.preventDefault();
+    });
+
+    var pv = document.getElementById("pv"), frame = document.getElementById("pv-frame"),
+        loading = document.getElementById("pv-loading");
+    function close() { pv.hidden = true; frame.removeAttribute("src"); if (changed) location.reload(); }
+    var approveBtn = document.getElementById("pv-approve"), statusEl = document.getElementById("pv-status");
+    var current = null, changed = false;
+    var csrf = (document.querySelector("#one-form input[name=csrfmiddlewaretoken]") || {}).value || "";
+    function loadFrame(url) {
+        loading.style.display = "flex";
+        frame.onload = function () { loading.style.display = "none"; };
+        frame.src = url + (url.indexOf("?") === -1 ? "?" : "&") + "t=" + Date.now();
+    }
+    function setApproved(isApproved) {
+        if (!approveBtn) return;
+        approveBtn.disabled = isApproved;
+        approveBtn.textContent = isApproved ? "✔ معتمدة" : "✔ اعتماد هذه الاستمارة";
+        approveBtn.style.opacity = isApproved ? ".7" : "1";
+    }
+    document.querySelectorAll("[data-preview]").forEach(function (b) {
+        b.addEventListener("click", function () {
+            current = b;
+            document.getElementById("pv-title").textContent = b.dataset.title || "";
+            statusEl.textContent = ""; statusEl.className = "pv-status";
+            setApproved("{{ tab }}" === "approved");
+            if (pvReturn) pvReturn.hidden = ("{{ tab }}" !== "pending");
+            loadFrame(b.dataset.preview);
+            pv.hidden = false;
+        });
+    });
+    if (approveBtn) approveBtn.addEventListener("click", function () {
+        if (!current) return;
+        approveBtn.disabled = true;
+        approveBtn.textContent = "جارٍ الاعتماد…";
+        var data = new FormData();
+        data.append("action", "approve");
+        data.append("ids", current.dataset.id);
+        fetch("{% url 'bulk_approval' team.id %}", {
+            method: "POST", body: data, credentials: "same-origin",
+            headers: { "X-CSRFToken": csrf, "X-Requested-With": "fetch" }
+        }).then(function (r) { return r.json(); }).then(function (res) {
+            if (!res.ok) throw new Error(res.error || "");
+            changed = true;
+            setApproved(true);
+            if (res.has_signature) {
+                statusEl.textContent = "تم الاعتماد، وظهر توقيعك في الاستمارة.";
+            } else {
+                statusEl.textContent = "تم الاعتماد، لكن لا يوجد توقيع محفوظ لرئيس الفريق.";
+                statusEl.className = "pv-status warn";
+            }
+            var row = current.closest("tr");
+            if (row) row.classList.add("just-approved");
+            loadFrame(current.dataset.preview);   // إعادة عرض الاستمارة بالتوقيع
+        }).catch(function () {
+            approveBtn.disabled = false;
+            approveBtn.textContent = "✔ اعتماد هذه الاستمارة";
+            statusEl.textContent = "تعذر الاعتماد، حاول مرة أخرى.";
+            statusEl.className = "pv-status warn";
+        });
+    });
+    // نافذة الإرجاع
+    var rd = document.getElementById("rd"), rdId = document.getElementById("rd-id"), rdNote = document.getElementById("rd-note");
+    function openReturn(id, title) {
+        rdId.value = id;
+        document.getElementById("rd-title").textContent = title || "";
+        rdNote.value = "";
+        rd.hidden = false;
+        rdNote.focus();
+    }
+    document.querySelectorAll("[data-return]").forEach(function (b) {
+        b.addEventListener("click", function () { openReturn(b.dataset.return, b.dataset.title); });
+    });
+    var pvReturn = document.getElementById("pv-return");
+    if (pvReturn) pvReturn.addEventListener("click", function () {
+        if (current) openReturn(current.dataset.id, current.dataset.title);
+    });
+    document.getElementById("rd-cancel").addEventListener("click", function () { rd.hidden = true; });
+    rd.addEventListener("click", function (e) { if (e.target === rd) rd.hidden = true; });
+
+    // اعتماد مباشر من الجدول
+    document.querySelectorAll("[data-one]").forEach(function (b) {
+        b.addEventListener("click", function () {
+            var verb = b.dataset.one === "approve" ? "اعتماد" : "إلغاء اعتماد";
+            if (!confirm(verb + " هذه الاستمارة؟")) return;
+            document.getElementById("one-action").value = b.dataset.one;
+            document.getElementById("one-id").value = b.dataset.id;
+            document.getElementById("one-form").submit();
+        });
+    });
+    document.getElementById("pv-close").onclick = close;
+    pv.addEventListener("click", function (e) { if (e.target === pv) close(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !pv.hidden) close(); });
+})();
+</script>
+</body>
+</html>

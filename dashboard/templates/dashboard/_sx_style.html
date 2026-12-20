@@ -1,0 +1,88 @@
+<style>
+/* ===== صفحة المؤشرات: نمط اللوحة التحليلية ===== */
+html body main { max-width: 1300px !important; }
+.sx-board { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-flow: dense; gap: 16px; padding: 18px; margin: 0 0 20px; background: #e6ebf1; border-radius: 10px; }
+.c2 { grid-column: span 2; } .c4 { grid-column: span 4; } .c6 { grid-column: span 6; } .c8 { grid-column: span 8; } .c10 { grid-column: span 10; } .c12 { grid-column: span 12; }
+.sx-funnel-card { grid-row: span 2; }
+.sx-card { background: #fff; border-radius: 6px; padding: 14px 16px; box-shadow: 0 1px 3px rgba(15,23,42,.12); min-width: 0; display: flex; flex-direction: column; }
+.sx-t { margin: 0 0 10px; font-size: 13px; font-weight: 800; color: #1f2937; letter-spacing: .2px; display: flex; justify-content: space-between; gap: 8px; }
+.sx-t span { font-weight: bold; color: #6b7280; font-size: 12px; }
+.sx-cap { margin: 4px 0 0; text-align: center; font-size: 15px; font-weight: 800; color: #1f2937; }
+.sx-capsub { margin: 2px 0 0; text-align: center; font-size: 12px; color: #6b7280; }
+.sx-card .empty { color: #9ca3af; text-align: center; padding: 30px 0; margin: auto; }
+
+/* الميزان العمودي */
+.sx-thermo-card { align-items: center; justify-content: space-between; }
+.sx-thermo { display: flex; gap: 8px; height: 170px; align-items: stretch; }
+.sx-tube { position: relative; width: 38px; border-radius: 8px; border: 2px solid #d1d5db; background: #fff; overflow: visible; display: flex; flex-direction: column; }
+.sx-tube .band { flex: 1; display: block; opacity: .22; }
+.sx-tube .band.g { background: #8cc63f; border-radius: 6px 6px 0 0; } .sx-tube .band.y { background: #f6c445; } .sx-tube .band.r { background: #f2705f; border-radius: 0 0 6px 6px; }
+.sx-tube .fill { position: absolute; inset-inline: 5px; bottom: 4px; max-height: calc(100% - 8px); border-radius: 4px; border: 2px solid rgba(0,0,0,.12); }
+.sx-tube .mark { position: absolute; inset-inline-end: calc(100% + 4px); transform: translateY(50%); font-size: 12px; white-space: nowrap; }
+.sx-tube .mark::after { content: "◀"; color: #374151; font-size: 11px; margin-inline-start: 2px; }
+.sx-tube .mark b { color: #1f2937; }
+.sx-scale { display: flex; flex-direction: column; justify-content: space-between; font-size: 10px; color: #9ca3af; order: 2; }
+
+/* الخط الزمني */
+.sx-line { width: 100%; height: auto; overflow: visible; }
+.sx-line .grid { stroke: #eef0f3; }
+.sx-line .yt { fill: #374151; font-size: 12px; font-weight: bold; text-anchor: end; }
+.sx-line .xt { fill: #374151; font-size: 12px; font-weight: bold; text-anchor: middle; }
+.sx-line .ln { fill: none; stroke: #b8bcc2; stroke-width: 2.2; stroke-linejoin: round; }
+.sx-line .pv { fill: #4b5563; font-size: 11px; text-anchor: middle; }
+.sx-key { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; font-size: 12px; color: #4b5563; margin-top: 4px; }
+.sx-key i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-inline-end: 5px; vertical-align: -1px; }
+
+/* العدادات */
+.sx-gcard { align-items: center; justify-content: space-between; }
+.sx-big { font-size: 34px; font-weight: 900; color: #1f2937; line-height: 1.1; align-self: flex-start; }
+.sx-gauge { width: 100%; max-width: 160px; height: auto; }
+.sx-gauge .gt { fill: none; stroke: #e5e7eb; stroke-width: 22; }
+.sx-gauge .gv { fill: none; stroke-width: 22; }
+.sx-gauge .gn { stroke: #374151; stroke-width: 4; stroke-linecap: round; }
+.sx-gauge .gc { fill: #374151; }
+.sx-gfoot { display: flex; justify-content: space-between; width: 100%; margin-top: 6px; }
+.sx-gfoot span { display: flex; flex-direction: column; align-items: center; font-size: 10.5px; color: #6b7280; font-weight: bold; }
+.sx-gfoot b { font-size: 15px; color: #1f2937; }
+.sx-num .sx-numic { font-size: 44px; margin: 6px 0; }
+
+/* الدائرة */
+.sx-pie { direction: ltr; width: 100%; height: auto; margin: auto; overflow: visible; }
+.sx-pie .lead { fill: none; stroke: #6b7280; stroke-width: 1; }
+.sx-pie .pl { font-size: 12px; font-weight: 800; fill: #1f2937; }
+.sx-pie .ps { font-size: 11px; fill: #4b5563; }
+.sx-pie path { cursor: pointer; transition: opacity .15s; }
+.sx-pie path:hover { opacity: .85; }
+
+/* القمع */
+.sx-funnel { width: 100%; max-width: 300px; height: auto; margin: auto; filter: drop-shadow(0 6px 6px rgba(0,0,0,.12)); }
+.sx-funnel .fl { fill: #fff; font-size: 17px; font-weight: 800; text-anchor: middle; paint-order: stroke; stroke: rgba(0,0,0,.18); stroke-width: 2px; }
+.sx-funnel .fv { fill: #fff; font-size: 16px; font-weight: 800; text-anchor: middle; paint-order: stroke; stroke: rgba(0,0,0,.18); stroke-width: 2px; }
+
+/* الأعمدة الملونة */
+.sx-vbars { flex: 1; display: flex; }
+.sx-vplot { flex: 1; display: flex; align-items: stretch; gap: 4px; min-height: 210px; padding-top: 4px; background: linear-gradient(#eef0f3 1px, transparent 1px) 0 18px / 100% 25% repeat-y; }
+.sx-vb { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.sx-vb .v { font-size: 12px; font-weight: 800; color: #374151; }
+.sx-vb .col { flex: 1; width: 100%; max-width: 34px; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 3px; }
+.sx-vb .col .v { text-align: center; }
+.sx-vb .col i { display: block; width: 100%; min-height: 3px; border-radius: 3px 3px 0 0; border: 1px solid rgba(0,0,0,.1); border-bottom: 0; }
+.sx-vb .l { font-size: 11px; font-weight: bold; color: #374151; text-align: center; line-height: 1.3; height: 4.1em; overflow: hidden; word-break: normal; overflow-wrap: normal; hyphens: none; font-size: 10.5px; width: 100%; }
+
+/* جدول المقارنة */
+html body .ix-card { background: #fff; border-radius: 10px; padding: 16px 18px; box-shadow: 0 1px 3px rgba(15,23,42,.12); }
+.ix-h { margin-bottom: 12px; } .ix-h h2 { margin: 0 0 3px; font-size: 16px; color: #1f2937; } .ix-h p { margin: 0; color: #6b7280; font-size: 12.5px; }
+.ix-mini { display: inline-flex; align-items: center; gap: 6px; min-width: 90px; }
+.ix-mini span { flex: 1; height: 6px; border-radius: 999px; background: #e5e7eb; overflow: hidden; }
+.ix-mini i { display: block; height: 100%; background: #8cc63f; border-radius: 999px; }
+
+@media (max-width: 1150px) {
+    .c2 { grid-column: span 3; } .c10 { grid-column: span 9; }
+    .c4, .c6, .c8 { grid-column: span 6; }
+}
+@media (max-width: 760px) {
+    .sx-board { padding: 10px; gap: 10px; }
+    .c2 { grid-column: span 6; } .c4, .c6, .c8, .c10 { grid-column: span 12; }
+    .sx-funnel-card { grid-row: auto; }
+}
+</style>

@@ -1,0 +1,411 @@
+/* أدوات مساعدة الفاحص في استمارة الفحص والتدقيق */
+
+.ah-restore-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    background: #fff7d6;
+    border: 1px solid #f4d675;
+    color: #6b4e00;
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin: 0 0 18px;
+    font-size: 15px;
+}
+.ah-restore-bar span { flex: 1 1 280px; }
+
+.ah-btn {
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    color: #1f2f3f;
+    border-radius: 9px;
+    padding: 8px 16px;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 14px;
+}
+.ah-btn-primary { background: #16a34a; border-color: #16a34a; color: #fff; }
+.ah-btn-small { padding: 3px 10px; font-size: 13px; margin-inline-start: 6px; }
+
+.ah-autosave-status {
+    position: fixed;
+    bottom: 16px;
+    left: 16px;
+    z-index: 50;
+    background: rgba(15, 23, 42, .88);
+    color: #fff;
+    font-size: 13px;
+    padding: 7px 14px;
+    border-radius: 999px;
+    opacity: 0;
+    transition: opacity .3s;
+    pointer-events: none;
+}
+.ah-autosave-status.show { opacity: .92; }
+
+.ah-teacher-box {
+    margin: -4px 0 18px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    background: #f1f9fb;
+    border: 1px solid #cfe9ef;
+    font-size: 14px;
+    color: #0f3d47;
+}
+.ah-teacher-box > div { margin-bottom: 8px; }
+.ah-teacher-box details summary { cursor: pointer; font-weight: bold; color: #0f7f86; }
+.ah-teacher-box ul { margin: 8px 0 0; padding-inline-start: 22px; }
+.ah-teacher-box li { margin: 3px 0; }
+.ah-teacher-box li.same { font-weight: bold; color: #92400e; }
+.ah-warn { background: #fef3c7; border: 1px solid #fcd34d; color: #7c4a03; padding: 8px 12px; border-radius: 9px; font-weight: bold; }
+.ah-ok { color: #166534; font-weight: bold; }
+.ah-info { color: #0f3d47; }
+
+.ah-filled { background: #ecfdf5 !important; transition: background 1s; }
+.ah-invalid { border-color: #dc2626 !important; box-shadow: 0 0 0 2px rgba(220, 38, 38, .18) !important; background: #fff5f5 !important; }
+
+.ah-errors {
+    background: #fef2f2;
+    border: 1px solid #fecaca;
+    color: #991b1b;
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin: 16px 0;
+    font-size: 14px;
+}
+.ah-errors ul { margin: 8px 0 0; padding-inline-start: 22px; }
+
+/* ---------- الجوال والتابلت ---------- */
+@media (max-width: 900px) {
+    body { padding: 10px !important; }
+    .container { padding: 16px !important; border-radius: 10px; }
+    h1 { font-size: 22px !important; }
+
+    .audit-row { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+
+    input, select, textarea { font-size: 16px !important; min-height: 42px; }
+    textarea { min-height: 90px; }
+
+    .adjustments-wrapper { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+    .adjustments-table { min-width: 820px; }
+
+    .form-final-actions {
+        position: sticky;
+        bottom: 0;
+        z-index: 40;
+        background: rgba(255, 255, 255, .96);
+        padding: 10px !important;
+        margin: 0 -16px -16px !important;
+        box-shadow: 0 -6px 16px rgba(0, 0, 0, .08);
+        display: flex !important;
+        flex-wrap: wrap;
+        gap: 8px !important;
+    }
+    .form-final-actions > * { flex: 1 1 45%; text-align: center; }
+    .ah-autosave-status { bottom: 84px; }
+}
+
+@media (max-width: 560px) {
+    .audit-row { grid-template-columns: 1fr !important; }
+    .form-final-actions > * { flex-basis: 100%; }
+}
+
+/* الملاحظات الفنية المضافة */
+.ah-notes {
+    list-style: none;
+    margin: 6px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.ah-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    background: #f1f9fb;
+    border: 1px solid #cfe9ef;
+    border-radius: 9px;
+    padding: 7px 10px;
+    font-size: 14px;
+    color: #12313a;
+    line-height: 1.6;
+}
+.ah-note-text { flex: 1; user-select: text; }
+.ah-note-remove {
+    flex: 0 0 auto;
+    width: 24px;
+    height: 24px;
+    border: none;
+    border-radius: 50%;
+    background: #fee2e2;
+    color: #b91c1c;
+    font-size: 18px;
+    font-weight: bold;
+    line-height: 22px;
+    cursor: pointer;
+    padding: 0;
+}
+.ah-note-remove:hover { background: #dc2626; color: #fff; }
+.ah-notes-empty { color: #8a9aab; font-size: 13px; padding: 6px 2px; }
+
+/* زر عرض الاستمارة ونافذة العرض */
+/* كل أزرار الاستمارة في صف واحد مهما كان عددها */
+html body .form-final-actions {
+    grid-template-columns: none !important;
+    grid-auto-flow: column !important;
+    grid-auto-columns: minmax(0, 1fr) !important;
+}
+html body .form-final-actions > button,
+html body .form-final-actions > a,
+html body .form-final-actions > span {
+    font-size: 13px !important;
+    padding: 8px 4px !important;
+    white-space: nowrap !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+html body .form-final-actions .preview-form-btn { background: #0f7f86 !important; color: #fff !important; }
+html body .form-final-actions .preview-form-btn:hover { background: #0b6a70 !important; }
+
+.ah-preview {
+    position: fixed;
+    inset: 0;
+    z-index: 1000;
+    background: rgba(15, 23, 42, .6);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+}
+.ah-preview-box {
+    background: #fff;
+    border-radius: 14px;
+    width: min(1100px, 100%);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, .35);
+}
+.ah-preview-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid #e2e8f0;
+    background: #f8fafc;
+}
+.ah-preview-head strong { font-size: 16px; color: #0a2740; }
+.ah-preview-note { flex: 1; color: #16a34a; font-size: 13px; font-weight: bold; }
+.ah-preview-btn {
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    font-weight: bold;
+    font-size: 14px;
+    color: #fff;
+    text-decoration: none;
+    cursor: pointer;
+}
+.ah-pdf { background: #b43b3b; }
+.ah-word { background: #2563a6; }
+.ah-close { background: #64748b; }
+.ah-preview-body { position: relative; flex: 1; }
+.ah-preview-body iframe { width: 100%; height: 100%; border: 0; }
+.ah-preview-loading {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #475569;
+    font-size: 16px;
+    font-weight: bold;
+}
+@media (max-width: 900px) {
+    html body .form-final-actions { display: flex !important; }
+    .ah-preview { padding: 0; }
+    .ah-preview-box { border-radius: 0; }
+}
+
+/* =========================================================
+   الجوال: أزرار الاستمارة شريط واحد مدمج في الأسفل
+   ========================================================= */
+@media (max-width: 900px) {
+    html body .form-final-actions {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+        gap: 6px !important;
+        padding: 8px !important;
+        scrollbar-width: none;
+        -webkit-overflow-scrolling: touch;
+    }
+    html body .form-final-actions::-webkit-scrollbar { display: none; }
+    html body .form-final-actions > * {
+        flex: 0 0 auto !important;
+        min-width: 0 !important;
+        width: auto !important;
+        padding: 9px 12px !important;
+        font-size: 13px !important;
+        margin: 0 !important;
+    }
+}
+@media (max-width: 700px) {
+    html body .audit-row,
+    html body .audit-row.visit-row,
+    html body .audit-row.school-row { display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 10px !important; }
+    html body .audit-row > .field, html body .audit-row.visit-row > .field { width: auto !important; min-width: 0 !important; max-width: none !important; }
+    html body .audit-row.school-row > .field:first-child { grid-column: 1 / -1; }
+}
+
+/* الهاتف: تاريخ الزيارة واسم الفاحص كل منهما في سطر كامل (حقل التاريخ في iOS لا يصغر) */
+@media (max-width: 560px) {
+    html body .audit-row.visit-row { grid-template-columns: 1fr !important; }
+}
+@media (max-width: 900px) {
+    html body .audit-row input,
+    html body .audit-row select {
+        min-width: 0 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+    }
+    html body .audit-row input[type="date"] {
+        -webkit-appearance: none;
+        appearance: none;
+        display: block;
+        text-align: start;
+    }
+}
+
+/* تكرار المعلم: أزرار تعديل/حذف/تجاهل */
+.ah-dups { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.ah-dups li { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; background: #fff; border: 1px solid #fde68a; border-radius: 9px; padding: 6px 10px; font-weight: normal; }
+.ah-dups li span { flex: 1 1 200px; color: #3d2e00; }
+.ah-act { border: none; border-radius: 7px; padding: 4px 12px; font: inherit; font-size: 13px; font-weight: bold; cursor: pointer; text-decoration: none; }
+.ah-edit { background: #dbeafe; color: #1e40af !important; }
+.ah-edit:hover { background: #1e40af; color: #fff !important; }
+.ah-del { background: #fee2e2; color: #b91c1c; }
+.ah-del:hover { background: #b91c1c; color: #fff; }
+.ah-ign { background: #f1f5f9; color: #475569; }
+.ah-ign:hover { background: #475569; color: #fff; }
+.ah-warn.ah-other { background: #fff7ed; border-color: #fdba74; color: #9a3412; }
+
+/* قائمة الاستمارات السابقة للمعلم */
+.ah-prev > summary { cursor: pointer; font-weight: bold; color: #0a4a52; padding: 4px 0; }
+.ah-prev .ah-dups li.mine { border-color: #bae6fd; background: #f8fdff; }
+.ah-prev .ah-dups li.other { border-color: #fca5a5; background: #fef2f2; }
+.ah-prev .ah-dups li.other span { color: #b91c1c; font-weight: bold; }
+.ah-prev .ah-dups li.other .ah-who { color: #991b1b; font-size: 13px; white-space: nowrap; }
+.ah-approved { display: inline-flex; align-items: center; gap: 3px; margin-inline-start: 6px; padding: 1px 9px; border-radius: 999px; background: #dcfce7; color: #15803d; border: 1px solid #86efac; font-style: normal; font-weight: bold; font-size: 12px; }
+
+/* قائمة الاستمارات السابقة على الهاتف: النص في سطر والأزرار تحته بعرض متساوٍ */
+@media (max-width: 640px) {
+    .ah-teacher-box { padding: 10px !important; }
+    .ah-prev > summary { font-size: 14px; }
+    .ah-dups { gap: 8px; }
+    .ah-dups li { display: flex !important; flex-wrap: wrap; gap: 6px; padding: 9px 10px; }
+    .ah-dups li > span { flex: 1 1 100% !important; font-size: 13.5px; line-height: 1.6; }
+    .ah-dups li .ah-act { flex: 1 1 0; text-align: center; padding: 7px 4px; font-size: 13px; }
+    .ah-dups li.other .ah-who { white-space: normal; }
+    .ah-approved { margin-inline-start: 4px; }
+}
+
+/* شريط التنقل أعلى الاستمارة على الهاتف: أزرار بارتفاع واحد في صف منتظم */
+@media (max-width: 640px) {
+    html body .saved-forms-navigation {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: stretch !important;
+        gap: 8px !important;
+        margin: 0 0 12px !important;
+        padding: 0 !important;
+    }
+    html body .saved-forms-navigation .saved-forms-link {
+        height: 44px !important;
+        min-height: 44px !important;
+        padding: 0 12px !important;
+        margin: 0 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 6px !important;
+        font-size: 13.5px !important;
+        line-height: 1 !important;
+        white-space: nowrap !important;
+        border-radius: 12px !important;
+        flex: 0 0 auto;
+    }
+    html body .saved-forms-navigation .saved-forms-link.nav-icon-only { width: 44px !important; padding: 0 !important; }
+    html body .saved-forms-navigation .saved-forms-link:last-child { flex: 1 1 auto; min-width: 0; }
+    html body .saved-forms-navigation .saved-forms-link:last-child span:last-child { overflow: hidden; text-overflow: ellipsis; }
+    html body .saved-forms-navigation .saved-forms-link svg { width: 18px; height: 18px; flex: none; }
+    html body .container { padding: 14px !important; }
+    html body .container h1 { font-size: 19px !important; line-height: 1.5 !important; margin: 0 0 12px !important; }
+    html body .container h3 { font-size: 16px !important; margin: 14px 0 8px !important; }
+}
+
+/* الهاتف: أزرار الاستمارة أيقونات فقط في صف واحد منتظم */
+@media (max-width: 640px) {
+    html body .form-final-actions {
+        overflow: visible !important;
+        gap: 6px !important;
+        padding: 8px !important;
+    }
+    html body .form-final-actions.form-final-actions > button,
+    html body .form-final-actions.form-final-actions > a,
+    html body .form-final-actions.form-final-actions > span,
+    html body .form-final-actions > * {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        height: 44px !important;
+        padding: 0 !important;
+        font-size: 0 !important;
+        gap: 0 !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        border-radius: 11px !important;
+    }
+    html body .form-final-actions > input[type="hidden"] { display: none !important; }
+    html body .form-final-actions.form-final-actions > * *:not(.fi) { font-size: 0 !important; }
+    html body .form-final-actions svg { width: 21px !important; height: 21px !important; margin: 0 !important; }
+    html body .form-final-actions .fi { font-size: 11px !important; padding: 2px 4px !important; margin: 0 !important; }
+    html body .form-final-actions .resubmit-btn::before { content: "↩"; font-size: 20px; font-weight: bold; }
+}
+
+/* أزرار حالات تعديل الدرجات في صف واحد تحت الجدول */
+html body .adjustment-actions {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    align-items: center !important;
+    gap: 10px !important;
+    margin-top: 12px !important;
+}
+html body .adjustment-actions .add-adjustment-btn,
+html body .adjustment-actions .delete-selected-btn {
+    width: auto !important;
+    margin: 0 !important;
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+}
+html body .adjustment-actions #adjustment-count { flex: 1 1 auto; color: #475569; }
+@media (max-width: 640px) {
+    html body .adjustment-actions { gap: 8px !important; }
+    html body .adjustment-actions .add-adjustment-btn,
+    html body .adjustment-actions .delete-selected-btn {
+        flex: 1 1 0 !important;
+        min-width: 0 !important;
+        height: 44px !important;
+        padding: 0 8px !important;
+        font-size: 14px !important;
+        border-radius: 11px !important;
+    }
+    html body .adjustment-actions #adjustment-count { flex: 1 1 100%; text-align: center; font-size: 13px; }
+}

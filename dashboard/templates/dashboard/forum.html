@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>لوحة النقاش</title>
+    {% include "dashboard/_report_styles.html" %}
+    {% include "dashboard/_admin_page_styles.html" %}
+    <style>
+        main { max-width: 1000px !important; }
+        .ch-tabs { display: flex; flex-wrap: wrap; gap: 6px; padding: 7px; background: #fff; border: 1px solid #e3edf3; border-radius: 16px; box-shadow: 0 6px 18px rgba(10,39,64,.07); }
+        .ch-tabs a { flex: 1; text-align: center; padding: 10px 12px; border-radius: 11px; font-weight: bold; color: #0a2740; text-decoration: none; white-space: nowrap; }
+        .ch-tabs a:hover { background: #eef7f8; }
+        .ch-tabs a.on { background: #0f7f86; color: #fff; }
+
+        .fbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 0 0 14px; }
+        .fbar input[type=search] { flex: 1; min-width: 200px; padding: 10px 12px; border: 1px solid #cfdbe6; border-radius: 11px; font-size: 14px; background: #fff; }
+        .kind-pills { display: flex; gap: 6px; flex-wrap: wrap; }
+        .kind-pills a { padding: 7px 12px; border-radius: 999px; border: 1px solid #d5e2ec; background: #fff; color: #0a2740; font-weight: bold; font-size: 13px; text-decoration: none; }
+        .kind-pills a.on { background: #0a2740; color: #fff; border-color: #0a2740; }
+
+        .add-post { padding: 7px 14px; border-radius: 999px; border: none; background: #16a34a; color: #fff; font-weight: bold; font-size: 13px; cursor: pointer; font-family: inherit; box-shadow: 0 4px 10px rgba(22,163,74,.3); }
+        .add-post:hover { background: #15803d; }
+        .add-post.on { background: #64748b; box-shadow: none; }
+        .compose-title { padding: 14px 18px; font-weight: bold; font-size: 16px; color: #0f7f86; border-bottom: 1px solid #edf2f7; display: flex; align-items: center; justify-content: space-between; }
+        .compose-x { border: none; background: #f1f5f9; color: #475569; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 14px; }
+        .compose { background: #fff; border: 1px solid #e3edf3; border-radius: 16px; box-shadow: 0 6px 18px rgba(10,39,64,.07); margin-bottom: 18px; }
+        .compose[hidden] { display: none; }
+        details.compose { background: #fff; border: 1px solid #e3edf3; border-radius: 16px; box-shadow: 0 6px 18px rgba(10,39,64,.07); margin-bottom: 18px; }
+        details.compose summary { cursor: pointer; padding: 14px 18px; font-weight: bold; font-size: 16px; color: #0f7f86; list-style: none; }
+        details.compose summary::-webkit-details-marker { display: none; }
+        details.compose[open] summary { border-bottom: 1px solid #edf2f7; }
+        .compose-body { padding: 16px 18px; display: grid; gap: 10px; }
+        .compose-body .row2 { display: grid; grid-template-columns: 200px 1fr; gap: 10px; }
+        .compose-body select, .compose-body input[type=text], .compose-body textarea { width: 100%; padding: 10px 12px; border: 1px solid #cfdbe6; border-radius: 10px; font-size: 14px; font-family: inherit; box-sizing: border-box; }
+        .compose-body textarea { min-height: 110px; resize: vertical; }
+        .compose-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+        .compose-foot .spacer { flex: 1; }
+        .chk { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: #334155; }
+
+        .post { background: #fff; border: 1px solid #e3edf3; border-radius: 16px; padding: 16px 18px; margin-bottom: 14px; box-shadow: 0 6px 18px rgba(10,39,64,.06); position: relative; border-inline-start: 5px solid var(--k, #94a3b8); }
+        .post.k-alert { --k: #dc2626; }
+        .post.k-circular { --k: #d97706; }
+        .post.k-question { --k: #2563eb; }
+        .post.k-note { --k: #64748b; }
+        .post.k-alert    { background: #fecaca; border-color: #f87171; }
+        .post.k-circular { background: #fde68a; border-color: #f59e0b; }
+        .post.k-question { background: #bfdbfe; border-color: #60a5fa; }
+        .post.k-note     { background: #e2e8f0; border-color: #94a3b8; }
+        .post .reply, .post .ack-box { background: rgba(255, 255, 255, .85); }
+        .post .p-title { background: rgba(255, 255, 255, .55) !important; }
+        .post.new { box-shadow: 0 0 0 2px rgba(245, 158, 11, .5), 0 6px 18px rgba(10,39,64,.06); }
+        .p-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+        .avatar { width: 40px; height: 40px; border-radius: 50%; background: #e0f2f4; color: #0f7f86; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 17px; flex: none; }
+        .who strong { display: block; color: #0a2740; font-size: 15px; }
+        .who span { font-size: 12px; color: #64748b; }
+        .p-tags { margin-inline-start: auto; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+        .ktag { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: bold; }
+        .ktag.alert { background: #fee2e2; color: #b91c1c; }
+        .ktag.circular { background: #fef3c7; color: #b45309; }
+        .ktag.question { background: #dbeafe; color: #1d4ed8; }
+        .ktag.note { background: #dcfce7; color: #166534; }
+        .newtag { background: #f59e0b; color: #fff; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: bold; }
+        .pintag { color: #b45309; font-weight: bold; font-size: 13px; }
+        .p-time { font-size: 12px; color: #94a3b8; }
+        .p-title { margin: 12px 0 4px; font-size: 18px; color: #0a2740; }
+        .p-body { margin: 6px 0 0; white-space: pre-wrap; line-height: 1.8; color: #1f2f3f; font-size: 15px; }
+        .attach { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 7px 12px; border-radius: 10px; background: #f1f5f9; color: #0a2740; text-decoration: none; font-weight: bold; font-size: 13px; }
+        .attach:hover { background: #e2e8f0; }
+        .p-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; align-items: center; }
+        .p-actions form { margin: 0; }
+        .pbtn { border: 1px solid #d5e2ec; background: #fff; color: #0a2740; border-radius: 9px; padding: 6px 12px; font-weight: bold; font-size: 13px; cursor: pointer; font-family: inherit; }
+        .pbtn:hover { background: #f1f5f9; }
+        .pbtn.ack { background: #16a34a; color: #fff; border-color: #16a34a; }
+        .pbtn.acked { background: #dcfce7; color: #166534; border-color: #bbf7d0; cursor: default; }
+        .pbtn.danger { color: #b91c1c; border-color: #fecaca; }
+        .ack-box { margin-top: 10px; font-size: 13px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px 12px; }
+        .ack-box summary { cursor: pointer; font-weight: bold; color: #0a2740; }
+        .ack-box .names { margin-top: 6px; line-height: 1.9; color: #475569; }
+        .ack-box .names b { color: #166534; } .ack-box .names i { color: #b91c1c; font-style: normal; }
+        .replies { margin-top: 12px; border-top: 1px dashed #e2e8f0; padding-top: 10px; display: grid; gap: 8px; }
+        .reply { background: #f8fafc; border-radius: 12px; padding: 10px 12px; }
+        .reply .who strong { font-size: 14px; display: inline; }
+        .reply .p-body { font-size: 14px; margin-top: 4px; }
+        .reply-form { display: flex; gap: 8px; margin-top: 10px; align-items: flex-start; flex-wrap: wrap; }
+        .reply-form textarea { flex: 1; min-width: 220px; min-height: 42px; padding: 9px 11px; border: 1px solid #cfdbe6; border-radius: 10px; font-family: inherit; font-size: 14px; resize: vertical; }
+        .edit-form { display: none; margin-top: 10px; gap: 8px; flex-direction: column; }
+        .edit-form.show { display: flex; }
+        .edit-form input, .edit-form textarea { padding: 9px 11px; border: 1px solid #cfdbe6; border-radius: 10px; font-family: inherit; font-size: 14px; }
+        .edited { font-size: 11px; color: #94a3b8; }
+        .p-title { all: unset; box-sizing: border-box; cursor: pointer; display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #f8fafc; border: 1px solid #edf2f7; }
+        .p-title:hover { filter: brightness(.97); }
+        .post.k-alert .p-title    { background: #fee2e2; border-color: #fecaca; }
+        .post.k-alert .p-title .t { color: #991b1b; }
+        .post.k-circular .p-title    { background: #fef3c7; border-color: #fde68a; }
+        .post.k-circular .p-title .t { color: #92400e; }
+        .post.k-question .p-title    { background: #dbeafe; border-color: #bfdbfe; }
+        .post.k-question .p-title .t { color: #1e40af; }
+        .post.k-note .p-title    { background: #f1f5f9; border-color: #e2e8f0; }
+        .post.k-note .p-title .t { color: #334155; }
+        .post .p-title .chev { color: var(--k); }
+        .p-title .t { flex: 1; font-size: 17px; font-weight: bold; color: #0a2740; }
+        .p-title .meta { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+        .p-title .stat { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: rgba(255,255,255,.8); color: #334155; font-size: 13px; font-weight: bold; }
+        .p-title .stat svg { color: #64748b; }
+        .p-title .chev { flex: none; color: #0f7f86; transition: transform .2s; }
+        .p-title[aria-expanded="true"] .chev { transform: rotate(180deg); }
+        .p-content { padding-top: 4px; }
+        .kind-help { border-inline-start: 5px solid var(--k); background: #f8fafc; border-radius: 10px; padding: 10px 12px; font-size: 13.5px; line-height: 1.8; color: #334155; }
+        .kind-help strong { color: var(--k); }
+        .kind-help.k-alert { --k: #dc2626; background: #fef2f2; }
+        .kind-help.k-circular { --k: #d97706; background: #fffbeb; }
+        .kind-help.k-question { --k: #2563eb; background: #eff6ff; }
+        .kind-help.k-note { --k: #64748b; background: #f8fafc; }
+        .empty-forum { text-align: center; padding: 40px; color: #64748b; background: #fff; border-radius: 16px; border: 1px dashed #cbd5e1; }
+        @media (max-width: 700px) { .compose-body .row2 { grid-template-columns: 1fr; } }
+        /* ملصق التنبيه غير المفتوح: يضيء ويخفت */
+    @keyframes alert-glow {
+        0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,.75), 0 8px 18px rgba(0,0,0,.12); }
+        50%      { box-shadow: 0 0 0 10px rgba(220,38,38,0), 0 0 26px 6px rgba(220,38,38,.55); }
+    }
+    .board .post.alert-glow { animation: alert-glow 1.6s ease-in-out infinite; outline: 3px solid #dc2626; outline-offset: 2px; }
+    .board .post.alert-glow:hover { animation-play-state: paused; }
+    @media (prefers-reduced-motion: reduce) { .board .post.alert-glow { animation: none; } }
+</style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+
+<style>
+    /* لوحة الملاحظات اللاصقة */
+    .board {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 22px; align-items: start;
+        padding: 26px 22px; border-radius: 20px; border: 1px solid #e8eef3;
+        background-color: #fff;
+        background-image: radial-gradient(#f3b7a8 1.2px, transparent 1.3px);
+        background-size: 22px 22px;
+        box-shadow: 0 10px 30px rgba(10,39,64,.08);
+    }
+    .board .empty-forum { grid-column: 1 / -1; }
+    .board .post {
+        --r: -1.2deg;
+        margin: 0; border: none !important; border-radius: 3px; padding: 18px 16px 14px;
+        transform: rotate(var(--r)); transition: transform .2s, box-shadow .2s;
+        box-shadow: 0 2px 0 rgba(0,0,0,.04), 0 12px 22px rgba(10,39,64,.16);
+        position: relative;
+    }
+    .board .post:nth-child(4n+2) { --r: .9deg; }
+    .board .post:nth-child(4n+3) { --r: -.5deg; }
+    .board .post:nth-child(4n+4) { --r: 1.4deg; }
+    .board .post:hover { transform: rotate(0) scale(1.02); z-index: 2; box-shadow: 0 18px 32px rgba(10,39,64,.22); }
+    .board .post.k-alert    { background: #fca5a5 !important; }
+    .board .post.k-circular { background: #fde047 !important; }
+    .board .post.k-question { background: #93c5fd !important; }
+    .board .post.k-note     { background: #d4d9e0 !important; }
+    .board .post.new { outline: 3px solid #f59e0b; outline-offset: 3px; }
+    /* شريط لاصق أو دبوس */
+    .board .post::before {
+        content: ""; position: absolute; top: -10px; left: 50%; width: 86px; height: 22px; transform: translateX(-50%) rotate(-2deg);
+        background: rgba(255,255,255,.55); box-shadow: 0 1px 3px rgba(0,0,0,.08); border-radius: 2px;
+    }
+    .board .post.pinned::before { content: "📌"; width: auto; height: auto; background: none; box-shadow: none; font-size: 26px; top: -18px; transform: translateX(-50%); }
+    .board .post.open { grid-column: 1 / -1; transform: none; }
+    .board .p-head { gap: 8px; }
+    .board .avatar { width: 32px; height: 32px; font-size: 14px; background: rgba(255,255,255,.65); }
+    .board .who strong { font-size: 14px; }
+    .board .who span { font-size: 11.5px; color: #334155; }
+    .board .p-tags { margin-inline-start: 0; width: 100%; }
+    .board .ktag, .board .pintag { background: rgba(255,255,255,.6) !important; color: #1f2937 !important; }
+    .board .p-time { color: #334155; }
+    .board .p-title { background: transparent !important; border: none !important; padding: 6px 0 0 !important; margin-top: 8px; }
+    .board .p-title .t { font-size: 18px; color: #111827 !important; line-height: 1.4; }
+    .board .p-title .stat { background: rgba(255,255,255,.55); }
+    .board .p-excerpt { margin: 6px 0 0; font-size: 14px; line-height: 1.7; color: #1f2937; }
+    .board .post.open .p-excerpt { display: none; }
+    .board .p-content { background: rgba(255,255,255,.55); border-radius: 10px; padding: 10px 12px; margin-top: 10px; }
+    .board .reply, .board .ack-box { background: rgba(255,255,255,.8) !important; }
+    @media (max-width: 600px) { .board { padding: 18px 12px; grid-template-columns: 1fr; } }
+    /* الهاتف: ملصقات هادئة جدًا (خلفية شبه بيضاء وشريط ملوّن جانبي) */
+    @media (max-width: 700px) {
+        .board .post { border: 1px solid #e5e7eb !important; border-inline-start: 5px solid var(--k) !important; box-shadow: 0 2px 8px rgba(15,23,42,.06) !important; }
+        .board .post.k-alert    { background: #fdeaea !important; }
+        .board .post.k-circular { background: #fff7d6 !important; }
+        .board .post.k-question { background: #e8f1ff !important; }
+        .board .post.k-note     { background: #eef0f3 !important; }
+        .board .post.new { outline: none !important; box-shadow: 0 0 0 1.5px rgba(245,158,11,.45), 0 2px 8px rgba(15,23,42,.06) !important; }
+        .board .post.alert-glow { outline: 2px solid rgba(220,38,38,.55) !important; outline-offset: 1px; }
+        .board .post::before, .board .post::after { opacity: .5; }
+        .board .ktag, .board .pintag { background: #fff !important; border: 1px solid #e5e7eb; }
+    }
+</style>
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" %}
+
+<main>
+    <div class="with-back">
+        <nav class="ch-tabs" aria-label="القنوات">
+            {% for c in channels %}
+            <a href="?ch={{ c.key }}{% if c.team %}&amp;team={{ c.team }}{% endif %}" class="{% if c.active %}on{% endif %}">{{ c.label }}</a>
+            {% endfor %}
+        </nav>
+        <a href="{{ my_team_url|default:'/' }}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a>
+    </div>
+
+    {% for m in messages %}
+    <div class="msg msg-{% if m.tags == 'error' %}error{% else %}success{% endif %}">{{ m }}</div>
+    {% endfor %}
+
+
+    <form method="get" class="fbar">
+        <input type="hidden" name="ch" value="{{ ch }}">
+        {% if ch_team %}<input type="hidden" name="team" value="{{ ch_team }}">{% endif %}
+        <input type="search" name="q" value="{{ q }}" placeholder="بحث في المنشورات والردود...">
+        <div class="kind-pills">
+            <button type="button" class="add-post" id="add-post">＋ إضافة منشور</button>
+            <a href="?ch={{ ch }}{% if ch_team %}&amp;team={{ ch_team }}{% endif %}" class="{% if not kind %}on{% endif %}">الكل</a>
+            {% for key, label in kinds %}
+            <a href="?ch={{ ch }}{% if ch_team %}&amp;team={{ ch_team }}{% endif %}&amp;kind={{ key }}" class="{% if kind == key %}on{% endif %}">{{ label }}</a>
+            {% endfor %}
+        </div>
+    </form>
+
+    <div class="compose" id="compose" hidden>
+        <div class="compose-title">✍️ منشور جديد في قناة «{{ ch_title }}»
+            <button type="button" class="compose-x" id="compose-close" aria-label="إغلاق">✕</button>
+        </div>
+        <form method="post" action="{% url 'forum_action' %}" enctype="multipart/form-data" class="compose-body">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="create">
+            <input type="hidden" name="channel" value="{{ ch }}">
+            <input type="hidden" name="team" value="{{ ch_team|default:'' }}">
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <div class="row2">
+                <select name="kind" id="kind-select">
+                    <option value="note">💬 ملاحظة</option>
+                    <option value="question">❓ استفسار</option>
+                    {% if can_announce %}
+                    <option value="alert">📢 تنبيه</option>
+                    <option value="circular">📌 تعميم (يُثبَّت)</option>
+                    {% endif %}
+                </select>
+                <input type="text" name="title" maxlength="200" placeholder="العنوان (اختياري)">
+            </div>
+            <div class="kind-help k-note" id="kind-help"></div>
+            <textarea name="body" required placeholder="اكتب ملاحظتك أو تنبيهك هنا..."></textarea>
+            <div class="compose-foot">
+                <label class="chk">📎 <input type="file" name="attachment" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.png,.jpg,.jpeg,.txt,.zip"></label>
+                {% if can_moderate %}
+                <label class="chk" id="email-opt" hidden><input type="checkbox" name="email" value="1"> إرسال بالبريد الإلكتروني أيضًا</label>
+                {% endif %}
+                <span class="spacer"></span>
+                <button type="submit" class="btn btn-primary">نشر</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="board">
+    {% for p in posts %}
+    <article class="post k-{{ p.kind }}{% if p.pinned %} pinned{% endif %}{% if p.is_new %} new{% endif %}{% if p.alert_unread %} alert-glow{% endif %}" id="post-{{ p.id }}">
+        <div class="p-head">
+            <div class="avatar">{{ p.author_name|slice:":1"|default:"؟" }}</div>
+            <div class="who"><strong>{{ p.author_name }}</strong><span>{{ p.author_role }}</span></div>
+            <div class="p-tags">
+                {% if p.pinned %}<span class="pintag">📌 مثبت</span>{% endif %}
+                {% if p.is_new %}<span class="newtag">جديد</span>{% endif %}
+                <span class="ktag {{ p.kind }}">{% if p.kind == 'alert' %}📢{% elif p.kind == 'circular' %}📌{% elif p.kind == 'question' %}❓{% else %}💬{% endif %} {{ p.get_kind_display }}</span>
+                <span class="p-time">{{ p.created_at|date:"Y/m/d H:i" }}</span>
+            </div>
+        </div>
+        <button type="button" class="p-title" data-toggle-post="{{ p.id }}" aria-expanded="false">
+            <span class="t">{{ p.title|default:p.body|truncatechars:110 }}</span>
+            <span class="meta">
+                {% if p.attachment %}<span class="stat" title="مرفق">📎</span>{% endif %}
+                <span class="stat" title="عدد من فتحوا المنشور"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>{{ p.views }}</span>
+                <span class="stat" title="عدد الردود"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.1-4.6A8 8 0 1 1 21 12z"/></svg>{{ p.reply_list|length }}</span>
+            </span>
+            <svg class="chev" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        {% if p.title %}<p class="p-excerpt">{{ p.body|truncatechars:140 }}</p>{% endif %}
+        <div class="p-content" id="content-{{ p.id }}" hidden>
+        <p class="p-body">{{ p.body }}</p>
+        {% if p.edited %}<span class="edited">(عُدّل)</span>{% endif %}
+        {% if p.attachment %}<div><a class="attach" href="{% url 'forum_file' p.id %}" target="_blank" rel="noopener">📎 {{ p.attachment_name|default:"مرفق" }}</a></div>{% endif %}
+
+        <div class="p-actions">
+            <button type="button" class="pbtn" data-toggle-reply="{{ p.id }}">💬 رد</button>
+            {% if p.can_pin %}
+            <form method="post" action="{% url 'forum_action' %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="pin"><input type="hidden" name="post_id" value="{{ p.id }}">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="pbtn">{% if p.pinned %}إلغاء التثبيت{% else %}📌 تثبيت{% endif %}</button>
+            </form>
+            {% endif %}
+            {% if p.can_edit %}
+            <button type="button" class="pbtn" data-toggle-edit="{{ p.id }}">✏️ تعديل</button>
+            <form method="post" action="{% url 'forum_action' %}" onsubmit="return confirm('حذف المنشور وكل ردوده؟');">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete"><input type="hidden" name="post_id" value="{{ p.id }}">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button type="submit" class="pbtn danger">🗑 حذف</button>
+            </form>
+            {% endif %}
+            {% if p.emailed %}<span class="edited">✉ أُرسل بالبريد</span>{% endif %}
+        </div>
+
+        {% if p.can_edit %}
+        <form method="post" action="{% url 'forum_action' %}" class="edit-form" id="edit-{{ p.id }}">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="edit"><input type="hidden" name="post_id" value="{{ p.id }}">
+            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+            <input type="text" name="title" value="{{ p.title }}" maxlength="200" placeholder="العنوان">
+            <textarea name="body" rows="4" required>{{ p.body }}</textarea>
+            <div><button type="submit" class="btn btn-primary">حفظ التعديل</button></div>
+        </form>
+        {% endif %}
+
+        {% if p.ack_audience %}
+        <details class="ack-box">
+            <summary>👁 اطّلع عليه {{ p.ack_done|length }} من {{ p.ack_audience }}</summary>
+            <div class="names">
+                {% if p.ack_done %}<div><b>اطّلعوا:</b> {{ p.ack_done|join:"، " }}</div>{% endif %}
+                {% if p.ack_missing %}<div><i>لم يطّلعوا:</i> {{ p.ack_missing|join:"، " }}</div>{% endif %}
+            </div>
+        </details>
+        {% endif %}
+
+        <div class="replies" id="replies-{{ p.id }}">
+            {% for r in p.reply_list %}
+            <div class="reply">
+                <div class="who"><strong>{{ r.author_name }}</strong> <span>· {{ r.author_role }} · {{ r.created_at|date:"Y/m/d H:i" }}</span>{% if r.edited %} <span class="edited">(عُدّل)</span>{% endif %}</div>
+                <p class="p-body">{{ r.body }}</p>
+                {% if r.attachment %}<a class="attach" href="{% url 'forum_file' r.id %}" target="_blank" rel="noopener">📎 {{ r.attachment_name|default:"مرفق" }}</a>{% endif %}
+                {% if r.can_edit %}
+                <form method="post" action="{% url 'forum_action' %}" style="margin-top:6px;" onsubmit="return confirm('حذف الرد؟');">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete"><input type="hidden" name="post_id" value="{{ r.id }}">
+                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                    <button type="submit" class="pbtn danger" style="padding:3px 9px;font-size:12px;">حذف</button>
+                </form>
+                {% endif %}
+            </div>
+            {% endfor %}
+            <form method="post" action="{% url 'forum_action' %}" enctype="multipart/form-data" class="reply-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="reply"><input type="hidden" name="post_id" value="{{ p.id }}">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <textarea name="body" required placeholder="اكتب ردك..."></textarea>
+                <label class="pbtn" title="إرفاق ملف">📎<input type="file" name="attachment" hidden></label>
+                <button type="submit" class="btn btn-primary">إرسال</button>
+            </form>
+        </div>
+        </div>
+    </article>
+    {% empty %}
+    <div class="empty-forum">لا توجد منشورات في هذه القناة بعد. كن أول من يكتب 👋</div>
+    {% endfor %}
+    </div>
+</main>
+
+<script>
+(function () {
+    document.querySelectorAll("[data-toggle-reply]").forEach(function (b) {
+        b.addEventListener("click", function () {
+            var box = document.getElementById("replies-" + b.dataset.toggleReply);
+            var t = box.querySelector(".reply-form textarea"); if (t) t.focus();
+        });
+    });
+    document.querySelectorAll("[data-toggle-edit]").forEach(function (b) {
+        b.addEventListener("click", function () {
+            document.getElementById("edit-" + b.dataset.toggleEdit).classList.toggle("show");
+        });
+    });
+    var kind = document.getElementById("kind-select"), email = document.getElementById("email-opt"), help = document.getElementById("kind-help");
+    var HELP = {
+        note: "<strong>💬 ملاحظة:</strong> لمشاركة فكرة أو معلومة أو تجربة مع الزملاء. تظهر للآخرين بلون <strong>أخضر</strong>، ولا تتطلب من أحد أي إجراء، ويمكن للجميع الرد عليها.",
+        question: "<strong>❓ استفسار:</strong> لطرح سؤال ينتظر إجابة من الزملاء أو من رئيس الفريق أو المشرف. يظهر للآخرين بلون <strong>أزرق</strong>، ويستطيع الجميع الرد عليه.",
+        alert: "<strong>📢 تنبيه:</strong> لأمر مهم أو عاجل يجب أن يعرفه الجميع، كتغيير موعد أو ملاحظة متكررة في الاستمارات. يظهر للآخرين بلون <strong>أحمر</strong>، وتعرف أنت من فتحه واطّلع عليه ومن لم يطّلع، ويظهر في الصفحة الرئيسية، ويمكن إرساله بالبريد.",
+        circular: "<strong>📌 تعميم:</strong> لتعليمات أو قرارات رسمية تبقى مرجعًا طوال الفترة. يُثبَّت أعلى اللوحة بلون <strong>أصفر</strong> مع متابعة من اطّلع عليه، ويظهر في الصفحة الرئيسية، ويمكن إرساله بالبريد."
+    };
+    function showHelp() {
+        if (!kind || !help) return;
+        help.innerHTML = HELP[kind.value] || "";
+        help.className = "kind-help k-" + kind.value;
+        if (email) email.hidden = !(kind.value === "alert" || kind.value === "circular");
+    }
+    if (kind) { kind.addEventListener("change", showHelp); showHelp(); }
+
+    // نافذة إضافة منشور
+    var addBtn = document.getElementById("add-post"), compose = document.getElementById("compose");
+    function toggleCompose(open) {
+        compose.hidden = !open;
+        addBtn.classList.toggle("on", open);
+        addBtn.textContent = open ? "✕ إلغاء" : "＋ إضافة منشور";
+        if (open) { var t = compose.querySelector("textarea"); if (t) t.focus(); }
+    }
+    if (addBtn && compose) {
+        addBtn.addEventListener("click", function () { toggleCompose(compose.hidden); });
+        document.getElementById("compose-close").addEventListener("click", function () { toggleCompose(false); });
+    }
+
+    // إظهار نص المنشور وردوده عند الضغط على العنوان
+    // تعليم المنشور مقروءًا عند فتحه (تختفي إشارته من القائمة الرئيسية)
+    var csrf = (document.querySelector("input[name=csrfmiddlewaretoken]") || {}).value || "";
+    var marked = {};
+    function markOpened(id) {
+        if (marked[id]) return;
+        marked[id] = true;
+        var data = new FormData();
+        data.append("action", "open");
+        data.append("post_id", id);
+        fetch("{% url 'forum_action' %}", {
+            method: "POST", body: data, credentials: "same-origin",
+            headers: { "X-CSRFToken": csrf, "X-Requested-With": "fetch" }
+        }).then(function () {
+            var art = document.getElementById("post-" + id);
+            if (art) { art.classList.remove("new"); art.classList.remove("alert-glow"); var tag = art.querySelector(".newtag"); if (tag) tag.remove(); }
+            refreshBadges();
+        }).catch(function () { marked[id] = false; });
+    }
+    // تحديث أرقام القائمة الرئيسية دون إعادة تحميل الصفحة
+    function refreshBadges() {
+        fetch(location.href, { credentials: "same-origin" }).then(function (r) { return r.text(); }).then(function (html) {
+            var doc = new DOMParser().parseFromString(html, "text/html");
+            var fresh = doc.querySelector("a.nav-forum"), cur = document.querySelector("a.nav-forum");
+            if (fresh && cur) cur.innerHTML = fresh.innerHTML;
+        }).catch(function () {});
+    }
+
+    function openPost(id, focus) {
+        var btn = document.querySelector('[data-toggle-post="' + id + '"]');
+        var box = document.getElementById("content-" + id);
+        if (!btn || !box) return;
+        box.hidden = false;
+        btn.setAttribute("aria-expanded", "true");
+        var art0 = btn.closest("article"); if (art0) art0.classList.add("open");
+        markOpened(id);
+        if (focus) { var t = box.querySelector(".reply-form textarea"); if (t) t.focus(); }
+    }
+    document.querySelectorAll("[data-toggle-post]").forEach(function (b) {
+        b.addEventListener("click", function () {
+            var box = document.getElementById("content-" + b.dataset.togglePost);
+            var open = box.hidden;
+            box.hidden = !open;
+            b.setAttribute("aria-expanded", String(open));
+            var art = b.closest("article"); if (art) art.classList.toggle("open", open);
+            if (open && art) art.scrollIntoView({ block: "nearest", behavior: "smooth" });
+            if (open) markOpened(b.dataset.togglePost);
+        });
+    });
+    // إغلاق المنشورات المفتوحة تلقائيًا بعد نصف دقيقة دون أي تفاعل أو حركة
+    var IDLE_MS = 30000, lastActivity = Date.now();
+    ["mousemove", "mousedown", "keydown", "scroll", "wheel", "touchstart", "input", "focusin"].forEach(function (ev) {
+        window.addEventListener(ev, function () { lastActivity = Date.now(); }, { passive: true, capture: true });
+    });
+    function closeIdlePosts() {
+        if (Date.now() - lastActivity < IDLE_MS) return;
+        document.querySelectorAll(".p-content:not([hidden])").forEach(function (box) {
+            // لا يُغلق منشور فيه رد أو تعديل لم يُرسل بعد
+            var typing = Array.prototype.some.call(box.querySelectorAll("textarea"), function (t) {
+                return t.value.trim() && t.defaultValue.trim() !== t.value.trim();
+            });
+            if (typing || box.contains(document.activeElement)) return;
+            box.hidden = true;
+            var id = box.id.replace("content-", "");
+            var btn = document.querySelector('[data-toggle-post="' + id + '"]');
+            if (btn) btn.setAttribute("aria-expanded", "false");
+            var art = box.closest("article"); if (art) art.classList.remove("open");
+        });
+    }
+    setInterval(closeIdlePosts, 3000);
+
+    // فتح المنشور تلقائيًا بعد الرد أو عند الوصول إليه من الصفحة الرئيسية
+    var m = location.hash.match(/^#post-(\d+)$/);
+    if (m) openPost(m[1], false);
+})();
+</script>
+</body>
+</html>

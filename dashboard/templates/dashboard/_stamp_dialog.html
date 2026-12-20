@@ -1,0 +1,197 @@
+{% load static %}
+{% comment %} نافذة «ختم المدرسة»: الهاتف عبر رمز QR (لحظي)، أو كاميرا الحاسوب، أو صورة/ملف ممسوح {% endcomment %}
+<div class="stp" id="stp" hidden role="dialog" aria-modal="true" aria-label="ختم المدرسة">
+    <div class="stp-box">
+        <div class="stp-head">
+            <h3>🔏 ختم المدرسة</h3>
+            <p id="stp-sub"></p>
+        </div>
+
+        <div class="stp-current">
+            <div class="stp-img-wrap"><img id="stp-img" alt="ختم المدرسة" hidden><span id="stp-none">لا يوجد ختم لهذه الزيارة بعد</span></div>
+            <div class="stp-meta">
+                <strong id="stp-state"></strong>
+                <span id="stp-by"></span>
+                <span class="stp-note">الختم واحد لكل زيارة: يظهر في جميع استمارات هذه المدرسة لهذا التاريخ.</span>
+                <button type="button" class="stp-btn stp-del" id="stp-del" hidden>🗑 حذف الختم</button>
+            </div>
+        </div>
+
+        <div class="stp-ways">
+            <div class="stp-way stp-phone">
+                <strong>📱 بالهاتف (الأسرع)</strong>
+                <canvas id="stp-qr" width="190" height="190"></canvas>
+                <span class="stp-tip">امسح الرمز بكاميرا الهاتف، ووجّهها إلى الختم على ورقة بيضاء. يصل الختم هنا فورًا.</span>
+                <span class="stp-warn" id="stp-local" hidden>أنت تفتح النظام من هذا الحاسوب (localhost)، فلن يصل الهاتف إلى الرابط. افتح النظام بالرابط العام (trycloudflare) ثم امسح الرمز.</span>
+                <span class="stp-exp" id="stp-exp"></span>
+            </div>
+            <div class="stp-way">
+                <strong id="stp-here-title">🖥 من الحاسوب</strong>
+                <button type="button" class="stp-btn stp-cam" id="stp-cam">📷 كاميرا الحاسوب أو الهاتف</button>
+                <label class="stp-btn stp-file"><span id="stp-file-label">📄 صورة أو ملف ممسوح</span><input type="file" id="stp-file" accept="image/*"></label>
+                <span class="stp-tip" id="stp-here-tip">للماسح الضوئي: امسح الورقة المختومة بالألوان (300 نقطة) واحفظها صورة JPG أو PNG.</span>
+            </div>
+        </div>
+
+        <div class="stp-capture" id="stp-capture" hidden>
+            <div id="stp-live"></div>
+            <div class="stp-confirm" id="stp-confirm" hidden>
+                <img class="sk-result" id="stp-result" alt="الختم بعد التنظيف">
+                <div>
+                    <button type="button" class="stp-btn stp-ok" id="stp-ok">✔ اعتماد الختم</button>
+                    <button type="button" class="stp-btn" id="stp-retry">↻ إعادة</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="stp-actions"><button type="button" class="stp-btn" id="stp-close">إغلاق</button></div>
+    </div>
+</div>
+{% include "dashboard/_stamp_kit_style.html" %}
+<style>
+    .stp { position: fixed; inset: 0; z-index: 3100; background: rgba(15,23,42,.55); display: flex; align-items: center; justify-content: center; padding: 14px; }
+    .stp[hidden], .stp [hidden] { display: none !important; }
+    .stp-box { background: #fff; border-radius: 18px; width: min(680px, 100%); max-height: 100%; overflow: auto; padding: 18px; display: grid; gap: 12px; box-shadow: 0 24px 60px rgba(0,0,0,.3); }
+    .stp-head h3 { margin: 0; color: #0a2740; }
+    .stp-head p { margin: 4px 0 0; color: #0f7f86; font-weight: bold; }
+    .stp-current { display: flex; gap: 14px; align-items: center; padding: 12px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
+    .stp-img-wrap { flex: none; width: 130px; height: 130px; border-radius: 12px; border: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: center; text-align: center;
+        background: repeating-conic-gradient(#eef2f6 0% 25%, #fff 0% 50%) 50% / 16px 16px; color: #94a3b8; font-size: 12.5px; padding: 6px; box-sizing: border-box; }
+    .stp-img-wrap img { max-width: 100%; max-height: 100%; }
+    .stp-img-wrap.flash { box-shadow: 0 0 0 4px #86efac; transition: box-shadow .3s; }
+    .stp-meta { display: grid; gap: 5px; font-size: 13.5px; color: #475569; }
+    .stp-meta strong { color: #0a2740; font-size: 15px; }
+    .stp-note { font-size: 12.5px; color: #64748b; }
+    .stp-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .stp-way { display: grid; gap: 8px; align-content: start; justify-items: center; text-align: center; padding: 12px; border: 1px solid #e2e8f0; border-radius: 12px; }
+    .stp-way strong { color: #0a2740; }
+    .stp-phone { background: #f0fdfa; border-color: #99d6d2; }
+    #stp-qr { width: 170px; height: 170px; image-rendering: pixelated; background: #fff; border-radius: 8px; }
+    .stp-tip { font-size: 12.5px; color: #475569; line-height: 1.6; }
+    .stp-warn { font-size: 12.5px; color: #b45309; background: #fef3c7; border-radius: 8px; padding: 6px 8px; line-height: 1.6; }
+    .stp-exp { font-size: 11.5px; color: #94a3b8; }
+    .stp-btn { border: none; border-radius: 10px; padding: 9px 14px; font-weight: bold; font-family: inherit; cursor: pointer; background: #e2e8f0; color: #334155; font-size: 14px; }
+    .stp-cam { background: #0f7f86; color: #fff; }
+    .stp-file { background: #2563a6; color: #fff; display: inline-block; }
+    .stp-file input { display: none; }
+    .stp-del { background: #fee2e2; color: #b91c1c; justify-self: start; }
+    .stp-ok { background: #16a34a; color: #fff; }
+    .stp-capture { padding: 12px; border: 1px solid #e2e8f0; border-radius: 12px; }
+    .stp-confirm { display: grid; gap: 10px; justify-items: center; }
+    .stp-actions { display: flex; justify-content: flex-end; }
+    @media (max-width: 640px) { .stp-ways { grid-template-columns: 1fr; } }
+</style>
+<script src="{% static 'js/qr.js' %}"></script>
+<script src="{% static 'js/stamp_capture.js' %}?v=2"></script>
+<script>
+(function () {
+    var dlg = document.getElementById("stp");
+    if (!dlg) return;
+    var tokenInput = document.querySelector("[name=csrfmiddlewaretoken]");
+    var csrf = tokenInput ? tokenInput.value : ((document.cookie.match(/(?:^|;\s*)csrftoken=([^;]+)/) || [])[1] || "");
+    var current = null, poll = null, live = null, pending = null, version = null, trigger = null;
+    function $(id) { return document.getElementById(id); }
+    // على الهاتف: الكاميرا مباشرة (لا حاجة لرمز QR)
+    var mobile = window.matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 820;
+    if (mobile) {
+        document.querySelector(".stp-phone").hidden = true;
+        $("stp-here-title").textContent = "📱 من هذا الهاتف";
+        $("stp-file-label").textContent = "🖼 أو اختر صورة للختم";
+        $("stp-here-tip").textContent = "اختم على ورقة بيضاء في مكان مضاء، ثم وجّه الكاميرا حتى يكون الختم داخل الإطار؛ يُلتقط تلقائيًا، ثم اضغط «اعتماد الختم».";
+        document.querySelector(".stp-ways").style.gridTemplateColumns = "1fr";
+    }
+
+    function render(info, flash) {
+        var img = $("stp-img");
+        if (info.has) {
+            img.src = current.img + "?v=" + info.version;
+            img.hidden = false; $("stp-none").hidden = true;
+            $("stp-state").textContent = "✔ الختم موجود";
+            $("stp-by").textContent = "صُوِّر " + info.at + (info.source ? " · " + info.source : "") + (info.by ? " · " + info.by : "");
+            $("stp-del").hidden = false;
+            if (flash) {
+                var w = img.parentNode; w.classList.add("flash"); setTimeout(function () { w.classList.remove("flash"); }, 1500);
+                $("stp-state").textContent = "✔ وصل الختم";
+            }
+        } else {
+            img.hidden = true; $("stp-none").hidden = false;
+            $("stp-state").textContent = "لا يوجد ختم";
+            $("stp-by").textContent = "";
+            $("stp-del").hidden = true;
+        }
+        if (trigger) trigger.classList.toggle("is-stamped", !!info.has);
+    }
+    function load(first) {
+        fetch(current.info, { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (info) {
+            if (first) {
+                $("stp-sub").textContent = info.school + " · زيارة " + info.date;
+                var url = location.origin + info.phone_path;
+                window.drawQR($("stp-qr"), url, 340);
+                $("stp-exp").textContent = "صلاحية الرمز " + info.expires_min + " دقيقة";
+                var h = location.hostname;
+                $("stp-local").hidden = !(h === "localhost" || h === "127.0.0.1" || h === "[::1]");
+            }
+            var changed = version !== null && info.has && info.version !== version;
+            version = info.has ? info.version : 0;
+            render(info, changed);
+        }).catch(function () {});
+    }
+    function stopLive() { if (live) { live.stop(); live = null; } }
+    function close() {
+        dlg.hidden = true; stopLive();
+        if (poll) clearInterval(poll); poll = null;
+    }
+    function upload(res, source) {
+        if (!res || !res.canvas) { alert("لم يظهر ختم واضح في الصورة. استخدم ورقة بيضاء وإضاءة جيدة."); return; }
+        pending = { data: res.canvas.toDataURL("image/png"), source: source };
+        $("stp-live").hidden = true;
+        $("stp-result").src = pending.data;
+        $("stp-confirm").hidden = false;
+        $("stp-capture").hidden = false;
+        $("stp-confirm").scrollIntoView({ behavior: "smooth", block: "center" });
+    }
+    document.querySelectorAll("[data-stamp]").forEach(function (b) {
+        b.addEventListener("click", function () {
+            trigger = b;
+            current = { info: b.dataset.stamp, img: b.dataset.stampImg, up: b.dataset.stampUp, del: b.dataset.stampDel };
+            version = null; pending = null;
+            $("stp-capture").hidden = true; $("stp-confirm").hidden = true;
+            dlg.hidden = false;
+            load(true);
+            poll = setInterval(function () { load(false); }, 2000);
+        });
+    });
+    $("stp-cam").addEventListener("click", function () {
+        stopLive();
+        $("stp-capture").hidden = false; $("stp-confirm").hidden = true; $("stp-live").hidden = false;
+        live = StampKit.live($("stp-live"), { onCapture: function (res) { live = null; upload(res, "camera"); } });
+    });
+    $("stp-file").addEventListener("change", function () {
+        if (!this.files[0]) return;
+        stopLive();
+        StampKit.fromFile(this.files[0], function (res) { upload(res, "upload"); });
+        this.value = "";
+    });
+    $("stp-retry").addEventListener("click", function () { $("stp-confirm").hidden = true; $("stp-cam").click(); });
+    $("stp-ok").addEventListener("click", function () {
+        if (!pending) return;
+        fetch(current.up, {
+            method: "POST", credentials: "same-origin",
+            headers: { "Content-Type": "application/json", "X-CSRFToken": csrf },
+            body: JSON.stringify({ image: pending.data, source: pending.source })
+        }).then(function (r) { return r.json(); }).then(function (j) {
+            if (!j.ok) { alert(j.error || "تعذر حفظ الختم"); return; }
+            pending = null; $("stp-capture").hidden = true;
+            version = -1; load(false);
+        });
+    });
+    $("stp-del").addEventListener("click", function () {
+        if (!confirm("حذف ختم هذه الزيارة؟ سيُزال من جميع استمارات المدرسة لهذا التاريخ.")) return;
+        fetch(current.del, { method: "POST", credentials: "same-origin", headers: { "X-CSRFToken": csrf } })
+            .then(function () { version = null; load(false); });
+    });
+    $("stp-close").addEventListener("click", close);
+    dlg.addEventListener("click", function (e) { if (e.target === dlg) close(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !dlg.hidden) close(); });
+})();
+</script>

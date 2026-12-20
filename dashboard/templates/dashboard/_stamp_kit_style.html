@@ -1,0 +1,19 @@
+<style>
+    .sk-cam { position: relative; width: 100%; aspect-ratio: 4 / 3; background: #0f172a; border-radius: 14px; overflow: hidden; }
+    .sk-cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .sk-guide { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+    .sk-guide span { width: min(70%, 70vh); aspect-ratio: 1; border: 3px dashed rgba(255,255,255,.9); border-radius: 18px; box-shadow: 0 0 0 9999px rgba(15,23,42,.35); }
+    .sk-row { display: flex; gap: 12px; align-items: stretch; margin-top: 10px; }
+    .sk-prev { flex: none; width: 130px; text-align: center; }
+    .sk-prev canvas { width: 130px; height: 130px; border-radius: 12px; border: 1px solid #e2e8f0;
+        background: repeating-conic-gradient(#eef2f6 0% 25%, #fff 0% 50%) 50% / 16px 16px; }
+    .sk-prev em { display: block; font-style: normal; font-size: 12px; color: #64748b; }
+    .sk-side { flex: 1; display: grid; gap: 8px; align-content: start; }
+    .sk-status { margin: 0; font-weight: bold; color: #0a2740; font-size: 14.5px; line-height: 1.6; }
+    .sk-meter { height: 8px; background: #e2e8f0; border-radius: 999px; overflow: hidden; }
+    .sk-meter i { display: block; height: 100%; width: 0; background: #16a34a; transition: width .15s; }
+    .sk-snap { justify-self: start; background: #0f7f86; color: #fff; border: none; border-radius: 10px; padding: 9px 14px; font-weight: bold; font-family: inherit; cursor: pointer; }
+    .sk-snap:disabled { opacity: .5; cursor: default; }
+    .sk-result { display: block; max-width: 220px; max-height: 220px; margin: 0 auto; border-radius: 12px; border: 1px solid #e2e8f0;
+        background: repeating-conic-gradient(#eef2f6 0% 25%, #fff 0% 50%) 50% / 16px 16px; }
+</style>

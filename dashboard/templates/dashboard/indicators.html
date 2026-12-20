@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>المؤشرات | نظام الفحص والتدقيق التربوي</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body { margin: 0; }
+
+        .user-bar {
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            gap: 15px;
+            flex-wrap: wrap;
+            color: white;
+        }
+
+        .user-bar form { margin: 0; }
+        .user-bar button { cursor: pointer; font-size: 14px; }
+
+        header { text-align: center; }
+
+        main {
+            max-width: 1200px;
+            margin: 28px auto 50px;
+            padding: 0 20px;
+        }
+
+        .updated {
+            color: #66788a;
+            font-size: 13px;
+            margin: 0 0 18px;
+        }
+
+        /* بطاقات الأرقام */
+        .kpis {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 14px;
+            margin-bottom: 24px;
+        }
+
+        .kpi {
+            padding: 18px 18px 16px;
+        }
+
+        .kpi .label { color: #66788a; font-size: 14px; }
+
+        .kpi .value {
+            font-size: 34px;
+            font-weight: bold;
+            color: #0a2740;
+            margin: 6px 0 2px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .kpi .value small {
+            font-size: 18px;
+            color: #66788a;
+            font-weight: bold;
+        }
+
+        .kpi .note { color: #66788a; font-size: 13px; }
+
+        .meter {
+            height: 6px;
+            background: #e6edf4;
+            border-radius: 6px;
+            margin-top: 10px;
+            overflow: hidden;
+        }
+
+        .meter span {
+            display: block;
+            height: 100%;
+            background: #14979d;
+            border-radius: 6px;
+        }
+
+        /* لوحات الرسوم */
+        .charts {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 18px;
+        }
+
+        .chart-card {
+            background: white;
+            border: 1px solid #e1e8f0;
+            border-radius: 16px;
+            padding: 20px 22px;
+            box-shadow: 0 1px 2px rgba(10, 39, 64, .04), 0 8px 24px rgba(10, 39, 64, .07);
+        }
+
+        .chart-card.wide { grid-column: 1 / -1; }
+
+        .chart-card h2 {
+            margin: 0 0 4px;
+            font-size: 18px;
+            color: #0a2740;
+        }
+
+        .chart-card .sub {
+            margin: 0 0 16px;
+            color: #66788a;
+            font-size: 13px;
+        }
+
+        /* أعمدة أفقية */
+        .bars { display: grid; gap: 10px; }
+
+        .bar-row {
+            position: relative;
+            display: grid;
+            grid-template-columns: minmax(110px, 34%) 1fr auto;
+            align-items: center;
+            gap: 12px;
+            padding: 3px 4px;
+            border-radius: 8px;
+        }
+
+        .bar-row:hover { background: #f4f8fb; }
+
+        .bar-label {
+            font-size: 14px;
+            color: #1c2b3a;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .bar-track {
+            height: 14px;
+            background: #eef3f7;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            display: block;
+            height: 100%;
+            background: #1b5a86;
+            border-radius: 4px;
+        }
+
+        .bar-row:hover .bar-fill { background: #0f7f86; }
+
+        .bar-value {
+            min-width: 42px;
+            text-align: left;
+            font-weight: bold;
+            color: #0a2740;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+        }
+
+        .bar-value small { color: #66788a; font-weight: normal; }
+
+        /* تلميح عند المرور */
+        [data-tip]:hover::after {
+            content: attr(data-tip);
+            position: absolute;
+            bottom: calc(100% + 6px);
+            right: 30%;
+            z-index: 5;
+            background: #0a2740;
+            color: white;
+            font-size: 13px;
+            padding: 6px 10px;
+            border-radius: 8px;
+            white-space: nowrap;
+            box-shadow: 0 6px 16px rgba(10, 39, 64, .2);
+            pointer-events: none;
+        }
+
+        /* أعمدة رأسية (الخط الزمني) */
+        .columns {
+            display: grid;
+            grid-template-columns: repeat(14, 1fr);
+            align-items: end;
+            gap: 6px;
+            height: 190px;
+            padding: 0 4px;
+            border-bottom: 1px solid #cfd9e3;
+            direction: ltr;
+        }
+
+        .col {
+            position: relative;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            align-items: center;
+        }
+
+        .col .col-fill {
+            width: 70%;
+            max-width: 34px;
+            min-height: 2px;
+            background: #1b5a86;
+            border-radius: 4px 4px 0 0;
+        }
+
+        .col.today .col-fill { background: #14979d; }
+        .col:hover .col-fill { background: #0f7f86; }
+
+        .col .col-value {
+            font-size: 12px;
+            font-weight: bold;
+            color: #0a2740;
+            margin-bottom: 4px;
+        }
+
+        .col[data-tip]:hover::after { right: auto; left: 50%; transform: translateX(-50%); }
+
+        .col-labels {
+            display: grid;
+            grid-template-columns: repeat(14, 1fr);
+            gap: 6px;
+            padding: 6px 4px 0;
+            direction: ltr;
+            font-size: 11px;
+            color: #66788a;
+            text-align: center;
+        }
+
+        /* الجداول */
+        .table-wrap { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        th, td {
+            padding: 10px 8px;
+            border-bottom: 1px solid #e6edf4;
+            text-align: right;
+        }
+
+        th { white-space: nowrap; }
+        .num { text-align: center; font-variant-numeric: tabular-nums; }
+
+        .pill {
+            display: inline-block;
+            min-width: 48px;
+            padding: 2px 10px;
+            border-radius: 999px;
+            background: #e7f6f6;
+            color: #0f7f86;
+            font-weight: bold;
+        }
+
+        .muted { color: #66788a; font-size: 12px; }
+
+        .table-view { margin-top: 12px; }
+
+        .table-view summary {
+            cursor: pointer;
+            color: #1b5a86;
+            font-size: 13px;
+        }
+
+        .table-view table { margin-top: 8px; }
+
+        .empty {
+            color: #66788a;
+            text-align: center;
+            padding: 24px;
+            border: 1px dashed #cbd5e1;
+            border-radius: 12px;
+            margin: 0;
+        }
+
+        @media (max-width: 860px) {
+            .charts { grid-template-columns: 1fr; }
+        }
+    
+        .ld-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin: 0 0 12px; }
+        .ld-team { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid #e3edf3; border-radius: 12px; background: #f8fafc; font-size: 13px; color: #475569; }
+        .ld-team b { color: #0a2740; font-size: 14.5px; }
+        .ld-team strong { font-size: 22px; color: #0f7f86; }
+        .ld-team .hi { color: #b91c1c; font-weight: bold; } .ld-team .bad { color: #7f1d1d; font-weight: bold; }
+        .ld-wrap { overflow-x: auto; }
+        .ld-tbl { width: 100%; border-collapse: separate; border-spacing: 4px; font-size: 13px; }
+        .ld-tbl th { background: #0f7f86; color: #fff; padding: 8px 6px; border-radius: 8px; font-size: 12.5px; }
+        .ld-tbl td.sj { font-weight: bold; color: #0a2740; text-align: right; padding: 6px 8px; white-space: nowrap; }
+        .ld-tbl td.lc { text-align: center; padding: 6px 4px; border-radius: 8px; border: 1px solid transparent; }
+        .ld-tbl td.lc b { display: block; font-size: 16px; color: #0a2740; }
+        .ld-tbl td.lc small { display: block; color: #64748b; font-size: 11.5px; }
+        .ld-tbl td.lc small.dy { color: #0e7490; }
+        .ld-tbl .l-ok { background: #ecfdf5; border-color: #bbf7d0; }
+        .ld-tbl .l-warn { background: #fffbeb; border-color: #fde68a; }
+        .ld-tbl .l-high { background: #fef2f2; border-color: #fecaca; } .ld-tbl .l-high b { color: #b91c1c; }
+        .ld-tbl .l-none { background: #7f1d1d; } .ld-tbl .l-none b, .ld-tbl .l-none small { color: #fff; }
+        .ld-tbl .l-idle, .ld-tbl .l-empty { background: #f8fafc; color: #94a3b8; }
+        .ld-tbl .tot { background: #eef2ff; border-color: #c7d2fe; }
+        .ld-note { font-size: 12.5px; color: #64748b; margin: 8px 0 0; line-height: 1.9; }
+        .ld-note .lg { display: inline-block; padding: 0 8px; border-radius: 6px; margin: 0 2px; border: 1px solid; }
+        .lg.l-ok { background: #ecfdf5; border-color: #bbf7d0; } .lg.l-warn { background: #fffbeb; border-color: #fde68a; }
+        .lg.l-high { background: #fef2f2; border-color: #fecaca; } .lg.l-none { background: #7f1d1d; color: #fff; border-color: #7f1d1d; }
+</style>
+
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+
+<style>
+    html body, html body * {
+        font-family: Calibri, "Segoe UI", Arial, sans-serif !important;
+    }
+</style>
+{% include "dashboard/_ix_style.html" %}
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+
+{% include "dashboard/_user_bar.html" %}
+
+<header>
+    <a href="/" class="site-logo" title="وزارة التعليم – الصفحة الرئيسية"><img src="/static/img/moe_logo.png" alt="شعار وزارة التعليم"></a>
+    <h1>لوحة المؤشرات</h1>
+    <p>مؤشرات الفحص والتدقيق لجميع الفرق</p>
+    <p class="header-dept" style="margin:8px 0 0;font-size:19px;font-weight:bold;letter-spacing:.2px;">قسم الدراسات التطويرية للتقويم التربوي</p>
+</header>
+
+<nav>
+    <a href="/">الرئيسية</a>
+    <a href="{{ my_team_url }}">فريقي</a>
+    <a href="{% url 'public_library' %}">المكتبة العامة</a>
+    <a href="{% url 'indicators' %}" class="active">المؤشرات</a>
+    <a href="{% url 'forum' %}" class="nav-forum">النقاش{% if forum_unread.alerts %}<span class="forum-badge fb-alert" title="تنبيهات لم تطّلع عليها">{{ forum_unread.alerts }}</span>{% endif %}{% if forum_unread.circulars %}<span class="forum-badge fb-circular" title="تعاميم لم تطّلع عليها">{{ forum_unread.circulars }}</span>{% endif %}</a>
+    {% if new_form_url %}<a href="{{ new_form_url }}" class="nav-plus" title="إضافة استمارة فحص وتدقيق" aria-label="إضافة استمارة فحص وتدقيق"><span class="np-ic">+</span><span class="np-tx">استمارة</span></a>{% endif %}
+    {% if show_tasks_nav %}<a href="{% url 'approval_tasks' %}" class="{% if nav_active == 'tasks' %}active{% endif %}">مهام الاعتماد{% if approval_alerts %}<span class="forum-badge fb-alert" title="بانتظار اعتمادك">{{ approval_alerts|length }}</span>{% endif %}</a>{% endif %}
+</nav>
+
+<main>
+    <p class="updated">آخر تحديث للبيانات: {{ updated_at|date:"Y/m/d H:i" }}</p>
+
+    <div class="with-back" style="margin-bottom:14px;"><form method="get" class="ind-filters card" id="ind-filters">
+        <label>نوع المدرسة
+            <select name="type" id="f-type">
+                <option value="">الحكومية والخاصة</option>
+                <option value="government" {% if filters.type == "government" %}selected{% endif %}>حكومية</option>
+                <option value="private" {% if filters.type == "private" %}selected{% endif %}>خاصة</option>
+            </select>
+        </label>
+        <label>الفريق
+            <select name="team" id="f-team">
+                <option value="">جميع الفرق</option>
+                {% for t in teams %}
+                <option value="{{ t.id }}" data-type="{% for k, v in team_types.items %}{% if k == t.id %}{{ v }}{% endif %}{% endfor %}" {% if filters.team == t.id %}selected{% endif %}>{{ t.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>المدرسة
+            <select name="school" id="f-school">
+                <option value="">جميع المدارس</option>
+                {% for s in school_options %}
+                <option value="{{ s.id }}" data-team="{{ s.team }}" {% if filters.school == s.id %}selected{% endif %}>{{ s.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>الفاحص
+            <select name="examiner" id="f-examiner">
+                <option value="">جميع الفاحصين</option>
+                {% for e in examiner_options %}
+                <option value="{{ e.id }}" data-team="{{ e.team }}" {% if filters.examiner == e.id %}selected{% endif %}>{{ e.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>المادة
+            <select name="subject" id="f-subject">
+                <option value="">جميع المواد</option>
+                <optgroup label="العلوم التطبيقية">
+                    {% for s in subject_options.applied %}
+                    <option value="{{ s.key }}" {% if filters.subject == s.key %}selected{% endif %}>{{ s.name }}</option>
+                    {% endfor %}
+                </optgroup>
+                <optgroup label="العلوم الإنسانية">
+                    {% for s in subject_options.humanities %}
+                    <option value="{{ s.key }}" {% if filters.subject == s.key %}selected{% endif %}>{{ s.name }}</option>
+                    {% endfor %}
+                </optgroup>
+            </select>
+        </label>
+        {% if filter_labels %}<a href="{% url 'indicators' %}" class="ind-reset">إلغاء التصفية</a>{% endif %}
+    </form>
+    <a href="{% if user.is_superuser %}{% url 'system_admin' %}{% else %}/{% endif %}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a>
+    </div>
+    {% if filter_labels %}
+    <p class="ind-active">المؤشرات معروضة لـ: <strong>{{ filter_labels|join:" · " }}</strong></p>
+    {% endif %}
+
+    <style>
+        .ind-filters { margin: 0 !important; display: flex; flex-wrap: wrap; gap: 14px; align-items: flex-end; padding: 16px 18px; margin-bottom: 14px; }
+        .ind-filters label { display: flex; flex-direction: column; gap: 5px; font-weight: bold; font-size: 14px; color: #0a2740; flex: 1 1 200px; }
+        .ind-filters select { padding: 9px 12px; border: 1px solid #5cc6d6 !important; border-radius: 10px; font-size: 15px; background-color: #bfe9f0 !important; color: #063d44 !important; font-weight: bold; width: 100%; transition: border-color .15s, box-shadow .15s; }
+        .ind-filters select:hover { border-color: #14b8cc !important; }
+        .ind-filters select option, .ind-filters select optgroup { background: #fff; color: #1f2f3f; }
+        .ind-filters select:focus { outline: none; border-color: #0a9fb3 !important; box-shadow: 0 0 0 3px rgba(10,159,179,.2); }
+        .ind-reset { padding: 9px 16px; border-radius: 10px; background: #fee2e2; color: #b91c1c; font-weight: bold; text-decoration: none; white-space: nowrap; }
+        .ind-active { margin: 0 0 16px; color: #0a4a52; background: #e6f7f9; border: 1px solid #c4ebf0; padding: 9px 14px; border-radius: 10px; }
+    </style>
+    <script>
+    (function () {
+        var form = document.getElementById("ind-filters");
+        var team = document.getElementById("f-team");
+        var school = document.getElementById("f-school");
+        var examiner = document.getElementById("f-examiner");
+        var type = document.getElementById("f-type");
+        // إظهار فرق نوع المدارس المختار فقط
+        Array.prototype.forEach.call(team.options, function (opt) {
+            if (!opt.value) return;
+            var show = !type.value || opt.getAttribute("data-type") === type.value;
+            opt.hidden = !show; opt.disabled = !show;
+            if (!show && opt.selected) team.value = "";
+        });
+        type.addEventListener("change", function () { team.value = ""; school.value = ""; examiner.value = ""; form.submit(); });
+
+        // إظهار مدارس وفاحصي الفريق المختار فقط
+        function limit(select) {
+            var t = team.value;
+            Array.prototype.forEach.call(select.options, function (opt) {
+                if (!opt.value) return;
+                var ot = opt.getAttribute("data-team"); var tt = team.querySelector('option[value="' + ot + '"]'); var show = t ? ot === t : (!type.value || (tt && tt.getAttribute("data-type") === type.value));
+                opt.hidden = !show;
+                opt.disabled = !show;
+                if (!show && opt.selected) select.value = "";
+            });
+        }
+        limit(school);
+        limit(examiner);
+
+        team.addEventListener("change", function () { limit(school); limit(examiner); form.submit(); });
+        [school, examiner, document.getElementById("f-subject")].forEach(function (el) {
+            el.addEventListener("change", function () { form.submit(); });
+        });
+    })();
+    </script>
+
+    <!-- ===== لوحة الأرقام الرئيسية ===== -->
+    <section class="ix-hero" aria-label="المؤشرات الرئيسية">
+        <div class="ix-tile ix-big">
+            <span class="ix-lbl">📄 الاستمارات المسلّمة</span>
+            <strong class="ix-num">{{ summary.forms }}</strong>
+            {% if spark %}
+            <svg class="ix-spark" viewBox="0 0 {{ spark.w }} {{ spark.h }}" preserveAspectRatio="none" aria-hidden="true">
+                <defs><linearGradient id="spk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5eead4" stop-opacity=".55"/><stop offset="1" stop-color="#5eead4" stop-opacity="0"/></linearGradient></defs>
+                <path d="{{ spark.area }}" fill="url(#spk)"/>
+                <path d="{{ spark.line }}" fill="none" stroke="#5eead4" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+            </svg>
+            {% endif %}
+            <span class="ix-note">آخر 7 أيام: <b>{{ summary.forms_week }}</b> · آخر 14 يومًا: <b>{{ timeline_total }}</b></span>
+        </div>
+
+        <div class="ix-tile">
+            <svg class="ix-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" class="trk"/><circle cx="50" cy="50" r="42" class="val" style="stroke:#5eead4" stroke-dasharray="{{ kpi_rings.participation.dash }}" transform="rotate(-90 50 50)"/><text x="50" y="56">{{ summary.participation }}%</text></svg>
+            <div class="ix-side"><span class="ix-lbl">مشاركة الفاحصين</span><span class="ix-val">{{ summary.active_examiners }} <small>/ {{ summary.examiners }}</small></span></div>
+        </div>
+        <div class="ix-tile">
+            <svg class="ix-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" class="trk"/><circle cx="50" cy="50" r="42" class="val" style="stroke:#60a5fa" stroke-dasharray="{{ kpi_rings.coverage.dash }}" transform="rotate(-90 50 50)"/><text x="50" y="56">{{ summary.coverage }}%</text></svg>
+            <div class="ix-side"><span class="ix-lbl">تغطية المدارس</span><span class="ix-val">{{ summary.schools_visited }} <small>/ {{ summary.schools_total }}</small></span></div>
+        </div>
+        <div class="ix-tile">
+            <svg class="ix-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" class="trk"/><circle cx="50" cy="50" r="42" class="val" style="stroke:#4ade80" stroke-dasharray="{{ kpi_rings.approval.dash }}" transform="rotate(-90 50 50)"/><text x="50" y="56">{{ status_counts.rate }}%</text></svg>
+            <div class="ix-side"><span class="ix-lbl">نسبة الاعتماد</span><span class="ix-val">{{ status_counts.approved }} <small>/ {{ summary.forms }}</small></span></div>
+        </div>
+        <div class="ix-tile">
+            <svg class="ix-ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" class="trk"/><circle cx="50" cy="50" r="42" class="val" style="stroke:#c084fc" stroke-dasharray="{{ kpi_rings.activated.dash }}" transform="rotate(-90 50 50)"/><text x="50" y="56">{{ activated_pct }}%</text></svg>
+            <div class="ix-side"><span class="ix-lbl">الحسابات المفعّلة</span><span class="ix-val">{{ summary.activated }} <small>/ {{ summary.examiners }}</small></span></div>
+        </div>
+        <div class="ix-tile ix-adj">
+            <span class="ix-lbl">✏️ تعديلات الدرجات</span>
+            <strong class="ix-num">{{ summary.adjustments }}</strong>
+            <span class="ix-note">بمعدل <b>{{ summary.adjustment_rate }}</b> لكل استمارة</span>
+        </div>
+    </section>
+
+    <div class="ix-grid">
+        <!-- مسار الإنجاز اليومي -->
+        <section class="ix-card span-8">
+            <header class="ix-h"><div><h2>📈 مسار الإنجاز اليومي</h2><p>الاستمارات حسب تاريخ الزيارة خلال آخر 14 يومًا</p></div><span class="ix-chip">{{ timeline_total }} استمارة</span></header>
+            {% with c=timeline_chart %}
+            <svg class="ix-area" viewBox="0 0 {{ c.w }} {{ c.h }}" role="img" aria-label="الاستمارات خلال آخر 14 يومًا">
+                <defs><linearGradient id="areaG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0f7f86" stop-opacity=".35"/><stop offset="1" stop-color="#0f7f86" stop-opacity="0"/></linearGradient></defs>
+                {% for g in c.grid %}<line x1="{{ c.left }}" x2="{{ c.right }}" y1="{{ g.y }}" y2="{{ g.y }}" class="grid"/><text x="{{ c.left|add:'-8' }}" y="{{ g.y }}" class="ytick" dy="4">{{ g.label }}</text>{% endfor %}
+                <path d="{{ c.area }}" fill="url(#areaG)"/>
+                <path d="{{ c.line }}" fill="none" stroke="#0f7f86" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+                {% for d in c.dots %}
+                <g class="pt{% if d.today %} today{% endif %}">
+                    <circle cx="{{ d.x }}" cy="{{ d.y }}" r="14" class="hit"><title>{{ d.full }}: {{ d.value }} استمارة</title></circle>
+                    <circle cx="{{ d.x }}" cy="{{ d.y }}" r="4.5" class="dot"/>
+                    {% if d.value %}<text x="{{ d.x }}" y="{{ d.y }}" dy="-11" class="pv">{{ d.value }}</text>{% endif %}
+                    {% if d.show_label %}<text x="{{ d.x }}" y="{{ c.label_y }}" class="xtick">{{ d.label }}</text>{% endif %}
+                </g>
+                {% endfor %}
+            </svg>
+            {% endwith %}
+        </section>
+
+        <!-- حالة الاستمارات -->
+        <section class="ix-card span-4">
+            <header class="ix-h"><div><h2>🗂 حالة الاستمارات</h2><p>الاعتماد والمراجعة والإرجاع</p></div></header>
+            {% include "dashboard/_ix_donut.html" with d=status_donut center=status_counts.rate center_unit="%" center_sub="معتمدة" %}
+        </section>
+
+        <!-- بطاقات الفرق -->
+        <section class="ix-card span-12">
+            <header class="ix-h"><div><h2>👥 أداء الفرق</h2><p>المشاركة والتغطية وعدد الاستمارات لكل فريق</p></div></header>
+            <div class="ix-teams">
+                {% for t in team_cards %}
+                <article class="ix-team" style="--tc: {{ t.color }}">
+                    <svg class="ix-tring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="42" class="trk"/><circle cx="50" cy="50" r="42" class="val" stroke-dasharray="{{ t.ring.dash }}" transform="rotate(-90 50 50)"/><text x="50" y="52">{{ t.participation }}%</text><text x="50" y="68" class="s">مشاركة</text></svg>
+                    <div class="ix-tinfo">
+                        <h3>{{ t.name }}</h3>
+                        <span class="muted">{{ t.scope }}</span>
+                        <div class="ix-tstats">
+                            <span><b>{{ t.forms }}</b> استمارة</span>
+                            <span><b>{{ t.active_examiners }}/{{ t.examiners }}</b> فاحص</span>
+                            <span><b>{{ t.avg_forms }}</b> لكل فاحص</span>
+                        </div>
+                        <div class="ix-cov"><span>تغطية المدارس</span><span class="ix-covbar"><i style="width: {{ t.cov.pct }}%"></i></span><b>{% if t.coverage is not None %}{{ t.coverage }}%{% else %}—{% endif %}</b></div>
+                    </div>
+                </article>
+                {% empty %}<p class="empty">لا توجد بيانات.</p>{% endfor %}
+            </div>
+        </section>
+
+        <!-- المعلمون لكل فاحص حسب التخصص -->
+        {% if load_matrix %}
+        <section class="ix-card span-12">
+            <header class="ix-h"><div><h2>⚖️ المعلمون لكل فاحص حسب التخصص</h2><p>عدد معلمي كل مادة مقسومًا على فاحصيها في كل فريق، وأعلى حمل في اليوم الواحد حسب خطة الزيارات</p></div></header>
+            <div class="ld-sum">
+                {% for x in load_summary %}
+                <div class="ld-team">
+                    <b>{{ x.team.name }}</b>
+                    <span><strong>{{ x.ratio|floatformat:"-1"|default:"—" }}</strong> معلم لكل فاحص</span>
+                    <small>{{ x.teachers }} معلم · {{ x.examiners }} فاحص</small>
+                    {% if x.top %}<small>الأعلى: {{ x.top.label }} ({{ x.top.ratio|floatformat:"-1" }})</small>{% endif %}
+                    {% if x.none %}<small class="bad">⬛ {{ x.none }} مادة بلا فاحص</small>{% elif x.high %}<small class="hi">🔴 {{ x.high }} مادة حملها مرتفع</small>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            <div class="ld-wrap">
+            <table class="ld-tbl">
+                <thead><tr><th>المادة</th>{% for t in load_teams %}<th>{{ t.name }}</th>{% endfor %}{% if load_teams|length > 1 %}<th>الإجمالي</th>{% endif %}</tr></thead>
+                <tbody>
+                {% for row in load_matrix %}
+                <tr>
+                    <td class="sj">{{ row.label }}</td>
+                    {% for c in row.cells %}
+                    {% if c %}<td class="lc l-{{ c.level }}" title="{{ c.n }} معلم ÷ {{ c.e }} فاحص{% if c.max_day %} · أعلى حمل يومي {{ c.max_day }}{% endif %}"><b>{% if c.ratio is not None %}{{ c.ratio|floatformat:"-1" }}{% else %}بلا فاحص{% endif %}</b><small>{{ c.n }} معلم · {{ c.e }} فاحص</small>{% if c.max_day %}<small class="dy">حتى {{ c.max_day }} في اليوم</small>{% endif %}</td>
+                    {% else %}<td class="lc l-empty">—</td>{% endif %}
+                    {% endfor %}
+                    {% if load_teams|length > 1 %}<td class="lc tot"><b>{{ row.ratio|floatformat:"-1"|default:"—" }}</b><small>{{ row.n }} معلم · {{ row.e }} فاحص</small></td>{% endif %}
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            <p class="ld-note">في كل خانة: <b>المعلمون لكل فاحص</b>، وتحته عدد المعلمين والفاحصين وأعلى حمل يومي للفاحص.
+                <span class="lg l-ok">متوازن</span><span class="lg l-warn">أعلى من المعتاد</span><span class="lg l-high">مرتفع</span><span class="lg l-none">بلا فاحص</span>
+                · في المدارس الخاصة تُدمج الدراسات الاجتماعية مع التاريخ والجغرافيا، والعلوم البيئية مع الأحياء.</p>
+        </section>
+        {% endif %}
+
+        <!-- أعمدة الفرق -->
+        <section class="ix-card span-6">
+            <header class="ix-h"><div><h2>📊 الاستمارات حسب الفريق</h2><p>العدد ونسبته من الإجمالي</p></div></header>
+            {% if team_columns %}
+            <div class="ix-cols">
+                {% for c in team_columns %}
+                <div class="ix-col" style="--cc: {{ c.color }}" title="{{ c.label }}: {{ c.value }} ({{ c.share|default:0 }}%)">
+                    <span class="v">{{ c.value }}</span>
+                    <span class="bar"><i style="height: {{ c.width }}%"></i></span>
+                    <span class="l">{{ c.label }}</span>
+                    <span class="p">{{ c.share|default:0 }}%</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}<p class="empty">لا توجد بيانات بعد.</p>{% endif %}
+        </section>
+
+        <!-- أسباب التعديل -->
+        <section class="ix-card span-6">
+            <header class="ix-h"><div><h2>🎯 أسباب تعديل الدرجات</h2><p>توزيع الحالات على الأسباب</p></div></header>
+            {% include "dashboard/_ix_donut.html" with d=reasons_donut center=reasons_donut.total center_unit="" center_sub="حالة" %}
+        </section>
+
+        <!-- المواد التطبيقية -->
+        <section class="ix-card span-6">
+            <header class="ix-h"><div><h2>🔬 العلوم التطبيقية</h2><p>الاستمارات حسب المادة</p></div></header>
+            {% if applied_subjects %}
+            <div class="ix-hbars">
+                {% for r in applied_subjects %}
+                <div class="ix-hb" title="{{ r.label }}: {{ r.value }} ({{ r.share }}%)"><span class="l">{{ r.label }}</span><span class="t"><i style="width: {{ r.width }}%"></i></span><b>{{ r.value }}</b></div>
+                {% endfor %}
+            </div>
+            {% else %}<p class="empty">لا توجد بيانات بعد.</p>{% endif %}
+        </section>
+
+        <!-- المواد الإنسانية -->
+        <section class="ix-card span-6">
+            <header class="ix-h"><div><h2>📚 العلوم الإنسانية</h2><p>الاستمارات حسب المادة</p></div></header>
+            {% if humanities_subjects %}
+            <div class="ix-lolli">
+                {% for r in humanities_subjects %}
+                <div class="ix-lp" title="{{ r.label }}: {{ r.value }} ({{ r.share }}%)"><span class="l">{{ r.label }}</span><span class="t"><i style="width: {{ r.width }}%"></i><em style="inset-inline-start: calc({{ r.width }}% - 8px)"></em></span><b>{{ r.value }}</b></div>
+                {% endfor %}
+            </div>
+            {% else %}<p class="empty">لا توجد بيانات بعد.</p>{% endif %}
+        </section>
+
+        <!-- خطة الزيارات -->
+        {% if plan_rows %}
+        <section class="ix-card span-12">
+            <header class="ix-h"><div><h2>🗓️ إنجاز خطة الزيارات</h2><p>المدارس المنجزة من مدارس الخطة لكل فريق، والالتزام بالمواعيد حتى اليوم</p></div></header>
+            <div class="ix-hbars">
+                {% for p in plan_rows %}{% if p.has_plan %}
+                <div class="ix-hb" title="{{ p.team_name }}: {{ p.done }} من {{ p.total }} · الالتزام {{ p.compliance }}%{% if p.late %} · متأخرة {{ p.late|length }}{% endif %}">
+                    <span class="l"><a href="{% url 'visit_plan' p.team_id %}" style="color:inherit;text-decoration:none">{{ p.team_name }}</a></span>
+                    <span class="t"><i style="width: {{ p.progress }}%"></i></span>
+                    <b>{{ p.done }}/{{ p.total }}</b>
+                </div>
+                {% endif %}{% endfor %}
+            </div>
+            <p style="margin:10px 0 0;font-size:13px;color:#64748b">{% for p in plan_rows %}{% if p.has_plan %}{{ p.team_name }}: التزام {{ p.compliance }}%{% if p.late %} (<b style="color:#b91c1c">متأخرة {{ p.late|length }}</b>){% endif %}{% if not forloop.last %} · {% endif %}{% endif %}{% endfor %}</p>
+        </section>
+        {% endif %}
+
+        <!-- أدوات التقويم -->
+        <section class="ix-card span-12">
+            <header class="ix-h"><div><h2>🧩 أدوات التقويم الأكثر تعديلًا</h2><p>كلما اشتد اللون زاد عدد حالات التعديل</p></div>
+                <span class="ix-legend-heat"><span>أقل</span>{% for i in "12345" %}<i class="lv{{ i }}"></i>{% endfor %}<span>أكثر</span></span></header>
+            {% if tool_tiles %}
+            <div class="ix-heat">
+                {% for r in tool_tiles %}
+                <div class="ix-cell lv{{ r.level }}" title="{{ r.label }}: {{ r.value }} ({{ r.share }}%)"><span class="n">{{ r.value }}</span><span class="l">{{ r.label }}</span><span class="s">{{ r.share }}%</span></div>
+                {% endfor %}
+            </div>
+            {% else %}<p class="empty">لا توجد بيانات بعد.</p>{% endif %}
+        </section>
+    </div>
+
+    <!-- جدول المقارنة -->
+    <section class="ix-card">
+        <header class="ix-h"><div><h2>📋 مقارنة الفرق</h2><p>ملخص أداء كل فريق في جدول واحد</p></div></header>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>الفريق</th>
+                        <th class="num">الفاحصون</th>
+                        <th class="num">المشاركون</th>
+                        <th class="num">المشاركة</th>
+                        <th class="num">الحسابات المفعّلة</th>
+                        <th class="num">الاستمارات</th>
+                        <th class="num">متوسط لكل مشارك</th>
+                        <th class="num">المدارس المزارة</th>
+                        <th class="num">التغطية</th>
+                        <th class="num">تعديلات الدرجات</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in team_rows %}
+                    <tr>
+                        <td>
+                            <strong>{{ row.name }}</strong>
+                        </td>
+                        <td class="num">{{ row.examiners }}</td>
+                        <td class="num">{{ row.active_examiners }}</td>
+                        <td class="num"><span class="ix-mini"><span><i style="width: {{ row.participation }}%"></i></span>{{ row.participation }}%</span></td>
+                        <td class="num">{{ row.activated }}</td>
+                        <td class="num">{{ row.forms }}</td>
+                        <td class="num">{{ row.avg_forms }}</td>
+                        <td class="num">{{ row.schools_visited }} / {{ row.schools_total }}</td>
+                        <td class="num">{% if row.coverage is not None %}<span class="ix-mini"><span><i style="width: {{ row.coverage }}%;background:#2563eb"></i></span>{{ row.coverage }}%</span>{% else %}—{% endif %}</td>
+                        <td class="num">{{ row.adjustments }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+</body>
+</html>

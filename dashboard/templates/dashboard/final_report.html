@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>التقرير الختامي – {{ school_label }}</title>
+    {% include "dashboard/_report_styles.html" %}
+    <style>
+        .report-title {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 4px;
+        }
+
+        .report-title h2 { margin: 0; }
+        .report-title .type { color: #b42318; }
+
+        .export-group { display: flex; gap: 8px; margin-inline-start: auto; }
+        .btn-word { background: #1b5a86; }
+        .btn-pdf { background: #b42318; }
+        .icon-btn { padding: 10px 12px; background: #111; }
+        .btn-save { background: #15803d; }
+
+        .section-title {
+            margin: 22px 0 10px;
+            font-size: 16px;
+            font-weight: bold;
+            color: #0a2740;
+        }
+
+        .auto-note {
+            display: inline-block;
+            margin-inline-start: 8px;
+            padding: 2px 10px;
+            border-radius: 999px;
+            background: #e7f6ee;
+            color: #15803d;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .table-wrap { overflow-x: auto; }
+
+        table.counts {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+            margin-bottom: 8px;
+        }
+
+        table.counts th,
+        table.counts td {
+            border: 1px solid #b8c4d0;
+            padding: 7px 6px;
+            text-align: center;
+        }
+
+        table.counts th {
+            background: #eef2f6;
+            color: #0e3354;
+            font-size: 13px;
+        }
+
+        table.counts td {
+            font-size: 17px;
+            font-weight: bold;
+            color: #0a2740;
+        }
+
+        table.counts td.zero { color: #a0aec0; font-weight: normal; }
+        table.counts td.total { background: #e7f6ee; color: #15803d; }
+
+        table.difficulties {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        table.difficulties th,
+        table.difficulties td {
+            border: 1px solid #b8c4d0;
+            padding: 6px;
+            vertical-align: top;
+        }
+
+        table.difficulties th {
+            background: #eef2f6;
+            color: #0e3354;
+            font-size: 14px;
+        }
+
+        table.difficulties td.num {
+            width: 40px;
+            text-align: center;
+            vertical-align: middle;
+            font-weight: bold;
+            background: #f6f8fa;
+        }
+
+        table.difficulties td.del { width: 40px; text-align: center; vertical-align: middle; }
+
+        table.difficulties textarea {
+            width: 100%;
+            min-height: 70px;
+            border: 1px solid transparent;
+            border-radius: 8px;
+            padding: 8px;
+            font-size: 14px;
+            line-height: 1.6;
+            resize: vertical;
+            background: #fbfcfd;
+            box-sizing: border-box;
+        }
+
+        table.difficulties textarea:focus {
+            outline: none;
+            border-color: #1b5a86;
+            background: white;
+        }
+
+        .row-del {
+            border: none;
+            background: none;
+            color: #b42318;
+            font-size: 18px;
+            cursor: pointer;
+        }
+
+        .form-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .btn-light {
+            background: #eef3f8;
+            color: #134468;
+        }
+
+        .btn-light:hover { color: #134468; }
+
+        .saved-info { color: #66788a; font-size: 13px; }
+
+        .signatures {
+            display: grid;
+            gap: 10px;
+            margin-top: 6px;
+        }
+
+        .signature {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 10px 14px;
+            border: 1px dashed #cbd5e1;
+            border-radius: 10px;
+            font-weight: bold;
+            color: #0a2740;
+        }
+
+        .signature span:last-child { color: #8a99a8; font-weight: normal; }
+
+        .messages { margin: 0 0 14px; padding: 0; list-style: none; }
+        .messages li {
+            padding: 10px 14px;
+            border-radius: 10px;
+            background: #e7f6ee;
+            color: #15803d;
+            font-weight: bold;
+        }
+
+        /* مفتاح التبديل بين تقريري المدارس الحكومية والخاصة */
+        .type-switch {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 4px;
+            border-radius: 999px;
+            background: linear-gradient(135deg, #14b8cc, #0a9fb3);
+            box-shadow: 0 6px 16px rgba(14, 116, 144, .25);
+        }
+
+        html body .type-switch a {
+            padding: 8px 20px;
+            border-radius: 999px;
+            color: #ffffff;
+            font-size: 14px;
+            font-weight: bold;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: background .15s, color .15s;
+        }
+
+        html body .type-switch a:hover { background: rgba(255, 255, 255, .16); color: #fff; }
+
+        html body .type-switch a.active {
+            background: #ffffff;
+            color: #0a7f8f;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, .12);
+        }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+<style>
+    .sig-help { margin: 0 0 10px; color: #64748b; font-size: 13px; }
+    .fr-signers { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .fr-signer { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; }
+    .fr-signer.done { background: #f0fdf4; border-color: #bbf7d0; }
+    .fr-signer.final { border-style: dashed; }
+    .fr-signer.final.done { border-style: solid; }
+    .fr-step { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #e2e8f0; color: #475569; font-weight: bold; display: flex; align-items: center; justify-content: center; }
+    .fr-signer.done .fr-step { background: #16a34a; color: #fff; }
+    .fr-info { flex: 1; min-width: 150px; display: flex; flex-direction: column; gap: 2px; }
+    .fr-role { font-size: 12.5px; color: #64748b; font-weight: bold; }
+    .fr-info strong { color: #0a2740; font-size: 15px; }
+    .fr-state { font-size: 12.5px; font-weight: bold; }
+    .fr-state.ok { color: #166534; }
+    .fr-state.wait { color: #92400e; }
+    .fr-act { width: 100%; }
+    .btn-sm { padding: 7px 12px !important; font-size: 13px !important; }
+    .btn-sign { background: #16a34a !important; color: #fff !important; }
+    .fr-locked { background: #ecfdf5; border: 1px solid #86efac; color: #166534; padding: 11px 14px; border-radius: 12px; font-weight: bold; margin-bottom: 14px; }
+    textarea[readonly] { background: #f8fafc; color: #334155; }
+    @media (max-width: 900px) { .fr-signers { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" with page_title="التقرير الختامي لرئيس فريق الفحص والتدقيق النهائي" %}
+
+<main>
+    <div class="with-back"><nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=back_team %}<span class="sep">‹</span><span class="current">التقرير الختامي ({{ school_label }})</span></nav><a href="{{ my_team_url|default:'/' }}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a></div>
+    <div class="toolbar">
+        {% if can_open_other %}
+        <div class="type-switch" role="tablist" aria-label="نوع المدارس">
+            <a role="tab" href="{% url 'final_report' 'government' %}?year={{ academic_year }}&semester={{ semester }}"
+               class="{% if school_type == 'government' %}active{% endif %}"
+               aria-selected="{% if school_type == 'government' %}true{% else %}false{% endif %}">المدارس الحكومية</a>
+            <a role="tab" href="{% url 'final_report' 'private' %}?year={{ academic_year }}&semester={{ semester }}"
+               class="{% if school_type == 'private' %}active{% endif %}"
+               aria-selected="{% if school_type == 'private' %}true{% else %}false{% endif %}">المدارس الخاصة</a>
+        </div>
+        {% endif %}
+        <span class="spacer"></span>
+        <form method="get" class="period-form">
+            <label>
+                الفصل الدراسي
+                <select name="semester" onchange="this.form.submit()">
+                    <option value="first" {% if semester == "first" %}selected{% endif %}>الأول</option>
+                    <option value="second" {% if semester == "second" %}selected{% endif %}>الثاني</option>
+                </select>
+            </label>
+            <label>
+                العام الدراسي
+                <select name="year" onchange="this.form.submit()">
+                    {% for year in years %}
+                    <option value="{{ year }}" {% if year == academic_year %}selected{% endif %}>{{ year|ar_year }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </form>
+    </div>
+
+    {% if messages %}
+    <ul class="messages">{% for message in messages %}<li>{{ message }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    <form method="post" class="panel" id="report-form">
+        {% csrf_token %}
+        <input type="hidden" name="year" value="{{ academic_year }}">
+        <input type="hidden" name="semester" value="{{ semester }}">
+
+        <div class="report-title">
+            <div>
+                <h2>التقرير الختامي لرئيس فريق الفحص والتدقيق النهائي <span class="type">({{ school_label }})</span></h2>
+                <p class="sub" style="margin: 4px 0 0;">للعام الدراسي: {{ year_display }}م · الفصل الدراسي: {{ semester_name }} · {{ teams_label }}</p>
+            </div>
+            <div class="export-group">
+                <button type="submit" name="action" value="preview" class="btn btn-preview" title="حفظ ثم معاينة التقرير بالقالب الرسمي">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+                    معاينة
+                </button>
+                <button type="submit" name="action" value="word" class="btn btn-word" title="حفظ ثم تصدير Word بالقالب الرسمي">⬇ Word</button>
+                <button type="submit" name="action" value="pdf" class="btn btn-pdf" title="حفظ ثم تصدير PDF بالقالب الرسمي">⬇ PDF</button>
+                <button type="submit" name="action" value="print" formtarget="_blank" class="btn icon-btn" title="حفظ ثم طباعة">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                </button>
+            </div>
+        </div>
+
+        {% if locked %}
+        <div class="fr-locked">🔒 التقرير معتمد نهائيًا من المشرف العام ومقفل للتعديل. يمكن معاينته وتصديره وطباعته.{% if user.is_superuser %} (بصفتك مدير النظام يمكنك التعديل، وأي تغيير في المحتوى يلغي التواقيع.){% endif %}</div>
+        {% endif %}
+
+        <div class="section-title">
+            أولًا: عدد المعلمين الذين نُفِّذ الفحص والتدقيق النهائي لملفات أعمال طلبتهم:
+            <span class="auto-note">يتعبأ تلقائيًا من {{ audits_count }} استمارة</span>
+        </div>
+
+        <div class="table-wrap">
+            <table class="counts">
+                {% for block in blocks %}
+                <tr>
+                    {% for group in block %}
+                    {% if group.split %}
+                    <th colspan="{{ group.cells|length }}">{{ group.title }}</th>
+                    {% else %}
+                    <th rowspan="2">{{ group.title }}</th>
+                    {% endif %}
+                    {% endfor %}
+                </tr>
+                <tr>
+                    {% for group in block %}{% if group.split %}{% for cell in group.cells %}
+                    <th>{{ cell.sub }}</th>
+                    {% endfor %}{% endif %}{% endfor %}
+                </tr>
+                <tr>
+                    {% for group in block %}{% for cell in group.cells %}
+                    <td class="{% if group.title == 'المجموع' %}total{% elif not cell.value %}zero{% endif %}">{{ cell.value }}</td>
+                    {% endfor %}{% endfor %}
+                </tr>
+                {% endfor %}
+            </table>
+        </div>
+
+        <div class="section-title">ثانيًا: الصعوبات التي واجهت تنفيذ أعمال الفحص والتدقيق النهائي ومقترحات معالجتها:</div>
+
+        <table class="difficulties" id="difficulties">
+            <thead>
+                <tr>
+                    <th>م</th>
+                    <th>الصعوبات</th>
+                    <th>المقترحات</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                <tr>
+                    <td class="num">{{ forloop.counter }}</td>
+                    <td><textarea name="difficulty" placeholder="اكتب الصعوبة..." {% if locked and not user.is_superuser %}readonly{% endif %}>{{ row.difficulty }}</textarea></td>
+                    <td><textarea name="proposal" placeholder="اكتب المقترح..." {% if locked and not user.is_superuser %}readonly{% endif %}>{{ row.proposal }}</textarea></td>
+                    <td class="del">{% if not locked or user.is_superuser %}<button type="button" class="row-del" title="حذف الصف">✕</button>{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+
+        <div class="form-actions">
+            {% if not locked or user.is_superuser %}
+            <button type="button" class="btn btn-light" id="add-row">＋ إضافة صف</button>
+            <button type="submit" name="action" value="save" class="btn btn-save">حفظ</button>
+            {% endif %}
+            {% if report %}
+            <span class="saved-info">آخر حفظ: {{ report.updated_at|date:"Y/m/d H:i" }}{% if report.updated_by %} · {{ report.updated_by.username }}{% endif %}</span>
+            {% endif %}
+        </div>
+
+        <div class="section-title">الأسماء والتوقيعات</div>
+        <p class="sig-help">يوقّع رئيسا الفريقين أولًا، ثم يوقّع المشرف العام اعتمادًا نهائيًا يقفل التقرير. يظهر توقيع كل شخص في ملف Word وPDF بجانب اسمه.</p>
+        <div class="fr-signers">
+            {% for s in signers %}
+            <div class="fr-signer {% if s.signed %}done{% endif %} {% if s.is_supervisor %}final{% endif %}">
+                <div class="fr-step">{% if s.signed %}✔{% else %}{{ forloop.counter }}{% endif %}</div>
+                <div class="fr-info">
+                    <span class="fr-role">{{ s.label }}</span>
+                    <strong>{{ s.name|default:"—" }}</strong>
+                    {% if s.signed %}
+                    <span class="fr-state ok">وقّع {{ s.signed_at|date:"Y/m/d H:i" }}</span>
+                    {% elif s.is_supervisor and not leaders_signed %}
+                    <span class="fr-state wait">بعد توقيع رئيسي الفريقين</span>
+                    {% else %}
+                    <span class="fr-state wait">⏳ بانتظار التوقيع</span>
+                    {% endif %}
+                </div>
+                {% if my_signer_key == s.key %}
+                <div class="fr-act">
+                    {% if s.signed %}
+                        {% if not locked or s.is_supervisor %}
+                        <button type="submit" name="action" value="unsign" class="btn btn-light btn-sm" onclick="return confirm('سحب توقيعك من التقرير؟');">سحب التوقيع</button>
+                        {% endif %}
+                    {% elif not locked %}
+                        {% if s.is_supervisor and not leaders_signed %}
+                        <span class="muted">بانتظار رئيسي الفريقين</span>
+                        {% elif not has_my_signature %}
+                        <a href="{% url 'my_signature' %}" class="btn btn-light btn-sm">أضف توقيعك أولًا</a>
+                        {% else %}
+                        <button type="submit" name="action" value="sign" class="btn btn-sign btn-sm"
+                                onclick="return confirm('{% if s.is_supervisor %}اعتماد التقرير نهائيًا وقفله للتعديل؟{% else %}توقيع التقرير الختامي؟ احفظ أي تعديل على الصعوبات والمقترحات قبل التوقيع.{% endif %}');">
+                            ✍️ {% if s.is_supervisor %}اعتماد نهائي{% else %}توقيع التقرير{% endif %}
+                        </button>
+                        {% endif %}
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        {% if user.is_superuser and report.signatures %}
+        <div style="margin-top:10px;">
+            <button type="submit" name="action" value="reset_signatures" class="btn btn-light btn-sm" onclick="return confirm('إلغاء جميع التواقيع وفتح التقرير للتعديل؟');">إلغاء جميع التواقيع (مدير النظام)</button>
+        </div>
+        {% endif %}
+    </form>
+</main>
+
+<script>
+(function () {
+    const tbody = document.querySelector("#difficulties tbody");
+
+    function renumber() {
+        Array.from(tbody.rows).forEach(function (row, index) {
+            row.cells[0].textContent = index + 1;
+        });
+    }
+
+    tbody.addEventListener("click", function (event) {
+        const button = event.target.closest(".row-del");
+        if (!button) return;
+        const row = button.closest("tr");
+        if (tbody.rows.length > 1) {
+            row.remove();
+        } else {
+            row.querySelectorAll("textarea").forEach(function (t) { t.value = ""; });
+        }
+        renumber();
+    });
+
+    document.getElementById("add-row").addEventListener("click", function () {
+        const row = tbody.rows[tbody.rows.length - 1].cloneNode(true);
+        row.querySelectorAll("textarea").forEach(function (t) { t.value = ""; });
+        tbody.appendChild(row);
+        renumber();
+        row.querySelector("textarea").focus();
+    });
+})();
+</script>
+
+{% if request.GET.preview %}
+<div class="pv" id="pv" role="dialog" aria-modal="true" aria-label="معاينة التقرير">
+    <div class="pv-box">
+        <div class="pv-head">
+            <strong>معاينة التقرير الختامي ({{ school_label }})</strong>
+            <span class="pv-note">تم حفظ التقرير قبل المعاينة.</span>
+            <a class="pv-btn pv-pdf" href="{% url 'final_report_export' school_type 'pdf' %}?year={{ academic_year|urlencode }}&amp;semester={{ semester|urlencode }}">⬇ PDF</a>
+            <a class="pv-btn pv-word" href="{% url 'final_report_export' school_type 'word' %}?year={{ academic_year|urlencode }}&amp;semester={{ semester|urlencode }}">⬇ Word</a>
+            <button type="button" class="pv-btn pv-close" onclick="document.getElementById('pv').remove()">إغلاق</button>
+        </div>
+        <div class="pv-body">
+            <div class="pv-loading">جارٍ تجهيز التقرير… قد يستغرق ذلك بضع ثوانٍ</div>
+            <iframe src="{% url 'final_report_export' school_type 'pdf' %}?year={{ academic_year|urlencode }}&amp;semester={{ semester|urlencode }}&amp;inline=1" title="التقرير" onload="this.previousElementSibling.style.display='none'"></iframe>
+        </div>
+    </div>
+</div>
+<script>document.addEventListener("keydown",function(e){if(e.key==="Escape"){var m=document.getElementById("pv");if(m)m.remove();}});</script>
+{% endif %}
+<style>
+    .btn-preview { background: #0f7f86 !important; color: #fff !important; display: inline-flex; align-items: center; gap: 6px; }
+    .btn-preview:hover { background: #0b6a70 !important; }
+    .pv { position: fixed; inset: 0; z-index: 1000; background: rgba(15,23,42,.6); display: flex; align-items: center; justify-content: center; padding: 18px; }
+    .pv-box { background: #fff; border-radius: 14px; width: min(1100px,100%); height: 100%; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+    .pv-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+    .pv-head strong { font-size: 16px; color: #0a2740; }
+    .pv-note { flex: 1; color: #16a34a; font-size: 13px; font-weight: bold; }
+    .pv-btn { border: none; border-radius: 8px; padding: 8px 14px; font-weight: bold; font-size: 14px; color: #fff !important; text-decoration: none; cursor: pointer; font-family: inherit; }
+    .pv-pdf { background: #b43b3b; } .pv-word { background: #2563a6; } .pv-close { background: #64748b; }
+    .pv-body { position: relative; flex: 1; }
+    .pv-body iframe { width: 100%; height: 100%; border: 0; }
+    .pv-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #475569; font-size: 16px; font-weight: bold; }
+</style>
+</body>
+</html>

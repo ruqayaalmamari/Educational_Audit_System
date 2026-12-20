@@ -1,0 +1,88 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>تصوير ختم المدرسة</title>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+<style>
+    body { margin: 0; font-family: Calibri, "Segoe UI", Arial, sans-serif; background: #eef6f8; color: #0a2740; }
+    .wrap { max-width: 560px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; }
+    .head { background: #123d61; color: #fff; border-radius: 14px; padding: 12px 14px; }
+    .head h1 { margin: 0; font-size: 19px; }
+    .head p { margin: 4px 0 0; font-size: 14px; opacity: .9; }
+    .card { background: #fff; border-radius: 14px; padding: 12px; box-shadow: 0 6px 18px rgba(10,39,64,.08); }
+    .tip { margin: 0; font-size: 13.5px; color: #475569; line-height: 1.7; }
+    .err { background: #fee2e2; color: #b91c1c; border-radius: 12px; padding: 14px; font-weight: bold; line-height: 1.7; }
+    .done { text-align: center; display: grid; gap: 10px; }
+    .done strong { color: #15803d; font-size: 18px; }
+    .btn { border: none; border-radius: 10px; padding: 11px 16px; font-weight: bold; font-family: inherit; font-size: 15px; cursor: pointer; }
+    .btn-again { background: #e2e8f0; color: #334155; }
+    .file { display: grid; gap: 6px; }
+    .file label { background: #f1f5f9; border: 1px dashed #94a3b8; border-radius: 10px; padding: 10px; text-align: center; font-weight: bold; color: #334155; cursor: pointer; }
+    .file input { display: none; }
+    [hidden] { display: none !important; }
+</style>
+{% include "dashboard/_stamp_kit_style.html" %}
+</head>
+<body>
+<div class="wrap">
+    <div class="head">
+        <h1>🔏 تصوير ختم المدرسة</h1>
+        {% if school %}<p>{{ school.name }} · زيارة {{ day }}</p>{% endif %}
+    </div>
+    {% if error %}
+    <div class="err">{{ error }}</div>
+    {% else %}
+    <div class="card" id="cam-card">
+        <p class="tip">اختم على ورقة بيضاء، وضعها في مكان مضاء دون ظل، ثم وجّه الكاميرا حتى يكون الختم داخل الإطار. يُلتقط الختم تلقائيًا حين تثبت الصورة، ويصل إلى الاستمارة فورًا.</p>
+        <div id="live" style="margin-top:10px"></div>
+        <div class="file" style="margin-top:10px">
+            <label for="pick">📷 أو التقط صورة للختم بكاميرا الهاتف</label>
+            <input type="file" id="pick" accept="image/*" capture="environment">
+        </div>
+    </div>
+    <div class="card done" id="done" hidden>
+        <img class="sk-result" id="result" alt="الختم">
+        <strong id="done-msg">✔ وصل الختم إلى الاستمارة</strong>
+        <p class="tip" id="done-tip">يمكنك إغلاق هذه الصفحة. ستجد الختم في نافذة الختم على الحاسوب.</p>
+        <button type="button" class="btn btn-again" id="again">↻ إعادة التصوير</button>
+    </div>
+    {% endif %}
+</div>
+{% if not error %}
+<script src="{% static 'js/stamp_capture.js' %}?v=2"></script>
+<script>
+(function () {
+    var live = null, liveBox = document.getElementById("live"), done = document.getElementById("done"),
+        camCard = document.getElementById("cam-card"), msg = document.getElementById("done-msg");
+    function send(res) {
+        if (!res || !res.canvas) { alert("لم يظهر ختم واضح في الصورة. أعد التصوير على ورقة بيضاء."); return; }
+        document.getElementById("result").src = res.canvas.toDataURL("image/png");
+        camCard.hidden = true; done.hidden = false;
+        msg.textContent = "… جارٍ الإرسال";
+        fetch("{{ upload_path }}", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ image: res.canvas.toDataURL("image/png") })
+        }).then(function (r) { return r.json(); }).then(function (j) {
+            msg.textContent = j.ok ? "✔ وصل الختم إلى الاستمارة" : ("✖ " + (j.error || "تعذر الإرسال"));
+        }).catch(function () { msg.textContent = "✖ تعذر الإرسال، تحقق من الاتصال وأعد المحاولة"; });
+    }
+    function start() {
+        camCard.hidden = false; done.hidden = true;
+        live = StampKit.live(liveBox, { onCapture: send });
+        if (live.unsupported) liveBox.hidden = true;
+    }
+    document.getElementById("pick").addEventListener("change", function () {
+        if (!this.files[0]) return;
+        if (live) live.stop();
+        StampKit.fromFile(this.files[0], send);
+        this.value = "";
+    });
+    document.getElementById("again").addEventListener("click", start);
+    start();
+})();
+</script>
+{% endif %}
+</body>
+</html>

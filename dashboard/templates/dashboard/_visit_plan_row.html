@@ -1,0 +1,6 @@
+<div class="vp-row{% if d.is_today %} today{% endif %}" id="r{{ d.date|date:'md' }}">
+    <div class="dt"><b>{{ d.date|date:"j/n" }}</b><span>{{ d.weekday }}{% if d.is_today %} · اليوم{% endif %}</span></div>
+    <div class="sc">{% for i in d.items %}<button type="button" class="vp-chip s-{{ i.status }}" data-v="{{ i.visit.id }}" title="{{ i.school.name }} – {{ i.status_label }}">{% if i.status == 'done' %}✔{% elif i.status == 'today' %}⏳{% elif i.status == 'late' %}⚠{% endif %}<span>{{ i.school.name }}</span></button>{% endfor %}</div>
+    <div class="pg" title="المنجز من مدارس اليوم">{{ d.done }} / {{ d.items|length }}</div>
+    {% if d.locations %}<div class="vp-loc">📍 {{ d.locations|join:" · " }}</div>{% endif %}
+</div>

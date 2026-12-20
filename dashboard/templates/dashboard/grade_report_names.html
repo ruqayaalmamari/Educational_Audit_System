@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كشف أسماء الطلبة المعدلة درجاتهم – {{ team.name }}</title>
+    {% include "dashboard/_report_styles.html" %}
+    <style>
+        .section-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 10px;
+            margin: 8px 0 14px;
+        }
+
+        .section-head h2 {
+            margin: 0;
+            font-size: 20px;
+            color: #0a2740;
+        }
+
+        .section-head p {
+            margin: 4px 0 0;
+            color: #66788a;
+            font-size: 14px;
+        }
+
+        /* بطاقات الكشوف (مضغوطة) */
+        .report-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 10px;
+            margin-bottom: 26px;
+        }
+
+        .report-card {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            background: white;
+            border: 1px solid #e3eaf2;
+            border-radius: 12px;
+            text-decoration: none;
+            color: #0a2740;
+            box-shadow: 0 1px 2px rgba(10, 39, 64, .04);
+            transition: border-color .15s, box-shadow .15s, background .15s;
+        }
+
+        .report-card:hover {
+            border-color: #b9d3e8;
+            background: #f8fbfe;
+            box-shadow: 0 4px 12px rgba(10, 39, 64, .08);
+        }
+
+        .report-icon {
+            flex: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            font-size: 17px;
+            color: white;
+            background: linear-gradient(135deg, #134468, #1b6fa3);
+        }
+
+        .icon-summary { background: linear-gradient(135deg, #0f7f86, #22a39f); }
+        .icon-notes { background: linear-gradient(135deg, #8a5a14, #c9a24a); }
+        .icon-count { background: linear-gradient(135deg, #5b3f8c, #8b6cc4); }
+
+        .report-card h3 {
+            flex: 1;
+            margin: 0;
+            font-size: 14px;
+            line-height: 1.45;
+        }
+
+        .card-number {
+            flex: none;
+            min-width: 30px;
+            padding: 2px 9px;
+            border-radius: 999px;
+            background: #eef3f8;
+            color: #134468;
+            font-size: 13px;
+            font-weight: bold;
+            text-align: center;
+        }
+
+        /* كشف أسماء الطلبة حسب المادة */
+        .filter-chips {
+            display: inline-flex;
+            padding: 4px;
+            gap: 4px;
+            border-radius: 999px;
+            background: #eef3f8;
+        }
+
+        .filter-chips button {
+            border: none;
+            background: transparent;
+            padding: 7px 16px;
+            border-radius: 999px;
+            font-size: 14px;
+            font-weight: bold;
+            color: #4b6075;
+            cursor: pointer;
+        }
+
+        .filter-chips button.active {
+            background: white;
+            color: #0a2740;
+            box-shadow: 0 1px 3px rgba(10, 39, 64, .12);
+        }
+
+        .groups {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
+            gap: 18px;
+        }
+
+        .subject-group {
+            border-radius: 18px;
+            padding: 18px;
+            border: 1px solid transparent;
+        }
+
+        .group-applied {
+            background: linear-gradient(135deg, #eef6fc 0%, #eaf6f5 100%);
+            border-color: #d6e7f3;
+        }
+
+        .group-humanities {
+            background: linear-gradient(135deg, #fcf7ee 0%, #faf2ec 100%);
+            border-color: #f0e3cc;
+        }
+
+        .group-label {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin: 0 0 12px;
+            font-size: 16px;
+            font-weight: bold;
+        }
+
+        .group-applied .group-label { color: #134468; }
+        .group-humanities .group-label { color: #8a5a14; }
+
+        .group-label .group-total {
+            margin-inline-start: auto;
+            font-size: 13px;
+            font-weight: normal;
+            color: #66788a;
+        }
+
+        .group-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .group-applied .group-dot { background: #0f7f86; }
+        .group-humanities .group-dot { background: #c9a24a; }
+
+        .subject-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .subject-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 11px 14px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, .9);
+            border: 1px solid rgba(255, 255, 255, .95);
+            color: #0e3354;
+            font-weight: bold;
+            text-decoration: none;
+            transition: background .15s, color .15s;
+        }
+
+        .subject-row:hover {
+            background: #134468;
+            color: white;
+        }
+
+        .group-humanities .subject-row:hover { background: #8a5a14; }
+
+        .subject-row .num {
+            flex: none;
+            min-width: 30px;
+            padding: 2px 9px;
+            border-radius: 999px;
+            background: #134468;
+            color: white;
+            font-size: 13px;
+            text-align: center;
+        }
+
+        .group-humanities .subject-row .num { background: #8a5a14; }
+        .subject-row:hover .num { background: white; color: #134468; }
+        .group-humanities .subject-row:hover .num { color: #8a5a14; }
+
+        .subject-row.zero {
+            background: rgba(255, 255, 255, .45);
+            color: #8a99a8;
+            font-weight: normal;
+        }
+
+        .subject-row.zero .num {
+            background: transparent;
+            color: #a0aec0;
+        }
+
+        .only-cases .subject-row.zero { display: none; }
+
+        .group-empty {
+            display: none;
+            padding: 14px;
+            border-radius: 12px;
+            background: rgba(255, 255, 255, .55);
+            color: #8a99a8;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .only-cases .subject-group.no-cases .group-empty { display: block; }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" with page_title="كشف أسماء الطلبة المعدلة درجاتهم" %}
+
+<main>
+    <div class="with-back"><nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=team.id %}<span class="sep">‹</span><a href="{% url 'grade_adjustments_report' team.id %}?{{ query }}">الكشوف</a><span class="sep">‹</span><span class="current">كشف أسماء الطلبة المعدلة درجاتهم</span></nav><a href="{{ my_team_url|default:'/' }}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a></div>
+    <div class="toolbar">
+        <span class="spacer"></span>
+        <form method="get" class="period-form">
+            <label>
+                الفصل الدراسي
+                <select name="semester" onchange="this.form.submit()">
+                    <option value="first" {% if semester == "first" %}selected{% endif %}>الأول</option>
+                    <option value="second" {% if semester == "second" %}selected{% endif %}>الثاني</option>
+                </select>
+            </label>
+            <label>
+                العام الدراسي
+                <select name="year" onchange="this.form.submit()">
+                    {% for year in years %}
+                    <option value="{{ year }}" {% if year == academic_year %}selected{% endif %}>{{ year|ar_year }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </form>
+    </div>
+
+    {% for m in messages %}
+    <div class="msg-flash {% if m.tags == 'error' %}err{% endif %}">{{ m }}</div>
+    {% endfor %}
+
+    <section class="panel signoff" id="signoff">
+        <div class="so-head">
+            <div>
+                <h2>اعتماد الكشف</h2>
+                <p>العام الدراسي {{ academic_year|ar_year }} · الفصل {{ semester_name }} · يعتمد رئيس الفريق أولًا ثم المشرف العام اعتمادًا نهائيًا، ويظهر توقيعهما في الكشف المطبوع.</p>
+            </div>
+            {% if signoff.locked %}<span class="so-locked">🔒 معتمد نهائيًا</span>{% elif signoff.any %}<span class="so-part">⏳ بانتظار المشرف العام</span>{% else %}<span class="so-none">بانتظار الاعتماد</span>{% endif %}
+        </div>
+        {% if signoff.changed %}<div class="so-warn">⚠ تغيّرت بيانات الكشف بعد اعتماده (أُضيفت حالات أو عُدّلت)، فأُلغيت التواقيع ويلزم الاعتماد من جديد.</div>{% endif %}
+        <form method="post" action="{% url 'report_signoff' team.id %}?{{ query }}" class="so-grid">
+            {% csrf_token %}
+            {% for s in signoff.slots %}
+            <div class="so-card {% if s.signed %}done{% endif %}">
+                <div class="so-step">{% if s.signed %}✔{% else %}{{ forloop.counter }}{% endif %}</div>
+                <div class="so-info">
+                    <span class="so-role">{{ s.label }}</span>
+                    <strong>{{ s.name|default:"—" }}</strong>
+                    {% if s.signed %}<span class="so-ok">اعتمد {{ s.at|date:"Y/m/d H:i" }}</span>
+                    {% elif s.key == 'supervisor' and not signoff.leader_signed %}<span class="so-wait">بعد اعتماد رئيس الفريق</span>
+                    {% else %}<span class="so-wait">⏳ بانتظار الاعتماد</span>{% endif %}
+                </div>
+                {% if signoff.my_key == s.key %}
+                <div class="so-act">
+                    {% if s.signed %}
+                        {% if not signoff.locked or s.key == 'supervisor' %}
+                        <button type="submit" name="action" value="unsign" class="btn" onclick="return confirm('سحب اعتمادك وتوقيعك من الكشف؟');">سحب الاعتماد</button>
+                        {% endif %}
+                    {% elif not signoff.locked %}
+                        {% if s.key == 'supervisor' and not signoff.leader_signed %}
+                        <span class="so-wait">بانتظار رئيس الفريق</span>
+                        {% elif not signoff.has_my_signature %}
+                        <a href="{% url 'my_signature' %}" class="btn">أضف توقيعك أولًا</a>
+                        {% elif not signoff.total %}
+                        <span class="so-wait">لا توجد حالات لاعتمادها</span>
+                        {% else %}
+                        <button type="submit" name="action" value="sign" class="btn btn-sign" onclick="return confirm('{% if s.key == 'supervisor' %}اعتماد الكشف نهائيًا؟{% else %}اعتماد الكشف وتوقيعه؟{% endif %}');">✍️ {% if s.key == 'supervisor' %}اعتماد نهائي{% else %}اعتماد الكشف{% endif %}</button>
+                        {% endif %}
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+            {% if user.is_superuser and signoff.any %}
+            <div class="so-reset"><button type="submit" name="action" value="reset" class="btn" onclick="return confirm('إلغاء جميع تواقيع الكشف؟');">إلغاء جميع التواقيع (مدير النظام)</button></div>
+            {% endif %}
+        </form>
+    </section>
+    <style>
+        .msg-flash { background: #dcfce7; color: #166534; padding: 10px 14px; border-radius: 10px; margin-bottom: 12px; font-weight: bold; }
+        .msg-flash.err { background: #fee2e2; color: #b91c1c; }
+        .so-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+        .so-head h2 { margin: 0 0 4px; }
+        .so-head p { margin: 0; color: #64748b; font-size: 13px; }
+        .so-locked, .so-part, .so-none { padding: 5px 14px; border-radius: 999px; font-weight: bold; font-size: 13px; white-space: nowrap; }
+        .so-locked { background: #dcfce7; color: #166534; }
+        .so-part { background: #fef3c7; color: #92400e; }
+        .so-none { background: #f1f5f9; color: #475569; }
+        .so-warn { margin-top: 10px; background: #fef3c7; border: 1px solid #fcd34d; color: #7c4a03; padding: 9px 12px; border-radius: 10px; font-weight: bold; font-size: 13px; }
+        .so-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+        .so-card { display: flex; gap: 12px; align-items: flex-start; flex-wrap: wrap; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px; }
+        .so-card.done { background: #f0fdf4; border-color: #bbf7d0; }
+        .so-step { flex: none; width: 34px; height: 34px; border-radius: 50%; background: #e2e8f0; color: #475569; font-weight: bold; display: flex; align-items: center; justify-content: center; }
+        .so-card.done .so-step { background: #16a34a; color: #fff; }
+        .so-info { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 160px; }
+        .so-role { font-size: 12.5px; color: #64748b; font-weight: bold; }
+        .so-info strong { color: #0a2740; }
+        .so-ok { color: #166534; font-weight: bold; font-size: 12.5px; }
+        .so-wait { color: #92400e; font-weight: bold; font-size: 12.5px; }
+        .so-act { width: 100%; }
+        .btn-sign { background: #16a34a !important; color: #fff !important; }
+        .so-reset { grid-column: 1 / -1; }
+        @media (max-width: 800px) { .so-grid { grid-template-columns: 1fr; } }
+    </style>
+
+    <section class="panel" id="by-subject">
+        <div class="section-head" style="margin-top: 0;">
+            <div>
+                <h2>كشف أسماء الطلبة المعدلة درجاتهم حسب المادة</h2>
+                <p>اختر المادة لعرض كشفها · إجمالي الحالات: <strong>{{ total }}</strong></p>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center;">
+                <div class="filter-chips" role="group" aria-label="عرض المواد">
+                    <button type="button" class="active" data-mode="cases">المواد التي بها حالات</button>
+                    <button type="button" data-mode="all">جميع المواد</button>
+                </div>
+                {% if total %}
+                <button type="button" class="btn pv-open" title="معاينة الكشف بالقالب الرسمي">👁 معاينة</button>
+                <a href="{% url 'grade_adjustments_print' team.id 'all' %}?{{ query }}"
+                   target="_blank" rel="noopener" class="btn btn-dark" title="تصدير جميع الكشوف بالقالب الرسمي">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                    تصدير جميع المواد
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="groups only-cases" id="groups">
+            {% for group in subject_groups %}
+            <div class="subject-group {{ group.css }}{% if not group.total %} no-cases{% endif %}">
+                <div class="group-label">
+                    <span class="group-dot"></span>{{ group.name }}
+                    <span class="group-total">{{ group.total }} حالة</span>
+                </div>
+                <div class="subject-list">
+                    {% for s in group.subjects %}
+                    <a href="{% url 'grade_adjustments_subject' team.id s.key %}?{{ query }}"
+                       class="subject-row{% if not s.count %} zero{% endif %}">
+                        <span>{{ s.name }}</span>
+                        <span class="num">{{ s.count }}</span>
+                    </a>
+                    {% endfor %}
+                </div>
+                <div class="group-empty">لا توجد حالات في هذا الفصل</div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+</main>
+
+<script>
+(function () {
+    const groups = document.getElementById("groups");
+    const buttons = document.querySelectorAll(".filter-chips button");
+    buttons.forEach(function (button) {
+        button.addEventListener("click", function () {
+            buttons.forEach(function (b) { b.classList.toggle("active", b === button); });
+            groups.classList.toggle("only-cases", button.dataset.mode === "cases");
+        });
+    });
+})();
+</script>
+{% include "dashboard/_preview_modal.html" %}
+</body>
+</html>

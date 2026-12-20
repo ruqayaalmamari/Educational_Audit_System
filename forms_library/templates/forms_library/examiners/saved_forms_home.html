@@ -1,0 +1,316 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>الاستمارات المحفوظة</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f3f6fa;
+            color: #24374a;
+            font-family: Calibri, Arial, sans-serif;
+        }
+
+        .with-back > .wb-add { flex: none; align-self: stretch; display: inline-flex; align-items: center; margin: 0 !important; }
+        .container {
+            max-width: 1250px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .page-header {
+            background: #194d72;
+            color: white;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .page-header h1 {
+            margin: 0 0 10px;
+            font-size: 27px;
+        }
+
+        .page-header p {
+            margin: 0;
+            font-size: 16px;
+        }
+
+        .folders-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 20px;
+        }
+
+        .folder-card {
+            background: white;
+            border: 1px solid #e1e7ef;
+            border-radius: 14px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,.05);
+        }
+
+        .folder-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            color: #194d72;
+            font-size: 22px;
+            font-weight: bold;
+            margin-bottom: 22px;
+        }
+
+        .folder-icon {
+            font-size: 34px;
+        }
+
+        .subject-link {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 14px;
+            background: #edf4fa;
+            border-radius: 9px;
+            color: #194d72;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        .subject-link:hover {
+            background: #dcecf8;
+        }
+
+        .subject-link.locked { background: #f1f5f9; color: #94a3b8; cursor: not-allowed; opacity: .75; }
+        .subject-link.locked .count { background: #cbd5e1; color: #64748b; }
+        .subject-link.mine { background: #e6f6ee; color: #14532d; box-shadow: inset 0 0 0 2px #22c55e; }
+        .subject-link.mine .count { background: #15803d; }
+        .own-note { margin: 0 0 16px; padding: 10px 14px; border-radius: 12px; background: #ecfeff; border: 1px solid #a5f3fc; color: #155e75; font-weight: bold; font-size: 14px; }
+        .count {
+            background: #194d72;
+            color: white;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+        }
+
+        .empty {
+            color: #64748b;
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 9px;
+            padding: 18px;
+            text-align: center;
+        }
+
+        .back-link {
+            display: inline-flex;
+            margin-top: 25px;
+            background: #64748b;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        @media (max-width: 700px) {
+            .folders-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+.breadcrumb {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.breadcrumb a {
+    color: #ffffff;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.breadcrumb a:hover {
+    text-decoration: underline;
+}
+
+.page-header .breadcrumb {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.page-header .breadcrumb a {
+    color: #ffffff !important;
+    text-decoration: underline !important;
+    text-underline-offset: 4px;
+    cursor: pointer;
+}
+
+.page-header .breadcrumb a:hover {
+    color: #dbeafe !important;
+}
+
+
+/* أزرار التنقل أعلى الصفحة */
+.page-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin: -10px 0 22px;
+}
+
+.nav-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #64748b;
+    color: white;
+    padding: 11px 18px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.nav-button:hover {
+    background: #475569;
+}
+
+.home-button {
+    background: #194d72;
+    font-size: 20px;
+    padding: 8px 14px;
+}
+
+.team-button { background: #0f7f86; gap: 8px; }
+.team-button:hover { background: #0b6a70; }
+.add-button { background: #16a34a; gap: 8px; }
+.add-button:hover { background: #15803d; }
+
+.home-button:hover {
+    background: #123a57;
+}
+
+    </style>
+
+<!-- خط موحّد لجميع نصوص الواجهة -->
+<style>
+    html body,
+    html body *,
+    html body input,
+    html body select,
+    html body textarea,
+    html body button {
+        font-family: Calibri, "Segoe UI", Arial, sans-serif !important;
+    }
+</style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+
+<body>
+{% include "dashboard/_user_bar.html" %}
+<div class="container">
+
+    
+
+<div class="page-header">
+    <h1>📁 الاستمارات المحفوظة</h1>
+
+</div>
+
+
+<div class="with-back"><nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=team_id %}<span class="sep">‹</span><span class="current">الاستمارات المحفوظة</span></nav><a href="{% url 'team_detail' team_id %}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a><a href="{% url 'physics_form' team_id %}" class="nav-button add-button wb-add" title="إضافة استمارة فحص وتدقيق">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+        <span>إضافة استمارة</span>
+    </a><a href="{% url 'evidence_box' team_id %}" class="nav-button wb-add ev-box-btn" title="صندوق الأدلة: صور وملفات الأدلة الموثقة في الاستمارات">🗂 <span>صندوق الأدلة</span></a></div>
+<style>
+    .ev-box-btn { background: #0e7490 !important; color: #fff !important; gap: 6px; }
+    /* الهاتف: زرا «إضافة استمارة» و«صندوق الأدلة» بحجم معتدل في سطر واحد تحت مسار التنقل */
+    @media (max-width: 700px) {
+        .with-back { flex-wrap: wrap !important; }
+        .with-back > .crumbs { flex: 1 1 calc(100% - 64px) !important; }
+        .with-back > .wb-add { flex: 1 1 calc(50% - 6px) !important; align-self: auto !important; justify-content: center !important;
+            min-height: 44px !important; height: 44px !important; padding: 0 10px !important; font-size: 15px !important; border-radius: 12px !important; box-sizing: border-box; }
+        .with-back > .wb-add svg { width: 16px; height: 16px; }
+    }
+</style>
+
+
+
+
+
+{% if only_own %}<p class="own-note">🔒 تظهر لك استماراتك المحفوظة فقط، وتبقى بقية المجلدات مجمدة.</p>{% endif %}
+<div class="folders-grid">    
+    <!-- مجلد العلوم التطبيقية -->
+    <div class="folder-card">
+        <div class="folder-title">
+            <span class="folder-icon">📁</span>
+            <span>العلوم التطبيقية</span>
+        </div>
+
+        {% for item in applied_subjects %}
+        {% if item.locked %}
+        <span class="subject-link locked" title="مجمّد: لا توجد لك استمارات محفوظة في هذه المادة">
+            <span>🔒 {{ item.name }}</span>
+            <span class="count">مجمّد</span>
+        </span>
+        {% else %}
+        <a href="{% url 'saved_physics_forms' team_id %}?subject={{ item.key }}"
+           class="subject-link{% if only_own %} mine{% endif %}">
+            <span>📄 {{ item.name }}</span>
+            <span class="count">{{ item.count }} استمارة</span>
+        </a>
+        {% endif %}
+        {% endfor %}
+
+    </div>
+
+    <!-- مجلد العلوم الإنسانية -->
+    <div class="folder-card">
+        <div class="folder-title">
+            <span class="folder-icon">📁</span>
+            <span>العلوم الإنسانية</span>
+        </div>
+
+        {% for item in humanities_subjects %}
+        {% if item.locked %}
+        <span class="subject-link locked" title="مجمّد: لا توجد لك استمارات محفوظة في هذه المادة">
+            <span>🔒 {{ item.name }}</span>
+            <span class="count">مجمّد</span>
+        </span>
+        {% else %}
+        <a href="{% url 'saved_physics_forms' team_id %}?subject={{ item.key }}"
+           class="subject-link{% if only_own %} mine{% endif %}">
+            <span>📄 {{ item.name }}</span>
+            <span class="count">{{ item.count }} استمارة</span>
+        </a>
+        {% endif %}
+        {% empty %}
+        <div class="empty-folder">
+            ستظهر استمارات المواد هنا بعد إضافتها.
+        </div>
+        {% endfor %}
+    </div>
+
+</div>
+<!-- نهاية حاوية المجلدين -->
+
+
+
+
+</div>
+</body>
+</html>

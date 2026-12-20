@@ -1,0 +1,37 @@
+<article class="doc-card" data-name="{{ doc.name }}">
+    <div class="dc-top">
+        <span class="dc-ic" aria-hidden="true">{{ doc.icon|default:"📄" }}</span>
+        <div class="dc-text">
+            <h3 class="dc-name">{{ doc.name }}</h3>
+            <div class="dc-fmts">
+                {% if doc.word_file %}<span class="fmt fmt-w">Word</span>{% endif %}
+                {% if doc.pdf_file or doc.word_file %}<span class="fmt fmt-p">PDF</span>{% endif %}
+            </div>
+        </div>
+        {% if user.is_superuser %}
+        <div class="dc-admin">
+            <a class="dc-adm dc-edit" title="تعديل الاستمارة" aria-label="تعديل {{ doc.name }}" href="/admin/forms_library/blankform/{{ doc.id }}/change/?from=library">✏️</a>
+            <a class="dc-adm dc-del" title="حذف الاستمارة" aria-label="حذف {{ doc.name }}" href="/admin/forms_library/blankform/{{ doc.id }}/delete/?from=library">🗑</a>
+        </div>
+        {% endif %}
+    </div>
+
+    {% if doc.pdf_file or doc.word_file %}
+    <div class="doc-actions">
+        <a class="act act-view" href="{% url 'download_blank_form' doc.id 'pdf' %}?inline=1" target="_blank" rel="noopener" title="معاينة">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+            معاينة
+        </a>
+        {% if doc.word_file %}
+        <a class="act act-word" href="{% url 'download_blank_form' doc.id 'word' %}" title="تنزيل Word"><b>W</b> Word</a>
+        {% endif %}
+        <a class="act act-pdf" href="{% url 'download_blank_form' doc.id 'pdf' %}" title="تنزيل PDF"><b>⬇</b> PDF</a>
+        <button type="button" class="act act-print" title="طباعة" aria-label="طباعة {{ doc.name }}"
+                onclick="printDocument('{% url 'download_blank_form' doc.id 'pdf' %}?inline=1', this)">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        </button>
+    </div>
+    {% else %}
+    <div class="dc-missing">لم يُرفع الملف بعد</div>
+    {% endif %}
+</article>

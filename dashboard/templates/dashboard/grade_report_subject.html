@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كشف تعديل الدرجات – {{ subject_name }} – {{ team.name }}</title>
+    {% include "dashboard/_report_styles.html" %}
+    <style>
+        .stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+
+        .stat {
+            background: #f4f8fc;
+            border: 1px solid #dbe8f3;
+            border-radius: 12px;
+            padding: 10px 16px;
+            font-size: 14px;
+            color: #66788a;
+        }
+
+        .stat strong {
+            display: block;
+            font-size: 22px;
+            color: #0a2740;
+        }
+
+        .table-tools {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .search-input {
+            flex: 1;
+            min-width: 220px;
+        }
+
+        .page-size {
+            color: #66788a;
+            font-size: 14px;
+        }
+
+        .page-size select {
+            padding: 7px 10px;
+            border: 1px solid #d5dee8;
+            border-radius: 8px;
+        }
+
+        .table-wrap { overflow-x: auto; }
+
+        table.data {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+
+        table.data th,
+        table.data td {
+            padding: 10px 10px;
+            border-bottom: 1px solid #e6edf4;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        table.data td.wrap { white-space: normal; }
+
+        table.data th {
+            position: sticky;
+            top: 0;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        table.data th .arrow {
+            font-size: 11px;
+            color: #9aa8b6;
+            margin-inline-start: 4px;
+        }
+
+        table.data th.sorted .arrow { color: #0f7f86; }
+
+        table.data td.num,
+        table.data th.num { text-align: center; }
+
+        .delta {
+            display: inline-block;
+            padding: 1px 8px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: bold;
+            background: #e7f6f6;
+            color: #0f7f86;
+            direction: ltr;
+            unicode-bidi: isolate;
+        }
+
+        .delta.down { background: #fdecec; color: #b42318; }
+
+        .reason {
+            display: inline-block;
+            min-width: 28px;
+            text-align: center;
+            padding: 1px 8px;
+            border-radius: 8px;
+            background: #eef2f6;
+            font-weight: bold;
+        }
+
+        .pager {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-top: 14px;
+            color: #66788a;
+            font-size: 14px;
+        }
+
+        .pager-buttons { display: flex; gap: 6px; }
+
+        .pager button {
+            min-width: 36px;
+            padding: 6px 10px;
+            border: 1px solid #d5dee8;
+            border-radius: 8px;
+            background: white;
+            cursor: pointer;
+            font-weight: bold;
+            color: #134468;
+        }
+
+        .pager button.current {
+            background: #134468;
+            border-color: #134468;
+            color: white;
+        }
+
+        .pager button[disabled] { opacity: .4; cursor: default; }
+
+        .empty {
+            text-align: center;
+            color: #66788a;
+            padding: 30px;
+        }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" with page_title="كشف تعديل الدرجات – "|add:subject_name %}
+
+<main>
+    <div class="with-back"><nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=team.id %}<span class="sep">‹</span><a href="{% url 'grade_adjustments_report' team.id %}?{{ query }}">الكشوف</a><span class="sep">‹</span><a href="{% url 'grade_adjustments_names' team.id %}?{{ query }}">كشف أسماء الطلبة المعدلة درجاتهم</a><span class="sep">‹</span><span class="current">{{ subject_name }}</span></nav><a href="{{ my_team_url|default:'/' }}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a></div>
+    <div class="toolbar">
+        <a href="{% url 'grade_adjustments_names' team.id %}?{{ query }}" class="btn">↩ قائمة المواد</a>
+        <span class="spacer"></span>
+        {% if rows %}
+        <button type="button" class="btn pv-open" title="معاينة الكشف بالقالب الرسمي">👁 معاينة</button>
+        <a href="{% url 'grade_adjustments_print' team.id subject %}?{{ query }}"
+           target="_blank" rel="noopener" class="btn btn-dark" title="تصدير الكشف بالقالب الرسمي (طباعة أو حفظ PDF)">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            تصدير بالقالب الرسمي
+        </a>
+        {% endif %}
+    </div>
+
+    <section class="panel">
+        <h2>كشف أسماء الطلبة المعدلة درجاتهم – {{ subject_name }}</h2>
+        <p class="sub">العام الدراسي {{ academic_year|ar_year }} · الفصل الدراسي {{ semester_name }} · يتحدث تلقائيًا من استمارات الفحص والتدقيق</p>
+
+        <div class="stats">
+            <div class="stat"><strong>{{ rows|length }}</strong>حالة تعديل</div>
+            <div class="stat"><strong>{{ students_count }}</strong>طالبًا</div>
+            <div class="stat"><strong>{{ schools_count }}</strong>مدرسة</div>
+        </div>
+
+        {% if rows %}
+        <div class="table-tools">
+            <input type="search" class="search-input" id="search"
+                   placeholder="ابحث باسم الطالب أو رقم الجلوس أو المدرسة أو الأداة...">
+            <label class="page-size">
+                عدد الصفوف
+                <select id="page-size">
+                    <option value="10">10</option>
+                    <option value="25" selected>25</option>
+                    <option value="50">50</option>
+                    <option value="0">الكل</option>
+                </select>
+            </label>
+        </div>
+
+        <div class="table-wrap">
+            <table class="data" id="report-table">
+                <thead>
+                    <tr>
+                        <th class="num" data-type="num">م<span class="arrow">↕</span></th>
+                        <th data-type="text">اسم الطالب<span class="arrow">↕</span></th>
+                        <th class="num" data-type="text">رقم الجلوس<span class="arrow">↕</span></th>
+                        <th data-type="text">المدرسة<span class="arrow">↕</span></th>
+                        <th class="num" data-type="num">قبل<span class="arrow">↕</span></th>
+                        <th class="num" data-type="num">بعد<span class="arrow">↕</span></th>
+                        <th class="num" data-type="num">الفرق<span class="arrow">↕</span></th>
+                        <th class="num" data-type="text">سبب التعديل<span class="arrow">↕</span></th>
+                        <th data-type="text">أداة التقويم<span class="arrow">↕</span></th>
+                        <th data-type="text">المعلم<span class="arrow">↕</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in rows %}
+                    <tr>
+                        <td class="num">{{ forloop.counter }}</td>
+                        <td class="wrap">{{ row.student }}</td>
+                        <td class="num">{{ row.seat }}</td>
+                        <td class="wrap">{{ row.school }}</td>
+                        <td class="num">{{ row.before }}</td>
+                        <td class="num">{{ row.after }}</td>
+                        <td class="num" data-value=""><span class="delta"></span></td>
+                        <td class="num"><span class="reason">{{ row.reason }}</span></td>
+                        <td>{{ row.tool }}</td>
+                        <td class="wrap">{{ row.teacher|default:"—" }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <div class="pager">
+            <span id="pager-info"></span>
+            <div class="pager-buttons" id="pager-buttons"></div>
+        </div>
+        {% else %}
+        <p class="empty">لا توجد حالات تعديل درجات في {{ subject_name }} للفصل المختار.</p>
+        {% endif %}
+    </section>
+</main>
+
+{% if rows %}
+<script>
+(function () {
+    const table = document.getElementById("report-table");
+    const tbody = table.tBodies[0];
+    const allRows = Array.from(tbody.rows);
+    const search = document.getElementById("search");
+    const pageSizeSelect = document.getElementById("page-size");
+    const info = document.getElementById("pager-info");
+    const buttons = document.getElementById("pager-buttons");
+
+    // حساب الفرق بين الدرجتين
+    allRows.forEach(function (row) {
+        const before = parseFloat(row.cells[4].textContent);
+        const after = parseFloat(row.cells[5].textContent);
+        const cell = row.cells[6];
+        if (!isNaN(before) && !isNaN(after)) {
+            const diff = Math.round((after - before) * 100) / 100;
+            cell.dataset.value = diff;
+            const badge = cell.querySelector(".delta");
+            badge.textContent = (diff > 0 ? "+" : "") + diff;
+            if (diff < 0) badge.classList.add("down");
+        }
+    });
+
+    let rows = allRows.slice();
+    let page = 1;
+    let sortIndex = null;
+    let sortAsc = true;
+
+    function cellValue(row, index, type) {
+        const cell = row.cells[index];
+        const raw = cell.dataset.value !== undefined && cell.dataset.value !== ""
+            ? cell.dataset.value : cell.textContent.trim();
+        return type === "num" ? (parseFloat(raw) || 0) : raw;
+    }
+
+    function render() {
+        const text = search.value.trim().toLowerCase();
+        rows = allRows.filter(function (row) {
+            return !text || row.textContent.toLowerCase().includes(text);
+        });
+
+        if (sortIndex !== null) {
+            const type = table.tHead.rows[0].cells[sortIndex].dataset.type;
+            rows.sort(function (a, b) {
+                const x = cellValue(a, sortIndex, type);
+                const y = cellValue(b, sortIndex, type);
+                const result = type === "num" ? x - y : String(x).localeCompare(String(y), "ar");
+                return sortAsc ? result : -result;
+            });
+        }
+
+        const size = parseInt(pageSizeSelect.value, 10) || rows.length || 1;
+        const pages = Math.max(1, Math.ceil(rows.length / size));
+        page = Math.min(page, pages);
+
+        tbody.innerHTML = "";
+        rows.slice((page - 1) * size, page * size).forEach(function (row) {
+            tbody.appendChild(row);
+        });
+
+        info.textContent = rows.length
+            ? "عرض " + ((page - 1) * size + 1) + "–" + Math.min(page * size, rows.length) + " من " + rows.length
+            : "لا توجد نتائج مطابقة";
+
+        buttons.innerHTML = "";
+        function add(label, target, disabled, current) {
+            const b = document.createElement("button");
+            b.type = "button";
+            b.textContent = label;
+            b.disabled = disabled;
+            if (current) b.className = "current";
+            b.onclick = function () { page = target; render(); };
+            buttons.appendChild(b);
+        }
+        if (pages > 1) {
+            add("السابق", page - 1, page === 1, false);
+            for (let p = 1; p <= pages; p++) add(String(p), p, false, p === page);
+            add("التالي", page + 1, page === pages, false);
+        }
+    }
+
+    Array.from(table.tHead.rows[0].cells).forEach(function (th, index) {
+        th.addEventListener("click", function () {
+            sortAsc = sortIndex === index ? !sortAsc : true;
+            sortIndex = index;
+            Array.from(table.tHead.rows[0].cells).forEach(function (c) {
+                c.classList.remove("sorted");
+                c.querySelector(".arrow").textContent = "↕";
+            });
+            th.classList.add("sorted");
+            th.querySelector(".arrow").textContent = sortAsc ? "↑" : "↓";
+            render();
+        });
+    });
+
+    search.addEventListener("input", function () { page = 1; render(); });
+    pageSizeSelect.addEventListener("change", function () { page = 1; render(); });
+
+    render();
+})();
+</script>
+{% endif %}
+{% include "dashboard/_preview_modal.html" %}
+</body>
+</html>

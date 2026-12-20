@@ -1,0 +1,63 @@
+{% comment %}
+نافذة معاينة الكشوف بالقالب الرسمي. أي زر يحمل الصنف pv-open يفتح المعاينة:
+  data-preview-url="..."  أو يأخذ رابط العنصر الذي يليه مباشرة (زر الطباعة).
+{% endcomment %}
+<div class="kpv" id="kpv" hidden role="dialog" aria-modal="true" aria-label="معاينة الكشف">
+    <div class="kpv-box">
+        <div class="kpv-head">
+            <strong>👁 معاينة الكشف بالقالب الرسمي</strong>
+            <span class="kpv-title" id="kpv-title"></span>
+            <a class="kpv-btn kpv-print" id="kpv-print" href="#" target="_blank" rel="noopener">🖨 طباعة</a>
+            <button type="button" class="kpv-btn kpv-close" id="kpv-close">إغلاق</button>
+        </div>
+        <div class="kpv-body">
+            <div class="kpv-loading" id="kpv-loading">جارٍ تجهيز الكشف… قد يستغرق ذلك بضع ثوانٍ</div>
+            <iframe id="kpv-frame" title="الكشف"></iframe>
+        </div>
+    </div>
+</div>
+<style>
+    .pv-open { display: inline-flex; align-items: center; gap: 6px; background: #0f7f86 !important; color: #fff !important; border: none; cursor: pointer; font-family: inherit; }
+    .pv-open:hover { background: #0b6a70 !important; }
+    .kpv { position: fixed; inset: 0; z-index: 1000; background: rgba(15,23,42,.6); display: flex; align-items: center; justify-content: center; padding: 18px; }
+    .kpv[hidden] { display: none; }
+    .kpv-box { background: #fff; border-radius: 14px; width: min(1150px, 100%); height: 100%; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.35); }
+    .kpv-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid #e2e8f0; background: #f8fafc; }
+    .kpv-head strong { font-size: 16px; color: #0a2740; }
+    .kpv-title { flex: 1; color: #475569; font-size: 14px; }
+    .kpv-btn { border: none; border-radius: 8px; padding: 8px 14px; font-weight: bold; font-size: 14px; color: #fff !important; text-decoration: none; cursor: pointer; font-family: inherit; }
+    .kpv-print { background: #111; }
+    .kpv-close { background: #64748b; }
+    .kpv-body { position: relative; flex: 1; }
+    .kpv-body iframe { width: 100%; height: 100%; border: 0; }
+    .kpv-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #475569; font-size: 16px; font-weight: bold; }
+    @media (max-width: 800px) { .kpv { padding: 0; } .kpv-box { border-radius: 0; } }
+</style>
+<script>
+(function () {
+    var box = document.getElementById("kpv"), frame = document.getElementById("kpv-frame"),
+        loading = document.getElementById("kpv-loading"), printBtn = document.getElementById("kpv-print");
+    function close() { box.hidden = true; frame.removeAttribute("src"); }
+    document.querySelectorAll(".pv-open").forEach(function (btn) {
+        btn.addEventListener("click", function (e) {
+            e.preventDefault();
+            var url = btn.dataset.previewUrl;
+            if (!url) {
+                var next = btn.nextElementSibling;
+                url = next && next.getAttribute("href");
+            }
+            if (!url) return;
+            document.getElementById("kpv-title").textContent = btn.dataset.title || document.title;
+            printBtn.href = url;
+            loading.style.display = "flex";
+            frame.onload = function () { loading.style.display = "none"; };
+            // المعاينة فقط: لا تُفتح نافذة الطباعة داخل المعاينة
+            frame.src = url + (url.indexOf("?") === -1 ? "?" : "&") + "preview=1";
+            box.hidden = false;
+        });
+    });
+    document.getElementById("kpv-close").addEventListener("click", close);
+    box.addEventListener("click", function (e) { if (e.target === box) close(); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !box.hidden) close(); });
+})();
+</script>

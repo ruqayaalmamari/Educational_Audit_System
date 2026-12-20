@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>كشف بعدد الاستمارات المتضمنة للملحوظات الفنية – {{ team.name }}</title>
+    {% include "dashboard/_report_styles.html" %}
+    <style>
+        .stats { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0 16px; }
+        .stat {
+            background: #f4f8fc; border: 1px solid #dbe8f3; border-radius: 12px;
+            padding: 10px 16px; font-size: 14px; color: #66788a;
+        }
+        .stat strong { display: block; font-size: 22px; color: #0a2740; }
+        .table-tools { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+        .search-input { flex: 1; min-width: 220px; }
+        .table-tools select {
+            padding: 9px 12px; border: 1px solid #d5dee8; border-radius: 10px;
+            font-size: 15px; background: white; min-width: 200px;
+        }
+        .table-wrap { overflow-x: auto; border: 1px solid #e1e8f0; border-radius: 12px; }
+        table.report { width: 100%; border-collapse: collapse; font-size: 14px; }
+        table.report th, table.report td {
+            padding: 10px; border: 1px solid #e6edf4; vertical-align: middle;
+        }
+        table.report thead th {
+            background: #eaf1f9; color: #0e3354; text-align: center;
+            position: sticky; top: 0;
+        }
+        td.center, th.center { text-align: center; }
+        .export-group { display: flex; gap: 8px; }
+        .btn-word { background: #1b5a86; }
+        .btn-pdf { background: #b42318; }
+        .icon-btn { padding: 10px 12px; background: #111; }
+        .empty { text-align: center; color: #66788a; padding: 30px; }
+        td.num { text-align: center; background: #f4f8fc; font-weight: bold; width: 50px; }
+        td.subject { font-weight: bold; color: #0e3354; }
+        td.cnt { text-align: center; font-size: 17px; font-weight: bold; color: #0a2740; width: 150px; }
+        .bar { height: 10px; border-radius: 999px; background: #e5e7eb; overflow: hidden; }
+        .bar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #0f7f86, #134468); }
+        .pct { font-size: 12px; color: #66788a; margin-top: 4px; }
+        tfoot td { background: #eef7ea; font-weight: bold; color: #b42318; text-align: center; font-size: 16px; }
+        tfoot td.label { color: #0e3354; }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" with page_title="كشف بعدد الاستمارات المتضمنة للملحوظات الفنية" %}
+
+<main>
+    <div class="with-back"><nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=team.id %}<span class="sep">‹</span><a href="{% url 'grade_adjustments_report' team.id %}?{{ query }}">الكشوف</a><span class="sep">‹</span><span class="current">كشف بعدد الاستمارات المتضمنة للملحوظات الفنية</span></nav><a href="{{ my_team_url|default:'/' }}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a></div>
+    <div class="toolbar">
+        <span class="spacer"></span>
+        <form method="get" class="period-form">
+            <label>
+                المدرسة
+                <select name="school" onchange="this.form.submit()">
+                    <option value="">جميع مدارس الفريق</option>
+                    {% for id, name in schools %}
+                    <option value="{{ id }}" {% if id|stringformat:"s" == school_id %}selected{% endif %}>{{ name }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label>
+                الفصل الدراسي
+                <select name="semester" onchange="this.form.submit()">
+                    <option value="first" {% if semester == "first" %}selected{% endif %}>الأول</option>
+                    <option value="second" {% if semester == "second" %}selected{% endif %}>الثاني</option>
+                </select>
+            </label>
+            <label>
+                العام الدراسي
+                <select name="year" onchange="this.form.submit()">
+                    {% for year in years %}
+                    <option value="{{ year }}" {% if year == academic_year %}selected{% endif %}>{{ year|ar_year }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </form>
+    </div>
+
+    <section class="panel">
+        <div class="toolbar" style="margin-bottom: 0;">
+            <div>
+                <h2>{{ count_title }}</h2>
+                <p class="sub" style="margin: 0;">{{ subtitle }} · يتحدث تلقائيًا من ملاحظات أدوات التقويم في استمارات الفحص والتدقيق</p>
+            </div>
+            <span class="spacer"></span>
+            {% if groups %}
+            <div class="export-group">
+                <a href="{% url 'technical_notes_export' team.id 'count' 'word' %}?{{ summary_query }}"
+                   class="btn btn-word" title="تصدير بقالب Word الرسمي">⬇ Word</a>
+                <a href="{% url 'technical_notes_export' team.id 'count' 'pdf' %}?{{ summary_query }}"
+                   class="btn btn-pdf" title="تصدير PDF بالقالب الرسمي">⬇ PDF</a>
+                <button type="button" class="btn pv-open" title="معاينة الكشف بالقالب الرسمي">👁 معاينة</button>
+                <a href="{% url 'technical_notes_export' team.id 'count' 'pdf' %}?{{ summary_query }}&inline=1"
+                   target="_blank" rel="noopener" class="btn icon-btn" title="طباعة">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                </a>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="stats">
+            <div class="stat"><strong>{{ notes_total }}</strong>استمارة تتضمن ملحوظات</div>
+            <div class="stat"><strong>{{ audits_total }}</strong>إجمالي الاستمارات</div>
+            <div class="stat"><strong>{{ groups|length }}</strong>مادة</div>
+        </div>
+
+        {% if groups %}
+        <div class="table-wrap">
+            <table class="report">
+                <thead>
+                    <tr>
+                        <th class="center">م</th>
+                        <th>المادة</th>
+                        <th class="center">عدد الاستمارات التي تتضمن ملحوظات فنية تحتاج إلى تطوير</th>
+                        <th style="min-width: 260px;">من استمارات المادة</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for g in bars %}
+                    <tr>
+                        <td class="num">{{ forloop.counter }}</td>
+                        <td class="subject">
+                            <a href="{% url 'technical_notes_list' team.id %}?{{ summary_query }}#{{ g.key }}" style="color: inherit; text-decoration: none;">{{ g.name }}</a>
+                        </td>
+                        <td class="cnt">{{ g.count }}</td>
+                        <td>
+                            <div class="bar"><span style="width: {{ g.percent }}%"></span></div>
+                            <div class="pct">{{ g.count }} من {{ g.audits }} استمارة ({{ g.percent }}%)</div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+                <tfoot>
+                    <tr>
+                        <td class="label" colspan="2">المجموع</td>
+                        <td>{{ notes_total }}</td>
+                        <td>من {{ audits_total }} استمارة</td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty">لا توجد استمارات تتضمن ملحوظات فنية للفصل المختار.</p>
+        {% endif %}
+    </section>
+</main>
+
+{% include "dashboard/_preview_modal.html" %}
+</body>
+</html>

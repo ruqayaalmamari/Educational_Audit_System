@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>تقرير نتائج فحص المدرسة{% if school %} – {{ school.name }}{% endif %}</title>
+    {% include "dashboard/_report_styles.html" %}
+    <style>
+        .sr-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; background: #fff; border: 1px solid #e3edf3; border-radius: 16px; padding: 12px 14px; margin: 0 0 14px; box-shadow: 0 6px 16px rgba(10,39,64,.06); }
+        .sr-bar label { display: grid; gap: 3px; font-size: 12px; font-weight: bold; color: #475569; }
+        .sr-bar label.w { flex: 1 1 280px; }
+        .sr-bar select { font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; }
+        .sr-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+        .sr-btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 16px; border-radius: 10px; font: inherit; font-weight: bold; font-size: 14px; cursor: pointer; text-decoration: none; border: 1px solid transparent; }
+        .sr-btn.word { background: #e8f0fe; color: #1d4ed8 !important; border-color: #bfd3fb; }
+        .sr-btn.pdf { background: #fdecec; color: #b91c1c !important; border-color: #f8c4c4; }
+        .sr-btn.mail { background: #e9f8fb; color: #0e7490 !important; border-color: #bfe7ee; }
+        .sr-btn.wa { background: #e7f8ee; color: #15803d !important; border-color: #b7e8c8; }
+        .sr-btn.print { background: #0a2740; color: #fff !important; margin-inline-start: auto; }
+        .sr-btn:hover { filter: brightness(.97); }
+
+        .sr-sheet { background: #fff; border: 1px solid #e3edf3; border-radius: 18px; padding: 22px 26px; box-shadow: 0 8px 20px rgba(10,39,64,.07); }
+        .sr-head { display: flex; align-items: center; gap: 16px; border-bottom: 3px solid #0f7f86; padding-bottom: 12px; margin-bottom: 14px; }
+        .sr-head img { height: 70px; }
+        .sr-head .t { flex: 1; text-align: center; }
+        .sr-head h1 { margin: 0; font-size: 21px; color: #0a2740; }
+        .sr-head h2 { margin: 4px 0 0; font-size: 18px; color: #0f7f86; }
+        .sr-head p { margin: 4px 0 0; font-size: 13px; color: #64748b; }
+        .sr-info { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+        .sr-info div { background: #f8fafc; border: 1px solid #eef2f6; border-radius: 10px; padding: 8px 12px; font-size: 12.5px; color: #64748b; }
+        .sr-info b { display: block; font-size: 15px; color: #0a2740; margin-top: 2px; }
+        .sr-h { font-size: 16px; color: #0a2740; margin: 18px 0 8px; display: flex; align-items: center; gap: 8px; }
+        .sr-h::before { content: ""; width: 5px; height: 18px; border-radius: 3px; background: #0f7f86; }
+        .sr-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+        .sr-kpi { border: 1px solid #e3edf3; border-radius: 14px; padding: 10px 12px; border-top: 4px solid var(--c, #0f7f86); }
+        .sr-kpi .l { font-size: 12.5px; color: #64748b; font-weight: bold; }
+        .sr-kpi .v { font-size: 24px; font-weight: 900; color: #0a2740; margin-top: 2px; }
+        .sr-kpi .bar { height: 6px; border-radius: 999px; background: #e2e8f0; margin-top: 6px; overflow: hidden; }
+        .sr-kpi .bar i { display: block; height: 100%; background: var(--c); }
+        .sr-sum { background: #f0fbfa; border: 1px solid #c9ece8; border-radius: 14px; padding: 10px 16px; margin: 0; }
+        .sr-sum li { margin: 4px 0; font-size: 14.5px; line-height: 1.7; color: #0a2740; }
+        .sr-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+        .sr-table th { background: #0f7f86; color: #fff; padding: 8px 6px; font-size: 13px; }
+        .sr-table td { border-bottom: 1px solid #e8eef3; padding: 7px 6px; text-align: center; }
+        .sr-table td:first-child { text-align: right; font-weight: bold; color: #0a2740; }
+        .sr-table tbody tr:nth-child(even) td { background: #f8fafc; }
+        .sr-table tfoot td { background: #e0f2fe; font-weight: 900; color: #0a2740; border: 0; }
+        .sr-cov { display: inline-flex; align-items: center; gap: 6px; min-width: 90px; }
+        .sr-cov i { flex: 1; height: 6px; border-radius: 999px; background: #e2e8f0; overflow: hidden; display: block; }
+        .sr-cov i b { display: block; height: 100%; background: #16a34a; }
+        .sr-cov.mid i b { background: #f59e0b; }
+        .sr-cov.low i b { background: #dc2626; }
+        .sr-cov span { font-size: 12px; font-weight: bold; color: #334155; min-width: 34px; }
+        .sr-hi { background: #fef3c7 !important; font-weight: bold; color: #92400e; }
+        .sr-reasons { display: grid; gap: 6px; }
+        .sr-rs { display: grid; grid-template-columns: 220px minmax(0, 1fr) 80px; gap: 10px; align-items: center; font-size: 13.5px; }
+        .sr-rs .bar { height: 14px; border-radius: 999px; background: #f1f5f9; overflow: hidden; }
+        .sr-rs .bar i { display: block; height: 100%; background: #0f7f86; border-radius: 999px; }
+        .sr-rs .n { font-weight: bold; color: #0a2740; text-align: left; }
+        .sr-notes { display: grid; gap: 10px; }
+        .sr-ng { border: 1px solid #e8eef3; border-radius: 12px; padding: 8px 14px; }
+        .sr-ng h4 { margin: 0 0 4px; font-size: 14px; color: #0f7f86; }
+        .sr-ng ul { margin: 0; padding-inline-start: 18px; }
+        .sr-ng li { font-size: 13.5px; margin: 3px 0; color: #334155; }
+        .sr-ng li small { color: #94a3b8; margin-inline-start: 6px; }
+        .sr-dt { margin: 0 0 14px; border: 1px solid #e3edf3; border-radius: 14px; padding: 10px 12px; break-inside: avoid-page; }
+        .sr-dt h4 { margin: 0 0 8px; font-size: 15px; color: #0f7f86; }
+        .sr-dt h4 small { color: #64748b; font-weight: normal; font-size: 12.5px; margin-inline-start: 6px; }
+        .sr-tt th { background: #e6f4f5; color: #0a2740; }
+        .sr-tt td { vertical-align: top; font-size: 13px; }
+        .sr-tt td.sr-l { text-align: right; }
+        .sr-ex, .sr-pend { display: block; font-weight: normal; font-size: 11.5px; color: #64748b; margin-top: 2px; }
+        .sr-pend { color: #b45309; }
+        .sr-adj { padding: 3px 0; border-bottom: 1px dashed #e2e8f0; line-height: 1.6; }
+        .sr-adj:last-child, .sr-note:last-child { border-bottom: 0; }
+        .sr-adj .g { font-weight: bold; color: #b45309; background: #fef3c7; border-radius: 6px; padding: 0 6px; white-space: nowrap; }
+        .sr-adj .r { display: block; color: #64748b; font-size: 12px; }
+        .sr-note { padding: 3px 0; border-bottom: 1px dashed #e2e8f0; line-height: 1.6; }
+        .sr-note b { color: #0a2740; }
+        .sr-ok { color: #15803d; font-size: 12.5px; }
+        .sr-pl { margin: 8px 0 0; font-size: 13px; color: #92400e; background: #fffbeb; border-radius: 8px; padding: 6px 10px; }
+        .sr-rec { background: #fffbeb; border-color: #fde68a; }
+        .sr-po { background: #fffbeb; border-color: #fde68a; }
+        .sr-po h4 { color: #92400e; }
+        .sr-po ul { margin: 0; padding-inline-start: 18px; display: grid; gap: 3px; font-size: 13.5px; color: #334155; }
+        .sr-sign { display: flex; justify-content: space-between; margin-top: 22px; font-size: 14px; font-weight: bold; color: #0a2740; }
+        .sr-foot { font-size: 12px; color: #94a3b8; margin-top: 8px; }
+        .sr-empty { text-align: center; padding: 30px; background: #fff; border: 1px dashed #cbd5e1; border-radius: 16px; color: #64748b; }
+        .msg { padding: 10px 14px; border-radius: 10px; margin: 0 0 12px; font-weight: bold; background: #dcfce7; color: #166534; }
+        .msg.error { background: #fee2e2; color: #991b1b; }
+        .msg.warning { background: #fef3c7; color: #92400e; }
+        .sr-dlg { border: 0; border-radius: 18px; padding: 0; width: min(480px, 94vw); box-shadow: 0 24px 60px rgba(10,39,64,.3); }
+        .sr-dlg::backdrop { background: rgba(10,39,64,.45); }
+        .sr-dlg form, .sr-dlg .in { padding: 18px 20px; display: grid; gap: 10px; }
+        .sr-dlg h3 { margin: 0; font-size: 17px; color: #0a2740; }
+        .sr-dlg p { margin: 0; font-size: 13px; color: #64748b; }
+        .sr-dlg input[type=email] { font: inherit; padding: 9px 12px; border: 1px solid #cbd5e1; border-radius: 10px; }
+        .sr-dlg .row { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+        .sr-dlg .row button, .sr-dlg .rep { font: inherit; font-weight: bold; padding: 8px 14px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; }
+        .sr-dlg .row button.go { background: #0f7f86; color: #fff; border-color: #0f7f86; }
+        .sr-dlg .rep { display: flex; justify-content: space-between; align-items: center; width: 100%; text-align: right; background: #f0fdf4; border-color: #bbf7d0; color: #166534; text-decoration: none; }
+        .sr-dlg .rep small { color: #64748b; font-weight: normal; }
+        .sr-warn { background: #fef3c7; color: #92400e; border-radius: 10px; padding: 8px 12px; font-size: 13px; }
+        @media (max-width: 760px) {
+            .sr-sheet { padding: 14px 12px; }
+            .sr-info { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .sr-rs { grid-template-columns: 1fr 70px; }
+            .sr-rs .bar { grid-column: 1 / -1; grid-row: 2; }
+            .sr-tw { overflow-x: auto; }
+            .sr-table { min-width: 640px; }
+            .sr-head img { height: 48px; }
+            .sr-btn.print { margin-inline-start: 0; }
+        }
+        @page { size: A4 portrait; margin: 12mm; }
+        @media print {
+            html body .user-bar, header, nav, .with-back, .sr-bar, .sr-actions, .msg, .site-footer { display: none !important; }
+            html, html body { background: #fff !important; }
+            html body::before, html body::after { display: none !important; content: none !important; }
+            main { max-width: none !important; margin: 0 !important; padding: 0 !important; }
+            .sr-sheet { border: 0; box-shadow: none; padding: 0; }
+            .sr-table th, .sr-kpi, .sr-sum, .sr-rs .bar i, .sr-cov i b, .sr-hi, .sr-table tfoot td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .sr-ng, .sr-table tr { break-inside: avoid; }
+            .sr-adj .g, .sr-pl, .sr-tt th, .sr-rec { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" %}
+
+<main>
+    <div class="with-back"><nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=team_id %}<span class="sep">‹</span><span class="current">تقرير نتائج فحص المدرسة</span></nav><a href="{% url 'team_detail' team_id %}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a></div>
+
+    {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+
+    <form method="get" class="sr-bar">
+        <label class="w">المدرسة
+            <select name="school" onchange="this.form.submit()">
+                {% for s in schools %}<option value="{{ s.id }}"{% if school and s.id == school.id %} selected{% endif %}>{{ s.name }}{% if s.forms %} ({{ s.forms }} استمارة){% else %} — لا استمارات{% endif %}</option>{% endfor %}
+            </select>
+        </label>
+        <label>الفصل الدراسي
+            <select name="semester" onchange="this.form.submit()">
+                <option value="first"{% if semester == "first" %} selected{% endif %}>الأول</option>
+                <option value="second"{% if semester == "second" %} selected{% endif %}>الثاني</option>
+            </select>
+        </label>
+        <label>العام الدراسي
+            <select name="year" onchange="this.form.submit()">
+                {% for y in years %}<option value="{{ y }}"{% if y == academic_year %} selected{% endif %}>{{ y|ar_year }}</option>{% endfor %}
+            </select>
+        </label>
+    </form>
+
+    {% if not school %}
+    <div class="sr-empty">لا توجد مدارس لهذا الفريق بعد.</div>
+    {% else %}
+    <div class="sr-actions">
+        <a class="sr-btn word" href="?{{ qs }}&amp;export=docx">📄 تصدير Word</a>
+        <a class="sr-btn pdf" href="?{{ qs }}&amp;export=pdf" data-busy="جارٍ إنشاء PDF…">📕 تصدير PDF</a>
+        {% if can_send %}
+        <button type="button" class="sr-btn mail" data-open="dlg-mail">✉️ إرسال بالبريد</button>
+        <button type="button" class="sr-btn wa" data-open="dlg-wa">💬 إرسال واتساب</button>
+        {% endif %}
+        <button type="button" class="sr-btn print" onclick="window.print()">🖨️ طباعة</button>
+    </div>
+
+    <article class="sr-sheet">
+        <header class="sr-head">
+            <img src="/static/img/moe_logo.png" alt="وزارة التعليم">
+            <div class="t">
+                <h1>تقرير نتائج الفحص والتدقيق النهائي للمدرسة</h1>
+                <h2>{{ school.name }}</h2>
+                <p>{{ team.name }} · العام الدراسي {{ academic_year|ar_year }} · الفصل الدراسي {{ semester_name }}</p>
+            </div>
+        </header>
+
+        <div class="sr-info">
+            <div>رمز المدرسة<b>{{ school.code|default:"—" }}</b></div>
+            <div>الولاية<b>{{ school.wilayat|default:"—" }}</b></div>
+            <div>نوع المدرسة<b>{{ school.school_type|default:"—" }}</b></div>
+            <div>تاريخ الزيارة<b>{% if visit %}{{ visit.visit_date|date:"Y/m/d" }}{% else %}—{% endif %}</b></div>
+        </div>
+
+        {% if not forms %}
+        <div class="sr-warn">لا توجد استمارات محفوظة لهذه المدرسة في الفصل المختار بعد؛ يظهر التقرير كاملًا عند حفظ استماراتها.</div>
+        {% endif %}
+
+        <h3 class="sr-h">أولًا: مؤشرات عامة</h3>
+        <div class="sr-kpis">
+            <div class="sr-kpi" style="--c:#0891b2"><div class="l">عدد الطلبة</div><div class="v">{{ students|default_if_none:"—" }}</div></div>
+            <div class="sr-kpi" style="--c:#0f7f86"><div class="l">المعلمون في الكشف</div><div class="v">{{ totals.teachers|default:"—" }}</div></div>
+            <div class="sr-kpi" style="--c:#16a34a"><div class="l">المعلمون المفحوصون</div><div class="v">{{ audited }}</div>{% if cover is not None %}<div class="bar"><i style="width: {{ cover }}%"></i></div>{% endif %}</div>
+            <div class="sr-kpi" style="--c:#2563eb"><div class="l">نسبة التغطية</div><div class="v">{% if cover is not None %}{{ cover }}%{% else %}—{% endif %}</div></div>
+            <div class="sr-kpi" style="--c:#0a2740"><div class="l">الاستمارات</div><div class="v">{{ forms }}</div></div>
+            <div class="sr-kpi" style="--c:#d97706"><div class="l">الدرجات المعدلة</div><div class="v">{{ totals.adjusted }}</div></div>
+            <div class="sr-kpi" style="--c:#dc2626"><div class="l">استمارات بملاحظات</div><div class="v">{{ totals.notes }}</div></div>
+        </div>
+
+        <h3 class="sr-h">الخلاصة</h3>
+        <ul class="sr-sum">{% for s in summary %}<li>{{ s }}</li>{% endfor %}</ul>
+
+        <h3 class="sr-h">ثانيًا: النتائج حسب المادة</h3>
+        <div class="sr-tw">
+        <table class="sr-table">
+            <thead><tr><th style="width:30%">المادة</th><th>المعلمون</th><th>المفحوصون</th><th>الاستمارات</th><th>الدرجات المعدلة</th><th>استمارات بملاحظات</th></tr></thead>
+            <tbody>
+                {% for r in rows %}
+                <tr>
+                    <td>{{ r.name }}</td>
+                    <td>{{ r.teachers|default:"—" }}</td>
+                    <td>{{ r.audited }}</td>
+                    <td>{{ r.forms }}</td>
+                    <td class="{% if r.adjusted %}sr-hi{% endif %}">{{ r.adjusted }}</td>
+                    <td>{{ r.notes }}</td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" style="text-align:center;color:#64748b">لا توجد بيانات.</td></tr>
+                {% endfor %}
+            </tbody>
+            <tfoot><tr><td>المجموع</td><td>{{ totals.teachers|default:"—" }}</td><td>{{ audited }}</td><td>{{ forms }}</td><td>{{ totals.adjusted }}</td><td>{{ totals.notes }}</td></tr></tfoot>
+        </table>
+        </div>
+
+        <h3 class="sr-h">ثالثًا: تفاصيل المعلمين حسب المادة</h3>
+        {% for g in details %}
+        <section class="sr-dt">
+            <h4>{{ g.name }} <small>{{ g.teachers|length }} مفحوص{% if g.pending %} · {{ g.pending|length }} لم يُفحص بعد{% endif %}</small></h4>
+            {% if g.teachers %}
+            <div class="sr-tw">
+            <table class="sr-table sr-tt">
+                <thead><tr><th style="width:20%">المعلم</th><th style="width:9%">الشعب</th><th style="width:37%">الطلبة المعدلة درجاتهم</th><th>الملاحظات على أدوات التقويم</th></tr></thead>
+                <tbody>
+                {% for t in g.teachers %}
+                <tr>
+                    <td>{{ t.name }}{% if t.examiner %}<small class="sr-ex">الفاحص: {{ t.examiner }}</small>{% endif %}{% if not t.approved %}<small class="sr-pend">لم تُعتمد الاستمارة بعد</small>{% endif %}</td>
+                    <td><bdi>{{ t.sections|default:"—" }}</bdi></td>
+                    <td class="sr-l">{% for x in t.adjustments %}<div class="sr-adj"><b>{{ x.student }}</b>{% if x.seat %} <small>({{ x.seat }})</small>{% endif %}: <span class="g">من {{ x.before }} إلى {{ x.after }}</span>{% if x.tool %} · {{ x.tool }}{% endif %}<small class="r">{{ x.reason }}</small></div>{% empty %}<span class="sr-ok">✔ لا توجد تعديلات</span>{% endfor %}</td>
+                    <td class="sr-l">{% for n in t.notes %}<div class="sr-note">{% if n.tool %}<b>{{ n.tool }}:</b> {% endif %}{{ n.text }}</div>{% empty %}<span class="sr-ok">✔ لا توجد ملاحظات</span>{% endfor %}</td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+            </div>
+            {% endif %}
+            {% if g.pending %}<p class="sr-pl">لم تُفحص أعمالهم بعد: {{ g.pending|join:"، " }}</p>{% endif %}
+        </section>
+        {% empty %}
+        {% if not pending_only %}<p>لا توجد بيانات للمعلمين.</p>{% endif %}
+        {% endfor %}
+        {% if pending_only %}
+        <section class="sr-dt sr-po">
+            <h4>مواد لم تُفحص أعمال معلميها بعد</h4>
+            <ul>{% for g in pending_only %}<li><b>{{ g.name }}:</b> {{ g.pending|join:"، " }}</li>{% endfor %}</ul>
+        </section>
+        {% endif %}
+
+        <h3 class="sr-h">رابعًا: أسباب تعديل الدرجات</h3>
+        {% if totals.adjusted %}
+        <div class="sr-reasons">
+            {% for r in reasons %}
+            <div class="sr-rs"><span>{{ r.name }}</span><span class="bar"><i style="width: {% if reason_max %}{% widthratio r.n reason_max 100 %}{% else %}0{% endif %}%"></i></span><span class="n">{{ r.n }} · {{ r.pct }}%</span></div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <p>لا توجد درجات معدلة.</p>
+        {% endif %}
+
+        <h3 class="sr-h">خامسًا: التوصيات</h3>
+        {% if recommendations %}
+        <ul class="sr-sum sr-rec">{% for r in recommendations %}<li>{{ r }}</li>{% endfor %}</ul>
+        {% else %}
+        <p>لا توجد توصيات خاصة؛ لم تُسجَّل تعديلات أو ملاحظات على الاستمارات المحفوظة.</p>
+        {% endif %}
+
+        <div class="sr-sign">
+            <span>المقرر: {{ secretaries|join:" / "|default:"................" }}</span>
+            <span>رئيس الفريق: {{ leaders|join:" / "|default:"................" }}</span>
+        </div>
+        <div class="sr-foot">تاريخ إصدار التقرير: {% now "Y/m/d" %} · مستمد تلقائيًا من استمارات الفحص والتدقيق وكشف معلمي المدرسة وكشف الطلبة.</div>
+    </article>
+
+    {% if can_send %}
+    <dialog class="sr-dlg" id="dlg-mail">
+        <form method="post" action="?{{ qs }}">
+            {% csrf_token %}
+            <input type="hidden" name="school" value="{{ school.id }}">
+            <h3>✉️ إرسال التقرير إلى بريد المدرسة</h3>
+            <p>يُرفق التقرير بصيغة PDF مع رسالة تتضمن أبرز الأرقام.</p>
+            {% if not email_ready %}<div class="sr-warn">البريد الصادر غير مفعّل في النظام بعد (ملف email_settings.json)؛ يمكنك الإرسال عبر واتساب.</div>{% endif %}
+            <input type="email" name="email" value="{{ school.email }}" placeholder="بريد المدرسة" required>
+            <label style="font-size:13px"><input type="checkbox" name="save_email" value="1" checked> حفظ البريد للمدرسة</label>
+            <div class="row"><button type="button" data-close>إلغاء</button><button type="submit" class="go" data-busy="جارٍ الإرسال…">إرسال</button></div>
+        </form>
+    </dialog>
+    <dialog class="sr-dlg" id="dlg-wa">
+        <div class="in">
+            <h3>💬 إرسال التقرير عبر واتساب</h3>
+            <p>يُفتح واتساب برسالة فيها أبرز الأرقام، ويُنزَّل ملف PDF للتقرير لتُرفقه في المحادثة.</p>
+            {% for r in reps %}
+            <a class="rep" href="https://wa.me/{{ r.wa }}?text={{ wa_text }}" target="_blank" rel="noopener" data-wa><span>{{ r.name }}{% if r.job %} <small>– {{ r.job }}</small>{% endif %}</span><small dir="ltr">{{ r.phone }}</small></a>
+            {% empty %}
+            <div class="sr-warn">لا يوجد رقم هاتف مسجل لممثل المدرسة. يمكنك اختيار جهة الاتصال بنفسك في واتساب.</div>
+            {% endfor %}
+            <a class="rep" href="https://wa.me/?text={{ wa_text }}" target="_blank" rel="noopener" data-wa style="background:#fff;border-color:#cbd5e1;color:#334155"><span>اختيار جهة اتصال أخرى…</span></a>
+            <div class="row"><button type="button" data-close>إغلاق</button></div>
+        </div>
+    </dialog>
+    {% endif %}
+    {% endif %}
+</main>
+<script>
+(function () {
+    document.querySelectorAll("[data-open]").forEach(function (b) {
+        b.addEventListener("click", function () { var d = document.getElementById(b.getAttribute("data-open")); if (d && d.showModal) d.showModal(); });
+    });
+    document.querySelectorAll(".sr-dlg").forEach(function (d) {
+        d.addEventListener("click", function (e) { if (e.target === d || e.target.closest("[data-close]")) d.close(); });
+    });
+    // واتساب: تنزيل PDF للتقرير ليُرفق في المحادثة
+    document.querySelectorAll("[data-wa]").forEach(function (a) {
+        a.addEventListener("click", function () {
+            var pdf = document.querySelector(".sr-btn.pdf");
+            if (pdf) { var f = document.createElement("iframe"); f.style.display = "none"; f.src = pdf.href; document.body.appendChild(f); }
+        });
+    });
+    document.querySelectorAll("[data-busy]").forEach(function (el) {
+        el.addEventListener("click", function () {
+            var t = el.textContent; el.textContent = el.getAttribute("data-busy");
+            setTimeout(function () { el.textContent = t; }, 15000);
+        });
+    });
+})();
+</script>
+</body>
+</html>

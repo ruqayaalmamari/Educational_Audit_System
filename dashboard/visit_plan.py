@@ -1,0 +1,363 @@
+"""خطة الزيارات: جدول مدارس كل فريق وحالة إنجازها."""
+
+from collections import defaultdict
+from datetime import date
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import PermissionDenied
+from django.http import Http404
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+
+from members.models import MemberAccess
+
+WEEKDAYS = ["الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد"]
+STATUS_LABEL = {"done": "أُنجزت", "today": "اليوم", "late": "متأخرة", "upcoming": "قادمة"}
+
+
+def _member(user):
+    if not user.is_authenticated or user.is_superuser:
+        return None
+    access = MemberAccess.objects.select_related("member").filter(user=user).first()
+    return access.member if access else None
+
+
+def can_view_plan(user, team_id):
+    if user.is_superuser:
+        return True
+    m = _member(user)
+    return bool(m and (m.role == "supervisor" or m.team == team_id))
+
+
+def can_edit_plan(user, team_id):
+    """إضافة/تعديل/حذف مدارس الخطة: المقرر ورئيس الفريق (لفريقهما) والمشرف العام ومدير النظام.
+    الفاحصون يطّلعون فقط."""
+    if user.is_superuser:
+        return True
+    m = _member(user)
+    return bool(m and (
+        m.role == "supervisor"
+        or (m.role in ("leader", "secretary") and m.team == team_id)
+    ))
+
+
+def plan_items(team_id, today=None):
+    """زيارات الفريق مع عدد الاستمارات وحالة كل مدرسة."""
+    from forms_library.models import PhysicsAudit
+    from schools.models import SchoolVisit
+
+    today = today or timezone.localdate()
+    visits = list(
+        SchoolVisit.objects.filter(team=team_id).select_related("school").order_by("visit_date", "order", "id")
+    )
+    counts = defaultdict(int)
+    last = {}
+    for school_id, visit_date in PhysicsAudit.objects.filter(team=team_id).values_list("school_id", "visit_date"):
+        counts[school_id] += 1
+        if visit_date and (school_id not in last or visit_date > last[school_id]):
+            last[school_id] = visit_date
+    items = []
+    for v in visits:
+        n = counts.get(v.school_id, 0)
+        if n:
+            status = "done"
+        elif v.visit_date == today:
+            status = "today"
+        elif v.visit_date < today:
+            status = "late"
+        else:
+            status = "upcoming"
+        items.append({
+            "visit": v,
+            "school": v.school,
+            "forms": n,
+            "last_form": last.get(v.school_id),
+            "status": status,
+            "status_label": STATUS_LABEL[status],
+        })
+    return items
+
+
+def plan_summary(team_id, today=None):
+    today = today or timezone.localdate()
+    items = plan_items(team_id, today)
+    due = [i for i in items if i["visit"].visit_date <= today]
+    done_due = [i for i in due if i["status"] == "done"]
+    return {
+        "total": len(items),
+        "done": sum(1 for i in items if i["status"] == "done"),
+        "due": len(due),
+        "done_due": len(done_due),
+        "late": [i for i in items if i["status"] == "late"],
+        "today": [i for i in items if i["visit"].visit_date == today],
+        "compliance": round(len(done_due) / len(due) * 100) if due else 100,
+        "progress": round(sum(1 for i in items if i["status"] == "done") / len(items) * 100) if items else 0,
+        "has_plan": bool(items),
+    }
+
+
+def today_school_ids(team_id, today=None):
+    from schools.models import SchoolVisit
+
+    today = today or timezone.localdate()
+    return set(SchoolVisit.objects.filter(team=team_id, visit_date=today).values_list("school_id", flat=True))
+
+
+@login_required(login_url="/login/")
+def visit_plan(request, team_id):
+    from schools.models import SchoolVisit
+
+    from .views import TEAMS
+
+    team = next((t for t in TEAMS if t["id"] == team_id), None)
+    if team is None:
+        raise Http404("الفريق غير موجود")
+    if not can_view_plan(request.user, team_id):
+        raise PermissionDenied("خطة الزيارات لأعضاء الفريق والمشرف العام")
+    can_edit = can_edit_plan(request.user, team_id)
+
+    if request.method == "POST":
+        if not can_edit:
+            raise PermissionDenied("تعديل الخطة للمقرر ورئيس الفريق والمشرف العام ومدير النظام")
+        return _handle_post(request, team_id)
+
+    today = timezone.localdate()
+    items = plan_items(team_id, today)
+    days = []
+    by_day = defaultdict(list)
+    for i in items:
+        by_day[i["visit"].visit_date].append(i)
+    for d in sorted(by_day):
+        lst = by_day[d]
+        days.append({
+            "date": d,
+            "weekday": WEEKDAYS[d.weekday()],
+            "items": lst,
+            "is_today": d == today,
+            "is_past": d < today,
+            "done": sum(1 for i in lst if i["status"] == "done"),
+            "locations": sorted({i["visit"].location for i in lst if i["visit"].location}),
+        })
+    summary = plan_summary(team_id, today)
+    try:
+        from schools.roster import coverage_by_school
+
+        tcov = coverage_by_school(team_id)
+    except Exception:
+        tcov = {}
+    from .school_students import team_student_counts
+
+    from .school_students import team_new_counts
+
+    scount = team_student_counts(team_id)
+    ncount = team_new_counts(team_id)
+    subjects = _school_subjects(team_id, [i["school"].id for d in days for i in d["items"]])
+    for d in days:
+        for i in d["items"]:
+            i["subjects"] = subjects.get(i["school"].id, [])
+            i["tcov"] = tcov.get(i["school"].id)
+            i["students"] = scount.get(i["school"].id, 0)
+            i["students_new"] = ncount.get(i["school"].id, 0)
+    weeks, week_cols = _calendar_weeks(days)
+    if request.GET.get("export") == "xlsx":
+        from .visit_plan_export import export_plan_xlsx
+
+        return export_plan_xlsx(team_id, team["name"], days, summary)
+    return render(request, "dashboard/visit_plan.html", {
+        "team": {"id": team_id, "name": "خطة الزيارات – " + team["name"], "scope": team["scope"]},
+        "team_id": team_id,
+        "team_name": team["name"],
+        "page_title": "خطة الزيارات",
+        "days": days,
+        "weeks": weeks,
+        "week_cols": week_cols,
+        "past_days": [d for d in days if d["is_past"]],
+        "past_stats": {
+            "schools": sum(len(d["items"]) for d in days if d["is_past"]),
+            "done": sum(d["done"] for d in days if d["is_past"]),
+            "late": sum(1 for d in days if d["is_past"] for i in d["items"] if i["status"] == "late"),
+        },
+        "summary": summary,
+        "can_edit": can_edit,
+        "today": today,
+        "free_schools": _free_schools(team_id) if can_edit else [],
+        "type_choices": ["حكومي", "خاص"],
+        "students_total": sum(scount.values()),
+    })
+
+
+def _school_subjects(team_id, school_ids):
+    """{school_id: [{"name", "teachers": [...], "count", "sections", "done"}]} من كشف المعلمين، مرتبة حسب المادة."""
+    try:
+        from schools.models import TeacherRoster
+        from schools.roster import audited_keys, is_audited
+    except Exception:
+        return {}
+    if not school_ids:
+        return {}
+    keys, files = audited_keys(team_id, school_ids)
+    rows = TeacherRoster.objects.filter(team=team_id, school_id__in=school_ids, reserve=False).order_by("subject", "name")
+    out = defaultdict(dict)
+    for r in rows:
+        name = " ".join((r.subject or "").split()) or "غير محددة"
+        g = out[r.school_id].setdefault(name, {"name": name, "teachers": [], "sections": 0, "done": 0})
+        done = (not r.excluded) and bool(r.family) and is_audited(r, keys, files)
+        g["teachers"].append({"name": r.name, "sections": r.sections, "section_names": r.section_names,
+                              "done": done, "excluded": r.excluded})
+        g["sections"] += r.sections or 0
+        g["done"] += 1 if done else 0
+    res = {}
+    for sid, groups in out.items():
+        lst = sorted(groups.values(), key=lambda g: g["name"])
+        for g in lst:
+            g["count"] = len(g["teachers"])
+        res[sid] = lst
+    return res
+
+
+def _calendar_weeks(days):
+    """تجميع أيام الخطة في أسابيع (الأحد–الخميس، وتُضاف الجمعة/السبت إن وُجدت فيها زيارات) للعرض التقويمي."""
+    from datetime import timedelta
+
+    if not days:
+        return [], []
+    # ترتيب أيام الأسبوع العماني: الأحد أولًا (weekday: الأحد=6)
+    order = [6, 0, 1, 2, 3, 4, 5]
+    used = {d["date"].weekday() for d in days}
+    cols = [w for w in order if w in (6, 0, 1, 2, 3) or w in used]
+    by_date = {d["date"]: d for d in days}
+    weeks = {}
+    for d in days:
+        dt = d["date"]
+        start = dt - timedelta(days=(dt.weekday() + 1) % 7)  # الأحد بداية الأسبوع
+        weeks.setdefault(start, None)
+    out = []
+    for start in sorted(weeks):
+        cells = []
+        for w in cols:
+            dt = start + timedelta(days=(w + 1) % 7)
+            cells.append({"date": dt, "day": by_date.get(dt)})
+        out.append({"start": start, "cells": cells})
+    return out, [WEEKDAYS[w] for w in cols]
+
+
+def _free_schools(team_id):
+    """مدارس الفريق غير المدرجة في الخطة (لإضافتها)."""
+    from schools.models import School
+
+    return list(School.objects.filter(team=team_id, visit_plan__isnull=True).order_by("name"))
+
+
+def _parse_date(raw):
+    try:
+        return date.fromisoformat(raw or "")
+    except ValueError:
+        return None
+
+
+def _handle_post(request, team_id):
+    from django.db import IntegrityError, transaction
+
+    from forms_library.models import PhysicsAudit
+    from schools.models import School, SchoolVisit
+
+    from .audit import log_action
+
+    action = request.POST.get("action", "update")
+    back = request.path
+
+    if action == "add":
+        visit_date = _parse_date(request.POST.get("visit_date"))
+        if not visit_date:
+            messages.error(request, "اختر تاريخ الزيارة.")
+            return redirect(back + "#add")
+        location = request.POST.get("location", "").strip()[:200]
+        school_id = request.POST.get("school_id", "").strip()
+        if school_id and school_id != "new":
+            school = get_object_or_404(School, pk=school_id, team=team_id)
+            if SchoolVisit.objects.filter(school=school).exists():
+                messages.error(request, f"«{school.name}» موجودة في الخطة مسبقًا.")
+                return redirect(back + "#add")
+        else:
+            name = request.POST.get("name", "").strip()[:255]
+            code = request.POST.get("code", "").strip()[:30]
+            if not name or not code:
+                messages.error(request, "أدخل اسم المدرسة ورمزها.")
+                return redirect(back + "#add")
+            other = School.objects.filter(code=code).first()
+            if other:
+                messages.error(request, f"الرمز {code} مستخدم لمدرسة «{other.name}» (الفريق {other.team}).")
+                return redirect(back + "#add")
+            school = School.objects.create(
+                name=name, code=code, team=team_id,
+                wilayat=request.POST.get("wilayat", "").strip()[:60],
+                school_type=request.POST.get("school_type", "").strip()[:20],
+            )
+            log_action("create", target_type="مدرسة", target_id=school.pk,
+                       description=f"{school.name} ({school.code})", team=team_id)
+        order = SchoolVisit.objects.filter(team=team_id, visit_date=visit_date).count() + 1
+        visit = SchoolVisit.objects.create(
+            school=school, team=team_id, visit_date=visit_date, location=location, order=order
+        )
+        log_action("create", target_type="خطة الزيارات", target_id=visit.pk,
+                   description=f"{school.name}: {visit_date}", team=team_id)
+        messages.success(request, f"أُضيفت «{school.name}» إلى الخطة يوم {visit_date.strftime('%Y/%m/%d')}.")
+        return redirect(back + f"#v{visit.pk}")
+
+    visit = get_object_or_404(SchoolVisit, pk=request.POST.get("visit_id"), team=team_id)
+    school = visit.school
+
+    if action == "delete":
+        name = school.name
+        vid = visit.pk
+        has_forms = PhysicsAudit.objects.filter(school=school).exists()
+        with transaction.atomic():
+            visit.delete()
+            if not has_forms:
+                school.delete()
+        log_action("delete", target_type="خطة الزيارات", target_id=vid,
+                   description=name + ("" if not has_forms else " (أُبقيت المدرسة لوجود استمارات)"), team=team_id)
+        if has_forms:
+            messages.success(request, f"حُذفت «{name}» من الخطة، وبقيت في قائمة المدارس لأن لها استمارات محفوظة.")
+        else:
+            messages.success(request, f"حُذفت «{name}» من الخطة ومن قائمة مدارس الفريق.")
+        return redirect(back)
+
+    # تعديل
+    new_date = _parse_date(request.POST.get("visit_date"))
+    if not new_date:
+        messages.error(request, "تاريخ غير صحيح.")
+        return redirect(back + f"#v{visit.pk}")
+    old = visit.visit_date
+    visit.visit_date = new_date
+    visit.location = request.POST.get("location", "").strip()[:200]
+    changes = []
+    name = request.POST.get("name", "").strip()[:255]
+    if name and name != school.name:
+        changes.append("الاسم")
+        school.name = name
+    code = request.POST.get("code", "").strip()[:30]
+    if code and code != school.code:
+        if School.objects.filter(code=code).exclude(pk=school.pk).exists():
+            messages.error(request, f"الرمز {code} مستخدم لمدرسة أخرى.")
+            return redirect(back + f"#v{visit.pk}")
+        changes.append("الرمز")
+        school.code = code
+    for field, label in (("wilayat", "الولاية"), ("school_type", "النوع")):
+        if field in request.POST:
+            val = request.POST.get(field, "").strip()
+            if val != getattr(school, field):
+                changes.append(label)
+                setattr(school, field, val)
+    try:
+        with transaction.atomic():
+            school.save()
+            visit.save()
+    except IntegrityError:
+        messages.error(request, "تعذّر الحفظ: تحقق من البيانات.")
+        return redirect(back + f"#v{visit.pk}")
+    desc = f"{school.name}: {old} ← {new_date}" + (f" · {'، '.join(changes)}" if changes else "")
+    log_action("update", target_type="خطة الزيارات", target_id=visit.pk, description=desc, team=team_id)
+    messages.success(request, f"تم حفظ تعديلات «{school.name}».")
+    return redirect(back + f"#v{visit.pk}")

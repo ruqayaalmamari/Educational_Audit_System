@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>الحاصلون على صفر – {{ team.name }}</title>
+    {% include "dashboard/_report_styles.html" %}
+    <style>
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 860px) { .steps { grid-template-columns: 1fr; } }
+
+        .steps .panel { margin-bottom: 0; }
+
+        .step-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 0 0 6px;
+            font-size: 17px;
+            color: #0a2740;
+        }
+
+        .step-num {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            background: #134468;
+            color: white;
+            font-size: 14px;
+        }
+
+        .field { display: flex; flex-direction: column; gap: 5px; margin-top: 10px; }
+        .field label { font-size: 13px; font-weight: bold; color: #4b6075; }
+
+        .field input,
+        .field textarea {
+            padding: 9px 11px;
+            border: 1px solid #d5dee8;
+            border-radius: 9px;
+            font-size: 14px;
+            background: #fbfcfd;
+        }
+
+        .field input:focus,
+        .field textarea:focus { outline: none; border-color: #1b5a86; background: white; }
+
+        .field-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+
+        .drop {
+            margin-top: 10px;
+            padding: 18px;
+            border: 2px dashed #b9d3e8;
+            border-radius: 12px;
+            background: #f4f8fc;
+            text-align: center;
+            color: #4b6075;
+            font-size: 14px;
+        }
+
+        .drop input { margin-top: 8px; }
+        .hint { margin: 8px 0 0; color: #66788a; font-size: 12.5px; line-height: 1.6; }
+
+        .btn-green { background: #15803d; }
+        .btn-word { background: #1b5a86; }
+        .btn-pdf { background: #b42318; }
+        .icon-btn { padding: 10px 12px; background: #111; }
+        .actions-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+
+        .list-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .list-head h2 { margin: 0; }
+        .list-head .spacer { flex: 1; }
+
+        .list-head select {
+            padding: 8px 11px;
+            border: 1px solid #d5dee8;
+            border-radius: 9px;
+            font-size: 14px;
+            background: white;
+        }
+
+        .table-wrap { overflow-x: auto; border: 1px solid #e1e8f0; border-radius: 12px; }
+
+        table.zero { width: 100%; border-collapse: collapse; font-size: 14px; }
+
+        table.zero th,
+        table.zero td { border-bottom: 1px solid #e6edf4; padding: 6px; }
+
+        table.zero th { background: #eef2f6; color: #0e3354; text-align: center; white-space: nowrap; }
+        table.zero td.num { text-align: center; font-weight: bold; color: #66788a; width: 40px; }
+
+        table.zero input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 7px 8px;
+            border: 1px solid transparent;
+            border-radius: 7px;
+            background: transparent;
+            font-size: 14px;
+        }
+
+        table.zero input:hover { border-color: #e1e8f0; }
+        table.zero input:focus { outline: none; border-color: #1b5a86; background: white; }
+        table.zero tr.to-delete { background: #fdecec; }
+        table.zero tr.to-delete input { text-decoration: line-through; color: #b42318; }
+
+        .src {
+            display: inline-block;
+            padding: 1px 8px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            background: #eef3f8;
+            color: #4b6075;
+            white-space: nowrap;
+        }
+
+        .src.file { background: #e7f6ee; color: #15803d; }
+
+        .messages { margin: 0 0 14px; padding: 0; list-style: none; display: grid; gap: 8px; }
+        .messages li { padding: 10px 14px; border-radius: 10px; font-weight: bold; }
+        .messages .success { background: #e7f6ee; color: #15803d; }
+        .messages .warning { background: #fff4e5; color: #8a5a14; }
+        .messages .error { background: #fdecec; color: #b42318; }
+
+        .empty { text-align: center; color: #66788a; padding: 28px; }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" with page_title="كشف الطلبة الحاصلين على درجة (صفر)" %}
+
+<main>
+    <div class="with-back"><nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=team.id %}<span class="sep">‹</span><span class="current">الحاصلون على صفر وغير المستكملين</span><span class="sep">‹</span><span class="current">كشف الطلبة الحاصلين على درجة (صفر)</span></nav><a href="{{ my_team_url|default:'/' }}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a></div>
+    <div class="toolbar">
+        <span class="spacer"></span>
+        <form method="get" class="period-form">
+            <label>
+                الفصل الدراسي
+                <select name="semester" onchange="this.form.submit()">
+                    <option value="first" {% if semester == "first" %}selected{% endif %}>الأول</option>
+                    <option value="second" {% if semester == "second" %}selected{% endif %}>الثاني</option>
+                </select>
+            </label>
+            <label>
+                العام الدراسي
+                <select name="year" onchange="this.form.submit()">
+                    {% for year in years %}
+                    <option value="{{ year }}" {% if year == academic_year %}selected{% endif %}>{{ year|ar_year }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+        </form>
+    </div>
+
+    {% if messages %}
+    <ul class="messages">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>
+    {% endif %}
+
+    {# سجل درجات التقويم المستمر: حالة الاستيراد وما هو مستورد لمدارس الفريق #}
+    <section class="mr-box" id="mr-box">
+        <div class="mr-head">
+            <strong>📒 سجل درجات التقويم المستمر</strong>
+            <span class="mr-sub">يُرفع ملف البوابة (Excel أو CSV) في الخطوة 1، فيُحفظ السجل كاملًا ويُستخرج منه الحاصلون على <b>صفر فعلًا</b> (لا تُحسب الدرجة الفارغة). ويظهر السجل في كل استمارة فحص عبر زر «📒 السجل».</span>
+        </div>
+        <div class="mr-progress" id="mr-progress"{% if import_status.state != "running" %} hidden{% endif %}>
+            <div class="bar"><i id="mr-bar"></i></div>
+            <span id="mr-step">{{ import_status.step|default:"" }}</span>
+        </div>
+        {% if import_status.state == "error" and import_status.team == team.id %}<p class="mr-err">⚠ تعذر استيراد «{{ import_status.file }}»: {{ import_status.error }}</p>{% endif %}
+        {% if import_status.state == "done" and import_status.team == team.id %}<p class="mr-ok">✔ آخر استيراد: «{{ import_status.file }}» – {{ import_status.stored }} درجة لـ {{ import_status.schools }} مدرسة{% if import_status.unknown %} (تُجوهلت {{ import_status.unknown }} مدرسة غير مسجلة في النظام){% endif %}، ووُجد {{ import_status.zeros_found }} حالة صفر لمدارس الفريق أُضيف منها {{ import_status.zeros_added }}.</p>{% endif %}
+        {% if register %}
+        <div class="mr-periods">
+            {% for p in register %}
+            <span class="mr-chip">{{ p.academic_year }} · الفصل {% if p.semester == "second" %}الثاني{% else %}الأول{% endif %}: {{ p.n }} درجة · {{ p.schools }} مدرسة · <b>{{ p.zeros }} صفر</b></span>
+            {% endfor %}
+            <form method="post" style="display:inline">
+                {% csrf_token %}<input type="hidden" name="action" value="extract_zeros">
+                <button type="submit" class="btn btn-green mr-btn" title="إضافة الحاصلين على صفر في مدارس الفريق من السجل المستورد (للفصل المختار أعلاه) دون تكرار">⟳ استخراج الحاصلين على صفر من السجل</button>
+            </form>
+        </div>
+        {% else %}
+        <p class="mr-sub" style="margin:6px 0 0">لم يُستورد سجل درجات لمدارس الفريق بعد.</p>
+        {% endif %}
+    </section>
+    <style>
+        .mr-box { background: #fff; border: 1px solid #dbe7ee; border-radius: 16px; padding: 12px 16px; margin: 0 0 14px; box-shadow: 0 6px 16px rgba(10,39,64,.05); }
+        .mr-head { display: grid; gap: 3px; }
+        .mr-head strong { color: #0a2740; font-size: 15px; }
+        .mr-sub { color: #64748b; font-size: 13px; }
+        .mr-progress { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+        .mr-progress[hidden] { display: none; }
+        .mr-progress .bar { flex: 1; height: 10px; border-radius: 999px; background: #e2e8f0; overflow: hidden; }
+        .mr-progress .bar i { display: block; height: 100%; width: 5%; background: #0f7f86; border-radius: 999px; transition: width .4s; }
+        .mr-progress span { font-size: 13px; font-weight: bold; color: #0f7f86; white-space: nowrap; }
+        .mr-err { margin: 8px 0 0; color: #991b1b; font-weight: bold; font-size: 13.5px; }
+        .mr-ok { margin: 8px 0 0; color: #166534; font-size: 13.5px; }
+        .mr-periods { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+        .mr-chip { background: #f1f5f9; border-radius: 999px; padding: 4px 12px; font-size: 12.5px; color: #334155; }
+        .mr-chip b { color: #b91c1c; }
+        .mr-btn { font-size: 13px !important; padding: 6px 12px !important; }
+    </style>
+    <script>
+    (function () {
+        var box = document.getElementById("mr-progress");
+        if (!box || box.hidden) return;
+        var bar = document.getElementById("mr-bar"), step = document.getElementById("mr-step");
+        var URL = "{% url 'marks_status' team.id %}";
+        function tick() {
+            fetch(URL, { credentials: "same-origin" }).then(function (r) { return r.json(); }).then(function (s) {
+                if (s.state === "running") {
+                    var pct = Math.min(97, Math.round(97 * (s.rows || 0) / 380000));
+                    bar.style.width = Math.max(5, pct) + "%";
+                    step.textContent = (s.step || "") + (s.rows ? " " + s.rows.toLocaleString("ar") + " صف" : "");
+                    setTimeout(tick, 2500);
+                } else {
+                    bar.style.width = "100%"; step.textContent = "اكتمل، جارٍ التحديث…";
+                    setTimeout(function () { location.reload(); }, 800);
+                }
+            }).catch(function () { setTimeout(tick, 5000); });
+        }
+        tick();
+    })();
+    </script>
+
+    <datalist id="schools">
+        {% for name in school_names %}<option value="{{ name }}">{% endfor %}
+    </datalist>
+
+    <div class="steps">
+        <form method="post" enctype="multipart/form-data" class="panel">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="import">
+            <h2 class="step-title"><span class="step-num">1</span>استيراد من ملف</h2>
+            <p class="sub" style="margin: 0;">ارفع الكشف المُصدَّر من قاعدة البيانات، وتُعبّأ البيانات تلقائيًا.</p>
+
+            <div class="drop">
+                📎 ملف Excel أو CSV أو PDF أو Word
+                <br>
+                <input type="file" name="file" accept=".xlsx,.xlsm,.csv,.pdf,.docx" required>
+            </div>
+
+            <div class="field">
+                <label>اسم المدرسة (إذا لم يكن في الملف عمود للمدرسة)</label>
+                <input type="text" name="school_name" list="schools" placeholder="اختياري">
+            </div>
+
+            <p class="hint">ملف سجل الدرجات من البوابة (Excel أو CSV بأعمدة studentid وstudentname وOptionalSubjectName وMarksObtained…) يُستورد كاملًا في الخلفية ويُستخرج منه الحاصلون على صفر فعلًا. وفي الكشوف الأخرى يتعرف النظام على الأعمدة من عناوينها: رقم الجلوس، اسم الطالب، المادة، الأسباب، اسم المدرسة، وإذا كان فيها عمود للدرجة تُستورد الصفوف التي درجتها صفر فقط.</p>
+
+            <div class="actions-row">
+                <button type="submit" class="btn btn-green">⬆ استيراد الملف</button>
+            </div>
+        </form>
+
+        <form method="post" class="panel">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="add">
+            <h2 class="step-title"><span class="step-num">2</span>إضافة طالب يدويًا</h2>
+            <p class="sub" style="margin: 0;">لإضافة حالات غير موجودة في الملف.</p>
+
+            <div class="field">
+                <label>اسم المدرسة</label>
+                <input type="text" name="school_name" list="schools" data-stu="school">
+            </div>
+            <div class="field-row">
+                <div class="field">
+                    <label>رقم الجلوس</label>
+                    <input type="text" name="seat_number" data-stu="no" autocomplete="off">
+                </div>
+                <div class="field">
+                    <label>اسم الطالب *</label>
+                    <input type="text" name="student_name" required data-stu="name" autocomplete="off" placeholder="اكتب الاسم أو الرقم لاختياره من كشف الطلبة">
+                </div>
+            </div>
+            <div class="field-row">
+                <div class="field">
+                    <label>المادة</label>
+                    <input type="text" name="subject">
+                </div>
+                <div class="field">
+                    <label>الأسباب</label>
+                    <input type="text" name="reason">
+                </div>
+            </div>
+
+            <div class="actions-row">
+                <button type="submit" class="btn btn-primary">＋ إضافة</button>
+            </div>
+        </form>
+    </div>
+
+    <form method="post" class="panel" id="list-form">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save">
+
+        <div class="list-head">
+            <h2 class="step-title" style="margin: 0;"><span class="step-num">3</span>الكشف</h2>
+            <span class="sub" style="margin: 0;">{{ records|length }} طالبًا · {{ schools_count }} مدرسة · العام الدراسي {{ academic_year|ar_year }} · الفصل {{ semester_name }}</span>
+            <span class="spacer"></span>
+            {% if records %}
+            <select id="school-filter" title="المدرسة">
+                <option value="">جميع المدارس</option>
+                {% for name in record_schools %}<option value="{{ name }}">{{ name|default:"(بدون مدرسة)" }}</option>{% endfor %}
+            </select>
+            {% endif %}
+            <a class="btn btn-word export" data-fmt="word" href="{% url 'zero_grades_export' team.id 'word' %}?{{ query }}">⬇ Word</a>
+            <a class="btn btn-pdf export" data-fmt="pdf" href="{% url 'zero_grades_export' team.id 'pdf' %}?{{ query }}">⬇ PDF</a>
+            <button type="button" class="btn pv-open" title="معاينة الكشف بالقالب الرسمي">👁 معاينة</button>
+            <a class="btn icon-btn export" data-fmt="print" target="_blank" rel="noopener" title="طباعة"
+               href="{% url 'zero_grades_export' team.id 'pdf' %}?{{ query }}&inline=1">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            </a>
+        </div>
+
+        {% if records %}
+        <div class="table-wrap">
+            <table class="zero" id="zero-table">
+                <thead>
+                    <tr>
+                        <th>م</th>
+                        <th>اسم المدرسة</th>
+                        <th>رقم الجلوس</th>
+                        <th>اسم الطالب</th>
+                        <th>المادة</th>
+                        <th>الأسباب</th>
+                        <th>المصدر</th>
+                        <th>حذف</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for r in records %}
+                    <tr data-school="{{ r.school_name }}">
+                        <td class="num">{{ forloop.counter }}</td>
+                        <td><input name="school_name_{{ r.id }}" value="{{ r.school_name }}" list="schools" data-stu="school"></td>
+                        <td style="width: 110px;"><input name="seat_number_{{ r.id }}" value="{{ r.seat_number }}" data-stu="no" autocomplete="off"></td>
+                        <td><input name="student_name_{{ r.id }}" value="{{ r.student_name }}" data-stu="name" autocomplete="off"></td>
+                        <td><input name="subject_{{ r.id }}" value="{{ r.subject }}"></td>
+                        <td><input name="reason_{{ r.id }}" value="{{ r.reason }}"></td>
+                        <td style="text-align: center;"><span class="src {{ r.source }}">{{ r.get_source_display }}</span></td>
+                        <td style="text-align: center;"><input type="checkbox" name="delete" value="{{ r.id }}" class="del" style="width: auto;"></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="actions-row">
+            <button type="submit" class="btn btn-green">حفظ التعديلات</button>
+            <span class="hint" style="margin: 0; align-self: center;">عدّل أي خانة مباشرة، أو أشّر «حذف» ثم احفظ.</span>
+        </div>
+        {% else %}
+        <p class="empty">لا يوجد طلبة في الكشف لهذا الفصل. ابدأ باستيراد ملف أو إضافة طالب، أو صدّر الاستمارة فارغة من أزرار Word و PDF أعلاه.</p>
+        {% endif %}
+    </form>
+</main>
+
+<script>
+(function () {
+    const filter = document.getElementById("school-filter");
+    const rows = Array.from(document.querySelectorAll("#zero-table tbody tr"));
+    const exports = Array.from(document.querySelectorAll("a.export"));
+    const base = exports.map(function (a) { return a.getAttribute("href"); });
+
+    function apply() {
+        const school = filter ? filter.value : "";
+        let n = 0;
+        rows.forEach(function (row) {
+            const show = !school || row.dataset.school === school;
+            row.style.display = show ? "" : "none";
+            if (show) row.cells[0].textContent = ++n;
+        });
+        exports.forEach(function (a, i) {
+            a.setAttribute("href", base[i] + (school ? "&school=" + encodeURIComponent(school) : ""));
+        });
+    }
+
+    if (filter) filter.addEventListener("change", apply);
+
+    document.querySelectorAll("input.del").forEach(function (box) {
+        box.addEventListener("change", function () {
+            box.closest("tr").classList.toggle("to-delete", box.checked);
+        });
+    });
+})();
+</script>
+{% include "dashboard/_preview_modal.html" %}
+<script src="/static/js/student_lookup.js?v=2" data-url="{% url 'student_lookup' team.id %}"></script>
+</body>
+</html>

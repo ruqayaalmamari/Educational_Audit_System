@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>طلبة المدارس – {{ team_name }}</title>
+    {% include "dashboard/_report_styles.html" %}
+    <style>
+        .ss-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
+        .ss-kpi { background: #fff; border: 1px solid #e3edf3; border-radius: 16px; padding: 14px 16px; box-shadow: 0 6px 16px rgba(10,39,64,.06); border-top: 4px solid var(--c, #0f7f86); }
+        .ss-kpi .l { font-size: 13px; color: #64748b; font-weight: bold; }
+        .ss-kpi .v { font-size: 26px; font-weight: 900; color: #0a2740; margin-top: 4px; }
+        .ss-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: #fff; border: 1px solid #e3edf3; border-radius: 16px; padding: 12px 14px; margin: 0 0 16px; box-shadow: 0 6px 16px rgba(10,39,64,.05); }
+        .ss-bar form.srch { display: flex; gap: 8px; flex: 1 1 320px; }
+        .ss-bar input[type=search] { flex: 1; padding: 9px 12px; border: 1px solid #cfe3ea; border-radius: 10px; font: inherit; }
+        .ss-btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 10px; border: 0; background: #0f7f86; color: #fff !important; font: inherit; font-weight: bold; font-size: 14px; cursor: pointer; text-decoration: none; white-space: nowrap; }
+        .ss-btn.alt { background: #e9f8fb; color: #0e7490 !important; border: 1px solid #bfe7ee; }
+        .ss-btn.green { background: #15803d; }
+        .ss-tabs { display: inline-flex; background: #f1f5f9; border-radius: 10px; padding: 3px; gap: 2px; }
+        .ss-tabs a { padding: 6px 14px; border-radius: 8px; font-size: 13.5px; font-weight: bold; color: #475569; text-decoration: none; }
+        .ss-tabs a.on { background: #fff; color: #0e7490; box-shadow: 0 1px 4px rgba(15,23,42,.12); }
+        details.ss-imp { background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 16px; padding: 10px 14px; margin: 0 0 16px; }
+        details.ss-imp summary { cursor: pointer; font-weight: bold; color: #166534; }
+        details.ss-imp form { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 10px; }
+        details.ss-imp p { margin: 8px 0 0; font-size: 13px; color: #475569; line-height: 1.7; }
+        .ss-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; }
+        .ss-card { display: block; background: #fff; border: 1px solid #e3edf3; border-radius: 14px; padding: 12px 14px; text-decoration: none; color: inherit; box-shadow: 0 4px 12px rgba(10,39,64,.05); border-inline-start: 4px solid #0f7f86; transition: transform .12s, box-shadow .12s; }
+        .ss-card:hover { transform: translateY(-2px); box-shadow: 0 10px 22px rgba(10,39,64,.1); }
+        .ss-card.priv { border-inline-start-color: #b45309; }
+        .ss-card.none { opacity: .7; border-inline-start-color: #cbd5e1; }
+        .ss-card .nm { font-weight: bold; color: #0a2740; font-size: 14.5px; line-height: 1.5; }
+        .ss-card .mt { font-size: 12.5px; color: #64748b; margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+        .ss-card .mt b { color: #0e7490; }
+        .ss-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; margin: 0 0 10px; }
+        .ss-head h2 { margin: 0; font-size: 18px; color: #0a2740; }
+        .ss-head .sub { font-size: 13px; color: #64748b; }
+        .ss-tbl { width: 100%; border-collapse: collapse; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 6px 16px rgba(10,39,64,.06); table-layout: fixed; }
+        .ss-tbl th { background: #0a2740; color: #fff; font-size: 13px; padding: 10px 8px; text-align: right; white-space: nowrap; }
+        .ss-tbl td { padding: 8px; border-bottom: 1px solid #eef2f6; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .ss-tbl tr.r { cursor: pointer; }
+        .ss-tbl tr.r:hover td { background: #f0fbfd; }
+        .ss-tbl tr.r.open td { background: #e9f8fb; }
+        .ss-tbl td.num { color: #94a3b8; text-align: center; }
+        .ss-tbl td.tg { text-align: center; color: #0e7490; }
+        .ss-tbl tr.d td { background: #f8fdfe; white-space: normal; padding: 10px 14px 14px; }
+        .ss-det { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 16px; font-size: 13px; }
+        .ss-det div { border-bottom: 1px dashed #e2e8f0; padding: 3px 0; overflow-wrap: anywhere; }
+        .ss-det span { color: #64748b; }
+        .ss-det b { color: #0a2740; }
+        .ss-empty { background: #fff; border: 1px dashed #cbd5e1; border-radius: 14px; padding: 22px; text-align: center; color: #64748b; }
+        .ss-note { font-size: 12.5px; color: #64748b; margin: 8px 0 0; }
+        .ss-card.hasnew { border-inline-start-color: #dc2626; }
+        .ss-card .nwb { color: #b91c1c; font-weight: bold; }
+        .ss-tbl tr.r.nw td { background: #fff5f5; }
+        .ss-tbl tr.r.nw td.nm b { color: #b91c1c; }
+        .ss-tbl tr.r.nw:hover td { background: #fee2e2; }
+        .ss-alert { background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; border-radius: 12px; padding: 10px 14px; margin: 0 0 10px; font-size: 13.5px; line-height: 1.7; }
+        .ss-alert a { color: #b91c1c; font-weight: bold; }
+        .ss-alert form { display: inline; }
+        .ss-alert form.rm-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 8px; }
+        .ss-alert form.rm-form input[type=text] { flex: 0 1 260px; padding: 4px 10px; border: 1px solid #fca5a5; border-radius: 8px; font: inherit; font-size: 12.5px; }
+        .ss-alert form.rm-form button { margin-inline-start: 0; }
+        .ss-alert button { border: 1px solid #fca5a5; background: #fff; color: #b91c1c; border-radius: 8px; padding: 3px 10px; font: inherit; font-size: 12.5px; font-weight: bold; cursor: pointer; margin-inline-start: 6px; }
+        @media (max-width: 760px) {
+            .ss-kpis { grid-template-columns: 1fr 1fr; }
+            .ss-tbl col.opt, .ss-tbl .opt { display: none; }
+        }
+    </style>
+    <link rel="stylesheet" href="/static/css/theme.css?v=25">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" %}
+
+<main>
+    <div class="with-back"><nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=team_id %}<span class="sep">‹</span><a href="{% url 'visit_plan' team_id %}">خطة الزيارات</a><span class="sep">‹</span>{% if selected %}<a href="{% url 'school_students' team_id %}">طلبة المدارس</a><span class="sep">‹</span><span class="current">{{ selected.name }}</span>{% else %}<span class="current">طلبة المدارس</span>{% endif %}</nav><a href="{% url 'visit_plan' team_id %}" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a></div>
+
+    {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+
+    <div class="ss-kpis">
+        <div class="ss-kpi" style="--c:#0f7f86"><div class="l">طلبة مدارس الفريق</div><div class="v">{{ total }}</div></div>
+        <div class="ss-kpi" style="--c:#2563eb"><div class="l">مدارس لها كشف طلبة</div><div class="v">{{ with_students }} / {{ cards|length }}</div></div>
+        <div class="ss-kpi" style="--c:#b45309"><div class="l">الصف</div><div class="v">الثاني عشر</div></div>
+        <div class="ss-kpi" style="--c:{% if new_total %}#dc2626{% else %}#94a3b8{% endif %}"><div class="l">⚠ أُضيفوا من الاستمارات (غير موجودين في الكشف)</div><div class="v"{% if new_total %} style="color:#b91c1c"{% endif %}>{{ new_total }}</div></div>
+    </div>
+
+    {% if missing_full %}
+    <div class="ss-alert" style="background:#fffbeb;border-color:#fcd34d;color:#92400e">⚠ {{ missing_full }} طالبًا استُوردوا من الملف المختصر (students_2026.json)، لذلك لا تظهر لهم الجنسية وحالة القيد وبقية أعمدة الكشف.
+        {% if can_edit %}ارفع ملف Excel الأصلي من خانة «⬆ استيراد كشف الطلبة» أدناه لاستكمال البيانات.{% else %}يستكملها رئيس الفريق أو المقرر باستيراد ملف Excel الأصلي.{% endif %}</div>
+    {% endif %}
+
+    {% if can_edit %}
+    <details class="ss-imp"{% if not total or missing_full %} open{% endif %}>
+        <summary>⬆ استيراد كشف الطلبة (ملف Excel: ورقة الحكومي General وورقة الخاص Private)</summary>
+        <form method="post" enctype="multipart/form-data">
+            {% csrf_token %}
+            <input type="file" name="file" accept=".xlsx" required>
+            {% if can_all %}
+            <label><input type="radio" name="scope" value="team" checked> مدارس هذا الفريق فقط</label>
+            <label><input type="radio" name="scope" value="all"> كل المدارس (كل الفرق)</label>
+            {% endif %}
+            <button type="submit" class="ss-btn green">⬆ استيراد</button>
+        </form>
+        <p>يُقرأ الملف بأعمدته نفسها (StudentID, studentname, SchoolCode, Class …) من الورقتين، ويُربط كل طالب بمدرسته عن طريق رمز المدرسة.
+            الاستيراد يستبدل كشف طلبة {% if can_all %}النطاق المختار{% else %}مدارس الفريق{% endif %} بالكشف الجديد.</p>
+    </details>
+    {% endif %}
+
+    <div class="ss-bar">
+        <form class="srch" method="get">
+            {% if selected %}<input type="hidden" name="school" value="{{ selected.id }}">{% endif %}
+            <input type="search" name="q" value="{{ q }}" placeholder="ابحث باسم الطالب أو رقمه{% if selected %} في هذه المدرسة{% else %} في كل مدارس الفريق{% endif %}…">
+            <button class="ss-btn" type="submit">🔍 بحث</button>
+        </form>
+        {% if not selected and not q %}
+        <div class="ss-tabs">
+            <a href="?" class="{% if not kind %}on{% endif %}">الكل</a>
+            <a href="?type=gov" class="{% if kind == 'gov' %}on{% endif %}">حكومي</a>
+            <a href="?type=private" class="{% if kind == 'private' %}on{% endif %}">خاص</a>
+        </div>
+        {% endif %}
+        {% if total %}
+        <a class="ss-btn alt" href="?export=xlsx{% if selected %}&school={{ selected.id }}{% endif %}" title="{% if can_edit %}تصدير الكشف بجميع أعمدته{% else %}تصدير الكشف دون البيانات الشخصية الحساسة{% endif %}">⬇ تصدير Excel{% if selected %} (المدرسة){% else %} (كل مدارس الفريق){% endif %}</a>
+        {% endif %}
+    </div>
+
+    {% if selected or q %}
+        <div class="ss-head">
+            <div>
+                <h2>{% if selected %}🏫 {{ selected.name }}{% else %}نتائج البحث عن «{{ q }}»{% endif %}</h2>
+                <div class="sub">{{ rows|length }} طالبًا{% if selected %} · رمز المدرسة {{ selected.code }}{% endif %} · اضغط على الطالب لعرض بياناته كاملة كما في الكشف</div>
+            </div>
+            <a class="ss-btn alt" href="{% url 'school_students' team_id %}">كل المدارس</a>
+        </div>
+        {% if rows %}
+        {% for r in rows %}{% if forloop.first and r.new %}<p class="ss-note" style="color:#b91c1c;font-weight:bold">⚠ الأسماء بالأحمر أُضيفت من استمارات الفحص والتدقيق ولا وجود لها في كشف الطلبة — تظهر أولًا، واضغط على الطالب للتفاصيل.</p>{% endif %}{% endfor %}
+        <table class="ss-tbl">
+            <colgroup>
+                <col style="width:44px"><col style="width:96px"><col>{% if not selected %}<col style="width:22%">{% endif %}<col style="width:62px"><col style="width:58px"><col class="opt" style="width:16%"><col class="opt" style="width:80px"><col class="opt" style="width:84px"><col style="width:34px">
+            </colgroup>
+            <thead><tr>
+                <th>#</th><th>رقم الطالب</th><th>اسم الطالب</th>{% if not selected %}<th>المدرسة</th>{% endif %}<th>الشعبة</th><th>النوع</th><th class="opt">النظام / المسار</th><th class="opt">الجنسية</th><th class="opt">حالة القيد</th><th></th>
+            </tr></thead>
+            <tbody>
+            {% for r in rows %}
+                <tr class="r{% if r.new %} nw{% endif %}" data-i="{{ forloop.counter }}">
+                    <td class="num">{{ forloop.counter }}</td>
+                    <td>{{ r.cells.0 }}</td>
+                    <td class="nm" title="{{ r.cells.1 }}{% if r.new %} — غير موجود في كشف الطلبة{% endif %}"><b>{% if r.new %}⚠ {% endif %}{{ r.cells.1 }}</b></td>
+                    {% if not selected %}<td title="{{ r.s.school.name|default:r.s.school_name }}"><a href="?school={{ r.s.school_id }}">{{ r.s.school.name|default:r.s.school_name }}</a></td>{% endif %}
+                    <td>{{ r.cells.2 }}</td>
+                    <td>{{ r.cells.3 }}</td>
+                    <td class="opt" title="{{ r.cells.4 }}">{{ r.cells.4 }}</td>
+                    <td class="opt">{{ r.cells.5 }}</td>
+                    <td class="opt">{{ r.cells.6 }}</td>
+                    <td class="tg">▾</td>
+                </tr>
+                <tr class="d" id="d{{ forloop.counter }}" hidden>
+                    <td colspan="{% if selected %}9{% else %}10{% endif %}">
+                        {% if r.new %}
+                        <div class="ss-alert">⚠ هذا الطالب <b>غير موجود في كشف الطلبة</b>، وأُضيف تلقائيًا من استمارة الفحص والتدقيق{% if r.s.added_by %} بواسطة <b>{{ r.s.added_by }}</b>{% endif %}{% if r.s.added_at %} بتاريخ {{ r.s.added_at|date:"Y/m/d" }}{% endif %}.
+                            {% if r.s.entered_number %}الرقم المدخل في الاستمارة: <b>{{ r.s.entered_number }}</b>.{% else %}لم يُدخل له رقم جلوس.{% endif %}
+                            تحقق من الاسم والرقم مع المدرسة.
+                            {% if r.s.audit_id %}<a href="{% url 'physics_form' team_id %}?subject={{ r.s.audit.subject }}&draft={{ r.s.audit_id }}">فتح الاستمارة</a>{% endif %}
+                            {% if can_edit %}<form method="post" class="rm-form" onsubmit="return confirm('حذف الطالب «{{ r.s.name|escapejs }}» من قائمة الطلبة؟\n\nستُحذف حالة تعديل درجته من الاستمارة، وتُرجع الاستمارة للفاحص في «الاستمارات المرجعة» مع إبلاغه بالبريد.');">{% csrf_token %}<input type="hidden" name="action" value="remove_new"><input type="hidden" name="id" value="{{ r.s.id }}"><input type="hidden" name="next" value="{{ request.get_full_path }}"><input type="text" name="reason" maxlength="200" placeholder="سبب الحذف (اختياري)"><button type="submit">🗑 حذف وإرجاع الاستمارة للفاحص</button></form>{% endif %}
+                        </div>
+                        {% elif r.details %}
+                        <div class="ss-det">{% for lbl, val in r.details %}<div><span>{{ lbl }}:</span> <b>{{ val }}</b></div>{% endfor %}</div>
+                        {% else %}
+                        <div class="ss-det"><div><span>الرقم التسلسلي:</span> <b>{{ r.s.serial_no }}</b></div><div><span>الصف:</span> <b>{{ r.s.grade }}</b></div></div>
+                        <p class="ss-note">لعرض كل أعمدة الكشف أعد استيراد ملف Excel من هذه الصفحة.</p>
+                        {% endif %}
+                    </td>
+                </tr>
+            {% endfor %}
+            </tbody>
+        </table>
+        {% if not show_sensitive %}<p class="ss-note">🔒 البيانات الشخصية (الرقم المدني، الهواتف، العنوان، البريد، تاريخ الميلاد…) تظهر لرئيس الفريق والمقرر والمشرف العام.</p>{% endif %}
+        {% else %}
+        <div class="ss-empty">لا يوجد طلبة مطابقون.</div>
+        {% endif %}
+    {% else %}
+        {% if cards %}
+        <div class="ss-grid">
+            {% for c in cards %}
+            <a class="ss-card{% if c.private %} priv{% endif %}{% if not c.total %} none{% endif %}{% if c.new %} hasnew{% endif %}" href="?school={{ c.school.id }}">
+                <div class="nm">{{ c.school.name }}</div>
+                <div class="mt">
+                    <span>الرمز {{ c.school.code }}</span>
+                    {% if c.total %}<span>👨‍🎓 <b>{{ c.total }}</b> طالبًا</span><span>الشعب: <b>{{ c.sections }}</b></span>{% if c.m and c.f %}<span>ذكور {{ c.m }} · إناث {{ c.f }}</span>{% endif %}
+                    {% else %}<span>لا يوجد كشف طلبة</span>{% endif %}
+                    {% if c.private %}<span style="color:#b45309">خاصة</span>{% endif %}
+                    {% if c.new %}<span class="nwb">⚠ {{ c.new }} مضاف من الاستمارات</span>{% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="ss-empty">لا توجد مدارس لهذا الفريق.</div>
+        {% endif %}
+    {% endif %}
+</main>
+<script>
+document.querySelectorAll(".ss-tbl tr.r").forEach(function (tr) {
+    tr.addEventListener("click", function (e) {
+        if (e.target.closest("a")) return;
+        var d = document.getElementById("d" + tr.getAttribute("data-i"));
+        d.hidden = !d.hidden;
+        tr.classList.toggle("open", !d.hidden);
+        tr.querySelector(".tg").textContent = d.hidden ? "▾" : "▴";
+    });
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,6 @@
+<svg class="sx-gauge" viewBox="0 0 140 84" aria-hidden="true">
+    <path d="{{ g.track }}" class="gt"/>
+    {% if g.value %}<path d="{{ g.value }}" class="gv" style="stroke: {{ g.color }}"/>{% endif %}
+    <line x1="{{ g.cx }}" y1="{{ g.cy }}" x2="{{ g.nx }}" y2="{{ g.ny }}" class="gn"/>
+    <circle cx="{{ g.cx }}" cy="{{ g.cy }}" r="9" class="gc"/>
+</svg>

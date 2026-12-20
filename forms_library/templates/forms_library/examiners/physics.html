@@ -1,0 +1,2748 @@
+
+<!DOCTYPE html>
+<html {% if is_bilingual %}lang="en" dir="ltr"{% else %}lang="ar" dir="rtl"{% endif %}>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>{% if is_bilingual %}Final Moderation Form – {{ subject_name }}{% else %}استمارة فحص وتدقيق – {{ subject_name }}{% endif %}</title>
+
+
+    <style>
+        body {
+            font-family: Tahoma, Arial, sans-serif;
+            background: #f2f5f9;
+            margin: 0;
+            padding: 30px;
+            color: #173b5b;
+        }
+
+        .container {
+            max-width: 1250px;
+            margin: auto;
+            background: white;
+            padding: 30px;
+            border-radius: 12px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #174a70;
+        }
+
+        .field {
+            margin: 18px 0;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        select, input {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ccd6e0;
+            border-radius: 7px;
+            box-sizing: border-box;
+            font-size: 15px;
+        }
+
+        .notice {
+            background: #edf4fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 25px;
+            line-height: 1.9;
+        }
+
+        .success {
+            background: #e6f5e9;
+            color: #17652b;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .error {
+            background: #fdeaea;
+            color: #a12020;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+
+        .save-btn {
+            background: #174a70;
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            margin-top: 25px;
+        }
+
+        .save-btn:hover {
+            background: #103653;
+        }
+
+.technical-notes-field {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    border: 1px solid #ccd6e0;
+    border-radius: 7px;
+    font: inherit;
+    margin: 8px 0 14px;
+}
+
+.technical-notes-select {
+    width: 100%;
+    min-height: 155px;
+    box-sizing: border-box;
+}
+
+.technical-notes-button {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 8px 0 18px;
+    padding: 12px;
+    background: #217a53;
+    color: white;
+    border: 0;
+    border-radius: 7px;
+    cursor: pointer;
+    font: inherit;
+}
+
+.technical-notes-button:hover {
+    background: #176040;
+}
+
+/* تنظيم بيانات الاستمارة الإلكترونية */
+.audit-row {
+    display: grid;
+    gap: 14px;
+    margin: 18px 0;
+    align-items: end;
+}
+
+.audit-row.school-row {
+    grid-template-columns: 2fr 1fr;
+}
+
+.audit-row.teacher-row {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.audit-row.visit-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.audit-row .field {
+    margin: 0;
+    min-width: 0;
+}
+
+.audit-row input,
+.audit-row select {
+    width: 100%;
+    min-width: 0;
+}
+
+@media (max-width: 850px) {
+    .audit-row.teacher-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 600px) {
+    .audit-row.school-row,
+    .audit-row.teacher-row,
+    .audit-row.visit-row {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+
+/* ===== جدول حالات تعديل الدرجات ===== */
+
+.adjustments-wrapper {
+    width: 100%;
+    overflow-x: visible;
+    margin-top: 15px;
+}
+
+.adjustments-table {
+    width: 100%;
+    min-width: 0;
+    table-layout: fixed;
+    border-collapse: collapse;
+}
+
+.adjustments-table th,
+.adjustments-table td {
+    border: 1px solid #ccd6e0;
+    padding: 6px 4px;
+    text-align: center;
+    vertical-align: middle;
+    overflow-wrap: anywhere;
+}
+
+.adjustments-table th {
+    background: #edf4fa;
+    color: #174a70;
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* عرض الأعمدة السبعة */
+.adjustments-table th:nth-child(1) { width: 11%; }
+.adjustments-table th:nth-child(2) { width: 17%; }
+.adjustments-table th:nth-child(3) { width: 11%; }
+.adjustments-table th:nth-child(4) { width: 11%; }
+.adjustments-table th:nth-child(5) { width: 20%; }
+.adjustments-table th:nth-child(6) { width: 22%; }
+.adjustments-table th:nth-child(7) { width: 8%; }
+
+/* الحقول داخل الجدول */
+.adjustments-table input:not([type="radio"]),
+.adjustments-table select,
+.adjustments-table textarea {
+    display: block;
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 8px 4px;
+    border: 1px solid #ccd6e0;
+    border-radius: 6px;
+    font-family: Calibri, Arial, sans-serif;
+    font-size: 12px;
+    text-align: right;
+}
+
+.adjustments-table textarea {
+    resize: vertical;
+    margin-top: 6px;
+}
+
+/* دائرة تحديد الحالة */
+.adjustments-table .adjustment-row-radio {
+    display: block;
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    margin: auto;
+    accent-color: #174a70;
+}
+
+/* ===== الأزرار أسفل الجدول ===== */
+
+.adjustment-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 18px 0 25px;
+    flex-wrap: wrap;
+}
+
+.adjustment-actions .add-adjustment-btn,
+.adjustment-actions .delete-selected-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 190px;
+    min-height: 44px;
+    padding: 10px 14px;
+    margin: 0;
+    border: none;
+    border-radius: 7px;
+    color: white;
+    font-family: Tahoma, Arial, sans-serif;
+    font-size: 14px;
+    font-weight: bold;
+    cursor: pointer;
+    box-sizing: border-box;
+}
+
+.adjustment-actions .add-adjustment-btn {
+    background: #287a55;
+}
+
+.adjustment-actions .delete-selected-btn {
+    background: #b43b3b;
+}
+
+.adjustment-actions .add-adjustment-btn:hover {
+    background: #1d6042;
+}
+
+.adjustment-actions .delete-selected-btn:hover {
+    background: #922c2c;
+}
+
+.adjustment-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* توحيد خط الاستمارة الإلكترونية */
+body,
+h1, h2, h3,
+label,
+input,
+select,
+textarea,
+button,
+table,
+th,
+td,
+option {
+    font-family: Calibri, Arial, sans-serif !important;
+}
+
+
+/* الحاوية الرئيسية لأدوات الملاحظات */
+.technical-notes-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+    width: 100%;
+    align-items: stretch;
+    direction: rtl;
+}
+
+/* إطار كل أداة تقويم */
+.technical-tool-card {
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid #ccd6e0;
+    border-radius: 10px;
+    background: #ffffff;
+    box-sizing: border-box;
+}
+
+.technical-tool-title {
+    font-size: 16px;
+    text-align: center;
+    margin: 0 0 15px;
+    min-height: 45px;
+}
+
+/* قائمة الملاحظات داخل الإطار */
+.technical-notes-options {
+    width: 100%;
+    height: 230px;
+    overflow-y: auto;
+    overflow-x: hidden;
+    border: 1px solid #ccd6e0;
+    border-radius: 7px;
+    padding: 8px;
+    margin-bottom: 15px;
+    box-sizing: border-box;
+}
+
+/* كل ملاحظة مع مربع الاختيار */
+.technical-notes-grid .technical-note-item {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 7px 3px;
+    font-weight: normal;
+    cursor: pointer;
+    line-height: 1.6;
+}
+
+.technical-notes-grid .technical-note-choice {
+    width: 17px !important;
+    height: 17px !important;
+    min-width: 17px;
+    flex-shrink: 0;
+    margin: 3px 0 0;
+    padding: 0;
+}
+
+.technical-notes-grid .technical-note-item span {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* توحيد عرض الحقول */
+.technical-tool-card textarea,
+.technical-tool-card .technical-notes-button {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+}
+
+/* عرض مناسب للشاشات الصغيرة */
+@media (max-width: 900px) {
+    .technical-notes-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* الأزرار الخمسة في صف أفقي واحد */
+.form-final-actions {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+    margin-top: 25px;
+    align-items: stretch;
+}
+
+.form-final-actions > button,
+.form-final-actions > a,
+.form-final-actions > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+    min-height: 46px;
+    padding: 10px 8px;
+    margin: 0;
+    border-radius: 8px;
+    box-sizing: border-box;
+    font-family: Calibri, Arial, sans-serif;
+    font-size: 14px;
+    font-weight: bold;
+    text-align: center;
+    text-decoration: none;
+    white-space: normal;
+}
+
+.form-final-actions .export-word {
+    background: #2563a6;
+    color: white;
+}
+
+.form-final-actions .export-pdf {
+    background: #b43b3b;
+    color: white;
+}
+
+.form-final-actions .disabled-action {
+    background: #aeb9c3;
+    color: white;
+    cursor: not-allowed;
+}
+
+.form-final-actions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 25px;
+}
+
+.form-final-actions .save-btn,
+.form-final-actions .form-action-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 205px;
+    min-height: 46px;
+    padding: 10px 16px;
+    margin: 0;
+    border: none;
+    border-radius: 8px;
+    box-sizing: border-box;
+    font-family: Calibri, Arial, sans-serif;
+    font-size: 15px;
+    font-weight: bold;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.form-final-actions .save-btn {
+    background: #174a70;
+    color: white;
+}
+
+.form-final-actions .form-action-link {
+    background: #287a55;
+    color: white;
+}
+
+.form-final-actions .disabled-action {
+    background: #aeb9c3;
+    cursor: not-allowed;
+}
+
+
+/* الأزرار النهائية الخمسة */
+.form-final-actions {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    width: 100% !important;
+    margin: 25px 0 !important;
+    align-items: stretch !important;
+}
+
+.form-final-actions > button,
+.form-final-actions > a,
+.form-final-actions > span {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 48px !important;
+    margin: 0 !important;
+    padding: 8px 6px !important;
+    box-sizing: border-box !important;
+    border: none !important;
+    border-radius: 8px !important;
+    font-family: Calibri, Arial, sans-serif !important;
+    font-size: 14px !important;
+    font-weight: bold !important;
+    text-decoration: none !important;
+    text-align: center !important;
+    white-space: normal !important;
+    cursor: pointer;
+}
+
+.form-final-actions .save-btn {
+    background: #194d72 !important;
+    color: white !important;
+}
+
+.form-final-actions .new-form-btn {
+    background: #287a55 !important;
+    color: white !important;
+}
+
+.form-final-actions .restore-form-btn {
+    background: #64748b !important;
+    color: white !important;
+}
+
+.form-final-actions .export-word {
+    background: #2563a6 !important;
+    color: white !important;
+}
+
+.form-final-actions .export-pdf {
+    background: #b43b3b !important;
+    color: white !important;
+}
+
+.form-final-actions .disabled-action {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* تمييز الحقول الإلزامية غير المكتملة */
+.required-error {
+    background-color: #fff0f0 !important;
+    border: 2px solid #dc2626 !important;
+    box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.10);
+}
+
+.required-error:focus {
+    outline: 2px solid #dc2626;
+    outline-offset: 1px;
+}
+
+.required-error-message {
+    display: none;
+    background: #fff0f0;
+    border: 1px solid #dc2626;
+    border-radius: 8px;
+    padding: 12px;
+    margin: 15px 0;
+    color: #b91c1c;
+    font-weight: bold;
+    text-align: right;
+}
+
+
+/* الأزرار الخمسة أسفل استمارة الفيزياء */
+.form-final-actions {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    width: 100% !important;
+    margin-top: 25px !important;
+    direction: rtl;
+}
+
+.form-final-actions > button,
+.form-final-actions > a,
+.form-final-actions > span {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 48px !important;
+
+    padding: 8px 6px !important;
+    margin: 0 !important;
+
+    box-sizing: border-box !important;
+    border: none !important;
+    border-radius: 8px !important;
+
+    font-family: Calibri, Arial, sans-serif !important;
+    font-size: 14px !important;
+    font-weight: bold !important;
+
+    text-align: center !important;
+    text-decoration: none !important;
+    white-space: normal !important;
+    cursor: pointer;
+}
+
+.form-final-actions .save-btn {
+    background: #194d72 !important;
+    color: white !important;
+}
+
+.form-final-actions .new-form-btn {
+    background: #287a55 !important;
+    color: white !important;
+}
+
+.form-final-actions .restore-form-btn {
+    background: #64748b !important;
+    color: white !important;
+}
+
+.form-final-actions .export-word-btn {
+    background: #2563a6 !important;
+    color: white !important;
+}
+
+.form-final-actions .export-pdf-btn {
+    background: #b43b3b !important;
+    color: white !important;
+}
+
+.form-final-actions .disabled-action {
+    opacity: 0.45 !important;
+    cursor: not-allowed !important;
+}
+
+@media (max-width: 700px) {
+    .form-final-actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+
+/* عرض بيانات الزيارة والفاحص ورئيس الفريق والمادة في سطر واحد */
+.physics-info-row {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    width: 100% !important;
+    direction: rtl;
+}
+
+.physics-info-row .field {
+    min-width: 0;
+    width: 100%;
+}
+
+.physics-info-row input {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+@media (max-width: 700px) {
+    .physics-info-row {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+/* تثبيت الخانات الأربع في سطر واحد */
+.audit-row.visit-row {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 12px !important;
+    width: 100% !important;
+    direction: rtl !important;
+    align-items: end !important;
+}
+
+.audit-row.visit-row > .field {
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+}
+
+.audit-row.visit-row > .field input {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    font-family: Calibri, Arial, sans-serif !important;
+}
+
+
+/* برامج الإنماء المهني المقترحة */
+.professional-development-section {
+    margin-top: 25px;
+    margin-bottom: 20px;
+    padding: 18px;
+    border: 1px solid #cbd5e1;
+    border-radius: 10px;
+    background: #ffffff;
+    direction: rtl;
+}
+
+
+.professional-development-section h3 {
+    text-align: right;
+    direction: rtl;
+    color: #194d72;
+    margin: 0 0 18px;
+    font-family: Calibri, Arial, sans-serif;
+}
+
+
+.professional-development-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+}
+
+.professional-development-grid .field {
+    min-width: 0;
+}
+
+.professional-development-grid textarea {
+    width: 100%;
+    box-sizing: border-box;
+    resize: vertical;
+    font-family: Calibri, Arial, sans-serif;
+    font-size: 15px;
+    direction: rtl;
+}
+
+@media (max-width: 700px) {
+    .professional-development-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* زر طباعة الاستمارة */
+.print-form-btn {
+    background-color: #7048a5;
+    color: white;
+    text-decoration: none;
+    text-align: center;
+    font-family: Calibri, Arial, sans-serif;
+    font-weight: bold;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    box-sizing: border-box;
+    cursor: pointer;
+}
+
+.print-form-btn:hover {
+    background-color: #593785;
+    color: white;
+}
+
+.print-form-btn.disabled-action {
+    background-color: #b0b8c5;
+    cursor: not-allowed;
+}
+
+.form-final-actions {
+    display: grid !important;
+    grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+    width: 100%;
+}
+
+.form-final-actions > * {
+    width: 100% !important;
+    min-width: 0;
+    margin: 0 !important;
+}
+
+@media (max-width: 850px) {
+    .form-final-actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+.print-form-btn {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-direction: row !important;
+    gap: 8px !important;
+    direction: rtl;
+}
+
+.print-form-btn svg {
+    width: 18px;
+    height: 18px;
+    flex-shrink: 0;
+}
+
+.saved-forms-navigation {
+    display: flex;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 10px;
+    max-width: 1250px;
+    margin: 0 auto 16px;
+}
+
+.saved-forms-navigation .nav-icon-only {
+    width: 46px;
+    padding: 11px 0;
+}
+
+.saved-forms-navigation .nav-team {
+    background: #0f7f86;
+}
+
+.saved-forms-navigation .nav-team:hover {
+    background: #0b6a70;
+}
+
+.saved-forms-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    background: #194d72;
+    color: white;
+    padding: 11px 20px;
+    border-radius: 8px;
+    font-family: Calibri, Arial, sans-serif;
+    font-weight: bold;
+    text-decoration: none;
+}
+
+.saved-forms-link:hover {
+    background: #123a57;
+    color: white;
+}
+
+.semester-radio {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
+    min-height: 44px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    background: white;
+}
+
+.semester-radio label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+    cursor: pointer;
+}
+
+.semester-radio input[type="radio"] {
+    width: 16px;
+    height: 16px;
+    margin: 0;
+}
+
+/* صف بيانات المدرسة: أربع خانات */
+.school-row {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 1fr;
+    gap: 14px;
+    align-items: end;
+    direction: rtl;
+}
+
+/* عرض الحقول الأربعة في صف واحد */
+.audit-row.school-row {
+    display: grid !important;
+    grid-template-columns: 2fr 1fr 1fr 1fr !important;
+    gap: 14px;
+    align-items: end;
+    direction: rtl;
+}
+
+/* منع الحقول من تجاوز مساحة العمود */
+.audit-row.school-row > .field {
+    width: auto !important;
+    min-width: 0;
+    max-width: none !important;
+    flex: none !important;
+}
+
+/* جعل الحقول تملأ أعمدتها */
+.audit-row.school-row select,
+.audit-row.school-row input[type="text"] {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.audit-row.visit-row {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 14px;
+    direction: rtl;
+    align-items: end;
+}
+
+.audit-row.visit-row .field {
+    min-width: 0;
+}
+
+.audit-row.visit-row .field input,
+.audit-row.visit-row .field select {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.audit-row.visit-row {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 14px;
+    direction: rtl;
+    align-items: end;
+}
+
+.audit-row.visit-row .field {
+    min-width: 0;
+}
+
+.audit-row.visit-row .field input,
+.audit-row.visit-row .field select {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+    .form-final-actions .delete-form-btn { background: #b91c1c !important; color: #fff !important; border: none; cursor: pointer; font-family: inherit; font-weight: bold; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; }
+.form-final-actions .delete-form-btn:hover { background: #991b1b !important; }
+.form-final-actions .delete-form-btn.disabled-action { background: #fecaca !important; color: #7f1d1d !important; cursor: not-allowed; opacity: .7; }
+</style>
+
+{% if is_bilingual %}
+<!-- الاستمارة الإنجليزية: اتجاه من اليسار إلى اليمين -->
+<style>
+    /* تشمل جميع عناصر الصفحة (بعضها خارج .container)،
+       و :not(#ltr) لرفع الأولوية فوق قواعد direction: rtl */
+    html[dir="ltr"] body:not(#ltr),
+    html[dir="ltr"] body:not(#ltr) * {
+        direction: ltr !important;
+    }
+
+    html[dir="ltr"] body:not(#ltr) .adjustments-table textarea,
+    html[dir="ltr"] body:not(#ltr) .required-error-message,
+    html[dir="ltr"] body:not(#ltr) .professional-development-section h3 {
+        text-align: left !important;
+    }
+
+    /* مواقع الشريط العلوي وأزرار التنقل والحفظ وتعديل الدرجات ثابتة كما في العربية */
+    html[dir="ltr"] body:not(#ltr) .user-bar,
+    html[dir="ltr"] body:not(#ltr) .user-bar *,
+    html[dir="ltr"] body:not(#ltr) .saved-forms-navigation,
+    html[dir="ltr"] body:not(#ltr) .form-final-actions,
+    html[dir="ltr"] body:not(#ltr) .adjustment-actions {
+        direction: rtl !important;
+    }
+    html[dir="ltr"] body:not(#ltr) .saved-forms-navigation *,
+    html[dir="ltr"] body:not(#ltr) .form-final-actions > *,
+    html[dir="ltr"] body:not(#ltr) .adjustment-actions > * {
+        direction: ltr !important;
+    }
+
+    /* عرض الأسماء العربية المكتوبة داخل الحقول بشكل صحيح */
+    html[dir="ltr"] input[type="text"],
+    html[dir="ltr"] textarea {
+        unicode-bidi: plaintext;
+    }
+</style>
+{% endif %}
+<!-- خط موحّد لجميع نصوص الواجهة -->
+<style>
+    html body,
+    html body *,
+    html body input,
+    html body select,
+    html body textarea,
+    html body button {
+        font-family: Calibri, "Segoe UI", Arial, sans-serif !important;
+    }
+</style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+<style>
+    /* أيقونات شريط أزرار الاستمارة */
+    .form-final-actions .bi { flex: none; margin-inline-end: 6px; }
+    .form-final-actions > * { gap: 6px; }
+    .form-final-actions .fi { display: inline-flex; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 4px; border-radius: 4px; font-size: 10.5px; font-weight: 900; font-family: Arial, sans-serif !important; letter-spacing: .3px; margin-inline-end: 6px; }
+    .form-final-actions .fi-word { background: #fff; color: #2563a6; }
+    .form-final-actions .fi-pdf { background: #fff; color: #b43b3b; }
+</style>
+</head>
+
+<body>
+{% include "dashboard/_user_bar.html" %}
+<div class="saved-forms-navigation" dir="rtl">
+    <a href="/" class="saved-forms-link nav-icon-only" title="{% if is_bilingual %}Home{% else %}الصفحة الرئيسية{% endif %}" aria-label="{% if is_bilingual %}Home{% else %}الصفحة الرئيسية{% endif %}">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h4v-6h4v6h4a1 1 0 0 0 1-1V9.5"/></svg>
+    </a>
+    <a href="{% url 'team_detail' team_id %}" class="saved-forms-link nav-team" title="{% if is_bilingual %}My Team{% else %}فريقي{% endif %}">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/></svg>
+        <span>{% if is_bilingual %}My Team{% else %}فريقي{% endif %}</span>
+    </a>
+    <a href="{% url 'saved_forms_home' team_id %}"
+       class="saved-forms-link">
+        <span>📁</span>
+        <span>{% if is_bilingual %}Saved Forms{% else %}الاستمارات المحفوظة{% endif %}</span>
+    </a>
+</div>
+
+    <div class="container">
+
+{% if is_bilingual %}
+    <h1>FINAL MODERATION FORM – {{ subject_name }}</h1>
+{% else %}
+    <h1>استمارة الفحص والتدقيق – {{ subject_name }}</h1>
+{% endif %}
+       
+        {% if selected_draft.approved_at %}
+        <div class="approved-banner">
+            <strong>✔ {% if is_bilingual %}This form is approved by the team leader{% else %}هذه الاستمارة معتمدة من رئيس الفريق{% endif %}{% if selected_draft.approved_at %} ({{ selected_draft.approved_at|date:"Y/m/d H:i" }}){% endif %}</strong>
+            <span>{% if is_bilingual %}Any save (including preview) cancels the approval and sends it back for a new approval.{% else %}أي حفظ للاستمارة (حتى المعاينة) يُلغي الاعتماد، وتعود إلى رئيس الفريق لاعتمادها من جديد.{% endif %}</span>
+        </div>
+        <style>
+            .approved-banner { background: #f0fdf4; border: 2px dashed #22c55e; border-radius: 14px; padding: 12px 16px; margin: 10px 0 16px; display: flex; flex-direction: column; gap: 4px; }
+            .approved-banner strong { color: #15803d; font-size: 16px; }
+            .approved-banner span { font-size: 13.5px; color: #166534; }
+        </style>
+        <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            var sb = document.querySelector(".form-final-actions .save-btn");
+            var form = (sb && sb.form) || document.forms[0];
+            if (!form) return;
+            form.addEventListener("submit", function (e) {
+                var btn = e.submitter;
+                if (!btn || btn.hasAttribute("formaction")) return;
+                if (form.dataset.sigDone === "1") return;
+                if (!confirm({% if is_bilingual %}"This form is approved. Saving will cancel the approval and require a new approval from the team leader. Continue?"{% else %}"هذه الاستمارة معتمدة. الحفظ سيُلغي اعتماد رئيس الفريق ويتطلب اعتمادًا جديدًا. متابعة؟"{% endif %})) e.preventDefault();
+            }, true);
+        });
+        </script>
+        {% endif %}
+        {% if selected_draft.returned_at %}
+        <div class="returned-banner{% if 'لم يُعتمد' in selected_draft.return_note %} rb-teacher{% endif %}">
+            {% if 'لم يُعتمد' in selected_draft.return_note %}<strong class="rb-warn">⚠ المعلم المضاف في هذه الاستمارة لم يُعتمد في كشف معلمي المدرسة</strong>{% endif %}
+            <strong>↩ أُرجعت هذه الاستمارة للتعديل{% if selected_draft.returned_at %} ({{ selected_draft.returned_at|date:"Y/m/d H:i" }}){% endif %}</strong>
+            <p>{{ selected_draft.return_note }}</p>
+            <span>بعد التعديل اضغط «حفظ وإعادة الإرسال» في أسفل الاستمارة لتعود إليه للاعتماد.</span>
+        </div>
+        <style>
+            .returned-banner { background: #fffbeb; border: 2px dashed #f59e0b; border-radius: 14px; padding: 14px 16px; margin: 10px 0 16px; }
+            .returned-banner strong { color: #92400e; font-size: 16px; }
+            .returned-banner.rb-teacher { background: #fef2f2; border-color: #ef4444; }
+            .returned-banner .rb-warn { display: block; color: #b91c1c; font-size: 17px; margin-bottom: 6px; }
+            .returned-banner p { margin: 8px 0; white-space: pre-wrap; line-height: 1.8; color: #1f2f3f; font-size: 15px; }
+            .returned-banner span { font-size: 13px; color: #92400e; }
+            .form-final-actions .resubmit-btn { background: #f59e0b !important; color: #fff !important; }
+        </style>
+        {% endif %}
+
+        {% if readonly_view %}
+        <div class="ro-banner">👁 <b>عرض فقط:</b> النسخة الإلكترونية المحفوظة لاستمارة الفاحص «{{ examiner_name }}». لا يمكن تعديلها من هنا؛ للتعديل أرجعها للفاحص.</div>
+        <style>
+            .ro-banner { margin: 10px 0 16px; padding: 12px 16px; border-radius: 14px; background: #eff6ff; border: 1px solid #93c5fd; color: #1e3a8a; font-size: 15px; }
+            .form-final-actions .save-btn, .form-final-actions .resubmit-btn, .form-final-actions .preview-form-btn,
+            .form-final-actions .delete-form-btn, #add-adjustment-row, .add-row-btn, .remove-row-btn, .delete-row-btn { display: none !important; }
+            .ro-locked input, .ro-locked select, .ro-locked textarea { background: #f8fafc !important; color: #1f2937 !important; }
+        </style>
+        <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            var tn = document.querySelector("form [name='teacher_name']");
+            var form = tn ? tn.form : null;
+            if (!form) return;
+            document.body.classList.add("ro-locked");
+            Array.prototype.forEach.call(form.elements, function (el) {
+                if (el.type === "hidden") return;
+                if (el.tagName === "BUTTON" && !/export|print|new-form/.test(el.className)) { el.style.display = "none"; return; }
+                el.disabled = true;
+            });
+            form.addEventListener("submit", function (e) { e.preventDefault(); });
+            var rp = document.getElementById("rosterPick"); if (rp) rp.style.display = "none";
+        });
+        </script>
+        {% endif %}
+        {% if just_saved %}
+        <div class="saved-next">
+            <div class="sn-head">✔ {% if is_bilingual %}Saved{% else %}تم حفظ الاستمارة{% endif %}{% if just_saved.teacher %}: <b>{{ just_saved.teacher }}</b>{% endif %}<span class="sn-meta">{{ just_saved.subject }}{% if just_saved.school %} · {{ just_saved.school }}{% endif %}</span>
+                <a class="sn-open" href="?subject={{ subject }}&amp;draft={{ just_saved.id }}">{% if is_bilingual %}Open saved form{% else %}فتح الاستمارة المحفوظة{% endif %}</a>
+            </div>
+            <div class="sn-body">📄 {% if is_bilingual %}This is a <b>new form</b> for another teacher. The school, semester, subject and visit details were kept from the previous form; enter the new teacher's data below.{% else %}هذه <b>استمارة جديدة</b> لمعلم آخر. أُبقيت بيانات المدرسة والفصل والمادة والزيارة من الاستمارة السابقة لتسهيل التعبئة، فأدخل بيانات المعلم الجديد وما يليها.{% endif %}</div>
+        </div>
+        <style>
+            .saved-next { margin: 10px 0 16px; border-radius: 14px; border: 1px solid #86efac; background: #f0fdf4; overflow: hidden; }
+            .saved-next .sn-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 14px; background: #dcfce7; color: #14532d; font-weight: bold; font-size: 15px; }
+            .saved-next .sn-meta { color: #166534; font-weight: normal; font-size: 13px; }
+            .saved-next .sn-open { margin-inline-start: auto; padding: 6px 12px; border-radius: 9px; background: #15803d; color: #fff !important; text-decoration: none; font-size: 13px; }
+            .saved-next .sn-body { padding: 10px 14px; color: #1e3a2f; font-size: 14px; line-height: 1.7; }
+        </style>
+        {% elif message %}
+        <div class="success">
+            {{ message }}
+        </div>
+        {% endif %}
+
+        {% if error %}
+        <div class="error">
+            {{ error }}
+        </div>
+        {% endif %}
+
+
+
+
+        <form method="post">
+            {% csrf_token %}
+            <input type="hidden"
+                name="draft_id"
+                 value="{{ selected_draft.id|default:'' }}">
+
+            
+<!-- الصف الأول: بيانات المدرسة -->
+<div class="audit-row school-row">
+
+        
+    <!-- اسم المدرسة -->
+    <div class="field">
+        <label for="school">{% if is_bilingual %}School{% else %}اسم المدرسة{% endif %}</label>
+        <select id="school"
+                name="school"
+                required
+                onchange="updateSchoolCode()">
+
+            <option value="">{% if is_bilingual %}Select School{% else %}اختر المدرسة{% endif %}</option>
+
+            {% for school in schools %}
+            <option value="{{ school.id }}"
+                    data-code="{{ school.code }}"
+                    {% if selected_draft and selected_draft.school_id == school.id %}selected{% endif %}>
+                {{ school.name }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- رمز المدرسة -->
+    <div class="field">
+        <label for="school_code">{% if is_bilingual %}School Code{% else %}رمز المدرسة{% endif %}</label>
+        <input type="text"
+            id="school_code"
+            readonly
+            placeholder="{% if is_bilingual %}Filled automatically{% else %}يظهر تلقائيًا{% endif %}">
+    </div>
+
+<!-- الفصل الدراسي -->
+<div class="field">
+    <label>{% if is_bilingual %}Semester{% else %}الفصل الدراسي{% endif %}</label>
+    <div class="semester-radio">
+        <label>
+            <input type="radio"
+                   name="semester"
+                   value="first"
+                   {% if not selected_draft or selected_draft.semester == "first" %}
+                   checked
+                   {% endif %}>
+            {% if is_bilingual %}One{% else %}الأول{% endif %}
+        </label>
+
+        <label>
+            <input type="radio"
+                   name="semester"
+                   value="second"
+                   {% if selected_draft and selected_draft.semester == "second" %}
+                   checked
+                   {% endif %}>
+            {% if is_bilingual %}Two{% else %}الثاني{% endif %}
+        </label>
+    </div>
+</div>
+
+<!-- العام الدراسي -->
+
+<div class="field">
+    <label for="academic_year">{% if is_bilingual %}School Year{% else %}العام الدراسي{% endif %}</label>
+    <input
+        type="text"
+        id="academic_year"
+        name="academic_year"
+        value="{% if is_bilingual %}{{ academic_year_display }}{% elif selected_draft %}{{ selected_draft.academic_year|default:'2026\\2027م'|ar_year }}{% else %}2026\2027م{% endif %}"
+        placeholder="{% if is_bilingual %}e.g. 2026/2027{% else %}مثال: 2026\2027م{% endif %}"
+        maxlength="20"
+        required
+    >
+</div>
+
+</div>
+
+<!-- صف المادة الدراسية وبيانات الزيارة (قبل بيانات المعلم) -->
+<div class="audit-row visit-row">
+
+    <!-- المادة الدراسية -->
+    <div class="field">
+        {% if selected_draft and selected_draft.subject != subject %}
+        <div class="subject-move-note" style="margin:0 0 6px;padding:6px 10px;border-radius:10px;background:#fef3c7;border:1px solid #fcd34d;color:#92400e;font-size:12.5px;font-weight:bold;">
+            {% if is_bilingual %}This form will move to the selected subject when saved.{% else %}ستُنقل الاستمارة من «{{ selected_draft.get_subject_display }}» إلى المادة المختارة عند الحفظ.{% endif %}
+        </div>
+        {% endif %}
+        <label for="subject_selector">
+            {% if is_bilingual %}Subject{% else %}المادة الدراسية{% endif %}
+        </label>
+
+        <select
+            id="subject_selector"
+            name="subject_selector"
+            autocomplete="off"
+            onchange="changeSubject(this.value)"
+            required
+        >
+            {% for option_value, option_label in subject_options %}
+            <option value="{{ option_value }}"
+                {% if subject == option_value %}selected{% endif %}>
+                {{ option_label }}
+            </option>
+            {% endfor %}
+        </select>
+    </div>
+
+    <!-- تاريخ الزيارة -->
+    <div class="field">
+        <label for="visit_date">
+            {% if is_bilingual %}Date{% else %}تاريخ الزيارة{% endif %}
+        </label>
+        <input
+            type="date"
+            id="visit_date"
+            name="visit_date"
+            required
+            value="{% if selected_draft %}{{ selected_draft.visit_date|date:'Y-m-d' }}{% else %}{{ today|date:'Y-m-d' }}{% endif %}"
+        >
+    </div>
+
+    <!-- اسم الفاحص -->
+    <div class="field">
+        <label for="examiner_name">
+            {% if is_bilingual %}Moderator{% else %}اسم الفاحص{% endif %}
+        </label>
+        <input
+            type="text"
+            id="examiner_name"
+            value="{{ examiner_name }}"
+            readonly
+        >
+    </div>
+
+    <!-- رئيس الفريق -->
+    <div class="field">
+        <label for="team_leader_name">
+            {% if is_bilingual %}Team Head{% else %}اسم رئيس الفريق{% endif %}
+        </label>
+        <input
+            type="text"
+            id="team_leader_name"
+            value="{{ team_leader_name }}"
+            readonly
+        >
+    </div>
+
+</div>
+
+<h3>{% if is_bilingual %}Teacher Information{% else %}بيانات المعلم{% endif %}</h3>
+
+<!-- اختيار المعلم من قائمة المعلمين الخاضعين للفحص -->
+<div class="roster-pick" id="rosterPick" hidden>
+    <label for="rosterSelect">👩‍🏫 {% if is_bilingual %}Pick from the school's teacher list{% else %}اختر المعلم من كشف المدرسة{% endif %}</label>
+    <select id="rosterSelect"><option value="">—</option></select>
+    <small id="rosterNote"></small>
+</div>
+
+<!-- الصف الثاني: بيانات المعلم -->
+<div class="audit-row teacher-row">
+
+    
+<div class="field">
+    <label for="teacher_name">
+        {% if is_bilingual %}Name{% else %}اسم المعلم{% endif %}
+    </label>
+    <input
+        type="text"
+        id="teacher_name"
+        name="teacher_name"
+        required
+        maxlength="200"
+        value="{{ selected_draft.teacher_name|default_if_none:'' }}"
+    >
+</div>
+
+<div class="field">
+    <label for="teacher_file_number">
+        {% if is_bilingual %}File No.{% else %}رقم الملف{% endif %}
+    </label>
+    <input
+        type="text"
+        id="teacher_file_number"
+        name="teacher_file_number"
+        maxlength="50"
+        value="{{ selected_draft.teacher_file_number|default_if_none:'' }}"
+    >
+</div>
+
+<div class="field">
+    <label for="appointment_year">
+        {% if is_bilingual %}Appointed{% else %}عام التعيين{% endif %}
+    </label>
+    <input
+        type="text"
+        id="appointment_year"
+        name="appointment_year"
+        maxlength="10"
+        value="{{ selected_draft.appointment_year|default_if_none:'' }}"
+    >
+</div>
+
+<div class="field">
+    <label for="teacher_specialization">
+        {% if is_bilingual %}Specialization{% else %}تخصص المعلم{% endif %}
+    </label>
+    <input
+        type="text"
+        id="teacher_specialization"
+        name="teacher_specialization"
+        maxlength="150"
+        value="{{ selected_draft.teacher_specialization|default_if_none:'' }}"
+    >
+</div>
+
+<div class="field">
+    <label for="governorate">
+        {% if is_bilingual %}Governorate{% else %}المحافظة{% endif %}
+    </label>
+    <input
+        type="text"
+        id="governorate"
+        name="governorate"
+        maxlength="100"
+        value="{% if selected_draft and selected_draft.governorate %}{{ selected_draft.governorate }}{% else %}مسقط{% endif %}"
+    >
+</div>
+
+</div>
+
+
+<div class="notice">
+{% if is_bilingual %}
+    <h3>Grade Amendments</h3>
+    <p>
+        Enter all grade amendments, then click
+        "Save Form" at the bottom of the page to save them together.
+    </p>
+{% else %}
+    <h3>حالات تعديل درجات الطلبة</h3>
+    <p>
+        أدخل جميع حالات تعديل الدرجات، ثم اضغط
+        «حفظ الاستمارة» أسفل الصفحة لحفظها معًا.
+    </p>
+{% endif %}
+</div>
+
+<div class="adjustments-wrapper">
+    <table class="adjustments-table">
+        <thead>
+            <tr>
+                <th>{% if is_bilingual %}Seat No.{% else %}رقم الجلوس{% endif %}</th>
+                <th>{% if is_bilingual %}Name of Student{% else %}اسم الطالب{% endif %}</th>
+                <th>{% if is_bilingual %}Mark Before{% else %}الدرجة قبل التعديل{% endif %}</th>
+                <th>{% if is_bilingual %}Mark After{% else %}الدرجة بعد التعديل{% endif %}</th>
+                <th>{% if is_bilingual %}Reason for Amendment{% else %}سبب التعديل{% endif %}</th>
+                <th>{% if is_bilingual %}Assessment Tool{% else %}نوع أداة التقويم{% endif %}</th>
+                <th>{% if is_bilingual %}Select{% else %}تحديد{% endif %}</th>
+            </tr>
+        </thead>
+
+        <tbody id="adjustment-rows" data-stu-school="#school" data-stu-flag="1">
+            {% for adjustment in grade_adjustments %}
+            <tr class="adjustment-row">
+                <td>
+                    <input type="text" name="seat_number" data-stu="no" autocomplete="off"
+                           maxlength="30"
+                           value="{{ adjustment.seat_number }}">
+                </td>
+
+                <td>
+                    <input type="text" name="student_name" data-stu="name" autocomplete="off"
+                           maxlength="200"
+                           value="{{ adjustment.student_name }}">
+                </td>
+
+                <td>
+                    <input type="number" name="grade_before"
+                           min="0" step="0.01"
+                           value="{{ adjustment.grade_before }}">
+                </td>
+
+                <td>
+                    <input type="number" name="grade_after"
+                           min="0" step="0.01"
+                           value="{{ adjustment.grade_after }}">
+                </td>
+
+                <td>
+                    <select name="adjustment_reason"
+                            class="adjustment-reason">
+                        <option value="">{% if is_bilingual %}Select reason{% else %}اختر السبب{% endif %}</option>
+
+                        {% for reason in adjustment_reasons %}
+                        <option value="{{ reason.number }}"
+                            {% if adjustment.adjustment_reason == reason.number|stringformat:"s" %}
+                            selected
+                            {% endif %}>
+                            {{ reason.number }} - {{ reason.description }}
+                        </option>
+                        {% endfor %}
+
+                        <option value="other"
+                            {% if adjustment.adjustment_reason == "other" %}
+                            selected
+                            {% endif %}>
+                            {% if is_bilingual %}Other reason{% else %}سبب آخر{% endif %}
+                        </option>
+                    </select>
+
+                    <textarea
+                        name="custom_adjustment_reason"
+                        class="custom-adjustment-reason"
+                        rows="2"
+                        maxlength="1000"
+                        placeholder="{% if is_bilingual %}Write the reason for amendment{% else %}اكتب سبب التعديل{% endif %}"
+                        style="display:none; margin-top:7px;"
+                    >{{ adjustment.custom_adjustment_reason }}</textarea>
+                </td>
+
+                <td>
+                    <select name="assessment_tool">
+                        <option value="">{% if is_bilingual %}Select assessment tool{% else %}اختر أداة التقويم{% endif %}</option>
+
+                        {% for tool in grade_adjustment_tools %}
+                        <option value="{{ tool.name_ar }}"
+                            {% if adjustment.assessment_tool == tool.name_ar %}
+                            selected
+                            {% endif %}>
+                            {% if is_bilingual %}{{ tool.name_en }}{% else %}{{ tool.name_ar }}{% endif %}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </td>
+
+                <td>
+                    <input
+                        type="radio"
+                        name="selected_adjustment_row"
+                        class="adjustment-row-radio"
+                        aria-label="{% if is_bilingual %}Select this amendment to delete{% else %}تحديد حالة تعديل الدرجات للحذف{% endif %}"
+                        style="width:18px; height:18px; cursor:pointer;"
+                    >
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+
+
+<div class="adjustment-actions">
+
+    <button
+        type="button"
+        id="add-adjustment-btn"
+        class="add-adjustment-btn"
+        onclick="addAdjustmentRow()"
+    >
+        {% if is_bilingual %}+ Add another amendment{% else %}+ إضافة تعديل آخر{% endif %}
+    </button>
+
+    <button type="button" id="marks-register-btn" class="marks-register-btn"
+            title="{% if is_bilingual %}Students' marks in this school and subject, sorted ascending – pick a sample to add to the table{% else %}سجل درجات طلبة المدرسة في المادة مرتبة تصاعديًا – اختر عينة لنقلها إلى الجدول{% endif %}">
+        📒 {% if is_bilingual %}Marks register{% else %}السجل{% endif %}
+    </button>
+
+    <button
+        type="button"
+        id="delete-selected-adjustment"
+        class="delete-selected-btn"
+        onclick="deleteSelectedAdjustment()"
+    >
+        {% if is_bilingual %}Delete selected amendment{% else %}حذف الحالة المحددة{% endif %}
+    </button>
+
+    <span id="adjustment-count"></span>
+
+</div>
+
+    
+
+
+
+    <span id="adjustment-count"></span>
+
+</div>
+
+
+    
+
+
+
+    <span id="adjustment-count"
+          style="font-weight:bold;">
+    </span>
+
+</div>
+
+
+
+<dialog id="mr-dialog" class="mr-dlg" dir="{% if is_bilingual %}ltr{% else %}rtl{% endif %}">
+    <div class="mr-dlg-head">
+        <div>
+            <h3 id="mr-title">📒 {% if is_bilingual %}Marks register{% else %}سجل درجات الطلبة{% endif %}</h3>
+            <p id="mr-sub" class="mr-dlg-sub"></p>
+        </div>
+        <button type="button" class="mr-x" data-mr-close aria-label="close">×</button>
+    </div>
+    <div class="mr-stats" id="mr-stats"></div>
+    <p class="mr-hint">{% if is_bilingual %}Click a row to select a student; the lowest mark goes to "Before" (or click a specific tool mark). "After" stays empty.{% else %}اضغط الصف لتحديد الطالب؛ تُنقل أدنى درجاته إلى «قبل التعديل»، أو اضغط درجة أداة معيّنة لنقلها بدلًا منها. «بعد التعديل» تبقى فارغة.{% endif %}</p>
+    <div class="mr-tools">
+        <input type="search" id="mr-q" placeholder="{% if is_bilingual %}Search name or number…{% else %}بحث بالاسم أو الرقم…{% endif %}">
+        <select id="mr-sec"></select>
+        <label class="mr-chk"><input type="checkbox" id="mr-hide-empty" checked> {% if is_bilingual %}Hide empty marks{% else %}إخفاء الدرجات الفارغة{% endif %}</label>
+        <span class="mr-sp"></span>
+        <label class="mr-chk">{% if is_bilingual %}Sample size{% else %}حجم العينة{% endif %} <input type="number" id="mr-n" min="1" max="7" value="6"></label>
+        <button type="button" id="mr-bal" title="{% if is_bilingual %}Balanced: highest, middle and lowest marks (2 + 2 + 2 by default){% else %}متوازنة: أعلى درجتين ودرجتان متوسطتان وأدنى درجتين (عند العدد 6){% endif %}">⚖ {% if is_bilingual %}Balanced{% else %}متوازنة{% endif %}</button>
+        <button type="button" id="mr-rand" title="{% if is_bilingual %}Random sample{% else %}عينة عشوائية{% endif %}">🎲</button>
+        <button type="button" id="mr-low" title="{% if is_bilingual %}Select the lowest marks{% else %}تحديد أدنى الدرجات{% endif %}">⬇ {% if is_bilingual %}Lowest{% else %}الأدنى{% endif %}</button>
+        <label class="mr-chk"><input type="checkbox" id="mr-only"> {% if is_bilingual %}Selected only{% else %}المحددون فقط{% endif %}</label>
+        <button type="button" id="mr-clear">{% if is_bilingual %}Clear{% else %}إلغاء التحديد{% endif %}</button>
+    </div>
+    <div class="mr-table-wrap">
+        <table class="mr-table">
+            <thead><tr><th></th><th>#</th><th>{% if is_bilingual %}Student{% else %}الطالب{% endif %}</th><th>{% if is_bilingual %}Student No.{% else %}رقم الطالب{% endif %}</th><th>{% if is_bilingual %}Section{% else %}الشعبة{% endif %}</th><th>{% if is_bilingual %}Tool marks{% else %}درجات الأدوات{% endif %}</th><th>{% if is_bilingual %}Lowest{% else %}أدنى درجة{% endif %}</th></tr></thead>
+            <tbody id="mr-body"></tbody>
+        </table>
+        <p id="mr-msg" class="mr-msg" hidden></p>
+    </div>
+    <div class="mr-foot">
+        <span id="mr-sel"></span>
+        <button type="button" data-mr-close>{% if is_bilingual %}Close{% else %}إغلاق{% endif %}</button>
+        <button type="button" id="mr-add" class="mr-go">➕ {% if is_bilingual %}Add selected to amendments{% else %}نقل المحددين إلى حالات تعديل الدرجات{% endif %}</button>
+    </div>
+</dialog>
+<style>
+.marks-register-btn { font-family: inherit; font-weight: bold; padding: 8px 14px; border-radius: 8px; border: 1px solid #99d6d2; background: #e9f8f7; color: #0f6e6a; cursor: pointer; }
+.marks-register-btn:hover { background: #d5f1ef; }
+.mr-dlg { border: 0; border-radius: 18px; padding: 0; width: min(860px, 96vw); max-height: 92vh; box-shadow: 0 24px 60px rgba(10,39,64,.3); font-family: inherit; }
+.mr-dlg[open] { display: flex; flex-direction: column; }
+.mr-dlg::backdrop { background: rgba(10,39,64,.45); }
+.mr-dlg-head { display: flex; align-items: flex-start; gap: 10px; padding: 16px 18px 6px; }
+.mr-dlg-head > div { flex: 1; }
+.mr-dlg h3 { margin: 0; font-size: 18px; color: #0a2740; }
+.mr-dlg-sub { margin: 3px 0 0; font-size: 13px; color: #64748b; }
+.mr-x { font: inherit; font-size: 20px; width: 34px; height: 34px; border-radius: 50%; border: 0; background: #f1f5f9; cursor: pointer; }
+.mr-stats { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 18px 8px; }
+.mr-stats span { background: #f1f5f9; border-radius: 999px; padding: 3px 10px; font-size: 12.5px; color: #334155; }
+.mr-stats span b { color: #0a2740; }
+.mr-stats span.z b { color: #b91c1c; }
+.mr-tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 8px 18px; border-top: 1px solid #eef2f6; border-bottom: 1px solid #eef2f6; background: #f8fafc; }
+.mr-tools input[type=search] { flex: 1 1 180px; font: inherit; padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 8px; }
+.mr-tools select, .mr-tools input[type=number] { font: inherit; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 8px; }
+.mr-tools input[type=number] { width: 60px !important; }
+.mr-tools select { width: auto !important; max-width: 240px; }
+.mr-tools input[type=search] { width: auto !important; min-width: 160px; }
+.mr-tools input[type=checkbox] { width: 16px !important; height: 16px; margin: 0; }
+.mr-chk { white-space: nowrap; }
+.mr-tools button { font: inherit; font-size: 13px; padding: 6px 10px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; cursor: pointer; }
+.mr-chk { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: #334155; }
+.mr-sp { flex: 1; }
+.mr-table-wrap { overflow: auto; flex: 1; min-height: 200px; }
+.mr-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.mr-table th { position: sticky; top: 0; background: #0f7f86; color: #fff; padding: 7px 6px; font-size: 12.5px; z-index: 1; }
+.mr-table td { border-bottom: 1px solid #eef2f6; padding: 6px; text-align: center; }
+.mr-table td.n { text-align: start; font-weight: bold; color: #0a2740; }
+.mr-table tr { cursor: pointer; }
+.mr-table tr:hover td { background: #f0fbfa; }
+.mr-table tr.sel td { background: #e0f4f3; }
+.mr-table tr.in td { opacity: .55; }
+.mr-mk { display: inline-block; min-width: 38px; padding: 1px 8px; border-radius: 999px; font-weight: bold; background: #ecfdf3; color: #166534; }
+.mr-mk.low { background: #fef3c7; color: #92400e; }
+.mr-mk.zero { background: #fee2e2; color: #991b1b; }
+.mr-mk.empty { background: #f1f5f9; color: #94a3b8; font-weight: normal; }
+.mr-tag { font-size: 11px; color: #b91c1c; margin-inline-start: 4px; }
+.mr-chips { white-space: nowrap; }
+.mr-grp { font-size: 11px; font-weight: bold; border-radius: 999px; padding: 0 7px; margin-inline-start: 5px; }
+.mr-grp.high { background: #dcfce7; color: #166534; }
+.mr-grp.mid { background: #e0f2fe; color: #075985; }
+.mr-grp.low { background: #fee2e2; color: #991b1b; }
+.mr-chip { cursor: pointer; min-width: 30px; margin: 1px; }
+.mr-chip:hover { outline: 2px solid #0f7f86; }
+.mr-chip.pick { outline: 2px solid #0a2740; box-shadow: 0 0 0 3px #bfe7ee; }
+.mr-hint { padding: 0 18px 6px; margin: 0; font-size: 12px; color: #64748b; }
+.mr-msg { text-align: center; color: #64748b; padding: 30px 10px; }
+.mr-foot { display: flex; align-items: center; gap: 8px; padding: 10px 18px; border-top: 1px solid #eef2f6; }
+.mr-foot span { flex: 1; font-size: 13px; color: #475569; }
+.mr-foot button { font: inherit; font-weight: bold; padding: 8px 14px; border-radius: 10px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; }
+.mr-foot .mr-go { background: #0f7f86; color: #fff; border-color: #0f7f86; }
+#mr-dialog .mr-tools input[type=search] { flex: 1 1 200px; width: auto !important; min-width: 0; height: auto; }
+#mr-dialog .mr-tools select { flex: 0 1 auto; width: auto !important; max-width: 260px; height: auto; }
+#mr-dialog .mr-tools input[type=number] { width: 60px !important; height: auto; }
+#mr-dialog input[type=checkbox] { width: 16px !important; height: 16px !important; min-height: 0; margin: 0; padding: 0; flex: none; }
+#mr-dialog .mr-tools button { width: auto; }
+.mr-foot { flex-wrap: wrap; }
+.mr-foot span { min-width: 160px; }
+@media (max-width: 640px) {
+  .mr-table th:nth-child(4), .mr-table td:nth-child(4) { display: none; }
+  .mr-tools .mr-sp { display: none; }
+  #mr-dialog .mr-tools select { max-width: 100%; flex: 1 1 100%; }
+  .mr-chips { white-space: normal; }
+  .mr-foot span { flex: 1 1 100%; }
+  .mr-foot button { flex: 1; }
+}
+</style>
+<script>
+(function () {
+    var btn = document.getElementById("marks-register-btn"), dlg = document.getElementById("mr-dialog");
+    if (!btn || !dlg) return;
+    var URL = "{% url 'marks_register' team_id %}", SUBJECT = "{{ subject|escapejs }}";
+    var EN = {% if is_bilingual %}true{% else %}false{% endif %};
+    function t(ar, en) { return EN ? en : ar; }
+    var $ = function (id) { return document.getElementById(id); };
+    var DATA = [], MAX = 0, MARK_MAX = 0, selected = {}, teacherSecs = [], autoBalanced = false, grp = {};
+
+    function rowsInTable() {
+        return Array.prototype.slice.call(document.querySelectorAll("#adjustment-rows .adjustment-row"));
+    }
+    function isEmptyRow(tr) {
+        return !Array.prototype.some.call(tr.querySelectorAll("input[type=text],input[type=number],select,textarea"), function (el) { return (el.value || "").trim(); });
+    }
+    function inTable() {
+        var s = {};
+        rowsInTable().forEach(function (tr) { var v = (tr.querySelector("[name=seat_number]") || {}).value; if (v) s[v.trim()] = 1; });
+        return s;
+    }
+    function freeSlots() {
+        var rows = rowsInTable();
+        return (typeof MAX_ADJUSTMENTS !== "undefined" ? MAX_ADJUSTMENTS : 7) - rows.filter(function (r) { return !isEmptyRow(r); }).length;
+    }
+    function visible() {
+        var q = ($("mr-q").value || "").trim().toLowerCase(), sec = $("mr-sec").value, hide = $("mr-hide-empty").checked;
+        var only = $("mr-only") && $("mr-only").checked;
+        return DATA.filter(function (s) {
+            if (only && selected[s.id] === undefined) return false;
+            if (hide && s.total === null) return false;
+            if (sec === "__t") { if (teacherSecs.indexOf(String(s.section)) < 0) return false; }
+            else if (sec && String(s.section) !== sec) return false;
+            if (q && (s.name.toLowerCase().indexOf(q) < 0 && String(s.id).indexOf(q) < 0)) return false;
+            return true;
+        });
+    }
+    function cls(m) {
+        if (m === null || m === undefined) return "empty";
+        var v = parseFloat(m);
+        if (v === 0) return "zero";
+        return v < 15 ? "low" : "";   // أقل من نصف درجة الأداة (30)
+    }
+    function render() {
+        var body = $("mr-body"), list = visible(), already = inTable(), html = [];
+        list.forEach(function (s, i) {
+            var on = selected[s.id] !== undefined, inn = already[s.id], ch = selected[s.id];
+            var chips = s.marks.map(function (m, k) {
+                return '<span class="mr-mk mr-chip ' + cls(m) + (on && ch === k ? " pick" : "") + '" data-k="' + k + '" title="' + t("الأداة ", "Tool ") + (k + 1) + '">' + (m === null ? "—" : esc(m)) + '</span>';
+            }).join(" ");
+            html.push('<tr data-id="' + s.id + '" class="' + (on ? "sel " : "") + (inn ? "in" : "") + '">' +
+                '<td><input type="checkbox" ' + (on ? "checked" : "") + (inn ? " disabled" : "") + '></td><td>' + (i + 1) + '</td>' +
+                '<td class="n">' + esc(s.name) + (s.absent ? '<span class="mr-tag">' + t("غائب", "absent") + '</span>' : "") +
+                (on && grp[s.id] ? '<span class="mr-grp ' + grp[s.id] + '">' + ({high: t("أعلى", "high"), mid: t("متوسط", "mid"), low: t("أدنى", "low")})[grp[s.id]] + '</span>' : "") + (inn ? ' <small>(' + t("في الجدول", "in table") + ')</small>' : "") + '</td>' +
+                '<td dir="ltr">' + esc(s.id) + '</td><td>' + esc(s.section || "—") + '</td>' +
+                '<td class="mr-chips">' + chips + '</td>' +
+                '<td><span class="mr-mk ' + cls(s.min) + '">' + (s.min === null ? "—" : esc(s.min)) + '</span></td></tr>');
+        });
+        body.innerHTML = html.join("");
+        var n = Object.keys(selected).length;
+        $("mr-sel").textContent = t("المحدد: " + n + " · المتاح في الجدول: " + freeSlots() + " من 7 · المعروض: " + list.length,
+                                    "Selected: " + n + " · Free rows: " + freeSlots() + " of 7 · Shown: " + list.length);
+    }
+    function esc(v) { var d = document.createElement("div"); d.textContent = v == null ? "" : String(v); return d.innerHTML; }
+    function msg(text) { $("mr-body").innerHTML = ""; var m = $("mr-msg"); m.textContent = text; m.hidden = !text; }
+
+    function open() {
+        var school = document.getElementById("school"), file = document.getElementById("teacher_file_number");
+        selected = {};
+        if (!school || !school.value) { alert(t("اختر المدرسة أولًا.", "Select the school first.")); return; }
+        $("mr-sub").textContent = (school.options[school.selectedIndex] || {}).text || "";
+        $("mr-stats").innerHTML = ""; msg(t("جارٍ تحميل السجل…", "Loading…"));
+        dlg.showModal ? dlg.showModal() : dlg.setAttribute("open", "");
+        fetch(URL + "?school=" + encodeURIComponent(school.value) + "&subject=" + encodeURIComponent(SUBJECT) + "&file=" + encodeURIComponent(file ? file.value : ""), { credentials: "same-origin" })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (!d.ok) { msg(d.error || t("تعذر تحميل السجل.", "Could not load.")); return; }
+                if (d.empty || !d.students.length) { msg(d.message || t("لا توجد درجات.", "No marks.")); return; }
+                msg("");
+                DATA = d.students; MAX = d.stats.max || 0; MARK_MAX = d.stats.mark_max || 0; teacherSecs = d.teacher_sections || [];
+                $("mr-sub").textContent += " · " + (d.subject || "") + " · " + (d.period.academic_year || "") + " – " + (d.period.semester === "second" ? t("الفصل الثاني", "Semester 2") : t("الفصل الأول", "Semester 1"));
+                var st = d.stats;
+                $("mr-stats").innerHTML =
+                    '<span>' + t("الطلبة", "Students") + ': <b>' + st.count + '</b></span>' +
+                    '<span class="z">' + t("لديهم صفر", "With zero") + ': <b>' + st.zeros + '</b></span>' +
+                    '<span>' + t("فارغة", "Empty") + ': <b>' + st.empty + '</b></span>' +
+                    (st.min !== null ? '<span>' + t("درجات الأدوات: الأدنى", "Tool marks: min") + ' <b>' + st.min + '</b> · ' + t("المتوسط", "avg") + ' <b>' + st.avg + '</b> · ' + t("الأعلى", "max") + ' <b>' + st.max + '</b></span>' : "") +
+                    (st.tools > 1 ? '<span>' + t("حتى " + st.tools + " درجات لكل طالب (درجة لكل أداة)", "up to " + st.tools + " marks per student") + '</span>' : "") +
+                    (d.teacher_sections_text ? '<span>' + t("شعب المعلم", "Teacher sections") + ': <b>' + esc(d.teacher_sections_text) + '</b></span>' : "");
+                var secs = {}; DATA.forEach(function (s) { if (s.section) secs[s.section] = 1; });
+                var keys = Object.keys(secs).sort(function (a, b) { return (parseFloat(a) || 0) - (parseFloat(b) || 0) || a.localeCompare(b); });
+                var sel = $("mr-sec"), o = ['<option value="">' + t("كل الشعب", "All sections") + '</option>'];
+                var tsOk = teacherSecs.filter(function (x) { return secs[x]; });
+                if (tsOk.length) o.push('<option value="__t">' + t("شعب المعلم فقط", "Teacher's sections") + ' (' + tsOk.join("، ") + ')</option>');
+                keys.forEach(function (k) { o.push('<option value="' + esc(k) + '">' + t("الشعبة ", "Section ") + esc(k) + '</option>'); });
+                sel.innerHTML = o.join(""); sel.value = tsOk.length ? "__t" : "";
+                $("mr-n").value = 6;
+                balanced(true);                     // الاختيار المبدئي: عينة متوازنة من 6 (أو كل الطلبة إن كانوا أقل)
+            })
+            .catch(function () { msg(t("تعذر تحميل السجل.", "Could not load the register.")); });
+    }
+
+    btn.addEventListener("click", open);
+    dlg.addEventListener("click", function (e) { if (e.target === dlg || e.target.closest("[data-mr-close]")) dlg.close(); });
+    $("mr-only").addEventListener("change", render);
+    ["mr-q", "mr-sec", "mr-hide-empty"].forEach(function (id) {
+        $(id).addEventListener(id === "mr-q" ? "input" : "change", function () {
+            // الاختيار المبدئي المتوازن يتبع الشعبة المختارة ما لم يعدّله الفاحص يدويًا
+            if (autoBalanced && id === "mr-sec") balanced(true); else render();
+        });
+    });
+    $("mr-body").addEventListener("click", function (e) {
+        var tr = e.target.closest("tr[data-id]"); if (!tr || tr.classList.contains("in")) return;
+        var id = tr.getAttribute("data-id"), chip = e.target.closest(".mr-chip");
+        autoBalanced = false; delete grp[id];
+        if (chip) { selected[id] = parseInt(chip.getAttribute("data-k"), 10); }      // اختيار درجة الأداة المنقولة
+        else if (selected[id] !== undefined) delete selected[id];
+        else selected[id] = -1;
+        render();
+    });
+    // وسيط درجات أدوات الطالب: يرتّب العينة المتوازنة (الأعلى / المتوسط / الأدنى)
+    // الوسيط لا يتأثر بأداة واحدة من 70 بين أدوات من 30 كما يتأثر المتوسط
+    function avgOf(s) {
+        var v = s.marks.filter(function (m) { return m !== null; }).map(parseFloat).sort(function (a, b) { return a - b; });
+        if (!v.length) return null;
+        var h = Math.floor(v.length / 2);
+        return (v.length % 2 ? v[h] : (v[h - 1] + v[h]) / 2) + (s.min || 0) / 1000;   // كسر التعادل بأدنى درجة
+    }
+    function balanced(auto) {
+        var already = inTable();
+        var n = Math.max(1, Math.min(parseInt($("mr-n").value, 10) || 6, 7, Math.max(freeSlots(), 0) || 7));
+        if ($("mr-only")) $("mr-only").checked = false;
+        var list = visible().filter(function (s) { return !already[s.id] && avgOf(s) !== null; })
+            .sort(function (a, b) { return avgOf(a) - avgOf(b); });               // تصاعديًا
+        selected = {}; grp = {};
+        if (list.length <= n) {                                                    // الشعبة أقل من حجم العينة: الجميع
+            list.forEach(function (s) { selected[s.id] = -1; });
+        } else {
+            var k = Math.floor(n / 3), low = k + (n % 3 > 0 ? 1 : 0), high = k + (n % 3 > 1 ? 1 : 0), mid = n - low - high;
+            var take = function (arr, g) { arr.forEach(function (s) { selected[s.id] = -1; grp[s.id] = g; }); };
+            take(list.slice(0, low), "low");                                       // الأدنى
+            take(list.slice(list.length - high), "high");                          // الأعلى
+            var rest = list.slice(low, list.length - high), c = Math.floor(rest.length / 2);
+            var start = Math.max(0, Math.min(rest.length - mid, c - Math.floor(mid / 2)));
+            take(rest.slice(start, start + mid), "mid");                           // حول الوسيط
+        }
+        autoBalanced = !!auto;
+        render();
+    }
+    function pick(list) {
+        var already = inTable(), n = Math.max(1, Math.min(parseInt($("mr-n").value, 10) || 5, 7));
+        list = list.filter(function (s) { return !already[s.id] && s.total !== null; });
+        selected = {}; grp = {}; autoBalanced = false; list.slice(0, n).forEach(function (s) { selected[s.id] = -1; }); render();
+    }
+    $("mr-low").addEventListener("click", function () { autoBalanced = false; pick(visible()); });
+    $("mr-bal").addEventListener("click", function () { balanced(false); });
+    $("mr-rand").addEventListener("click", function () {
+        var l = visible().slice();
+        for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = l[i]; l[i] = l[j]; l[j] = x; }
+        pick(l);
+    });
+    $("mr-clear").addEventListener("click", function () { selected = {}; autoBalanced = false; render(); });
+
+    $("mr-add").addEventListener("click", function () {
+        var ids = DATA.map(function (s) { return s.id; }).filter(function (id) { return selected[id] !== undefined; });
+        if (!ids.length) { alert(t("حدد طالبًا واحدًا على الأقل.", "Select at least one student.")); return; }
+        var free = freeSlots();
+        if (ids.length > free) { alert(t("المتاح في جدول حالات التعديل " + free + " صفوف فقط (الحد الأقصى 7). قلّل العدد المحدد.", "Only " + free + " free rows (max 7).")); return; }
+        var byId = {}; DATA.forEach(function (s) { byId[s.id] = s; });
+        ids.forEach(function (id) {
+            var s = byId[id];
+            var row = rowsInTable().filter(isEmptyRow)[0];
+            if (!row && typeof addAdjustmentRow === "function") { addAdjustmentRow(); row = rowsInTable().filter(isEmptyRow)[0]; }
+            if (!row) return;
+            function set(name, v) { var el = row.querySelector("[name=" + name + "]"); if (el) { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); } }
+            // الدرجة قبل التعديل: درجة الأداة التي ضغطها الفاحص، وإلا أدنى درجة للطالب. «بعد التعديل» تبقى فارغة
+            var k = selected[id], m = (k >= 0) ? s.marks[k] : (s.min !== null && s.min !== undefined ? s.min : null);
+            set("seat_number", s.id); set("student_name", s.name); if (m !== null && m !== undefined) set("grade_before", m);
+            set("grade_after", "");
+            row.classList.add("mr-added");
+        });
+        if (typeof updateAdjustmentCount === "function") updateAdjustmentCount();
+        dlg.close();
+        var tb = document.getElementById("adjustment-rows");
+        if (tb) tb.scrollIntoView({ behavior: "smooth", block: "center" });
+        setTimeout(function () {
+            alert(t("نُقل " + ids.length + " طالبًا إلى جدول حالات تعديل الدرجات (رقم الطالب والاسم والدرجة قبل التعديل، و«بعد التعديل» فارغة).\nأكمل الدرجة بعد التعديل والسبب والأداة لمن عُدّلت درجته، واحذف صف من لم تُعدّل درجته قبل الحفظ.",
+                    ids.length + " students added. Complete the amended mark, reason and tool, and delete rows with no amendment before saving."));
+        }, 400);
+    });
+})();
+</script>
+<!-- قالب صف جديد، لا يُرسل مع النموذج -->
+<template id="adjustment-row-template">
+    <tr class="adjustment-row">
+        <td>
+            <input type="text" name="seat_number" maxlength="30" data-stu="no" autocomplete="off">
+        </td>
+
+        <td>
+            <input type="text" name="student_name" maxlength="200" data-stu="name" autocomplete="off">
+        </td>
+
+        <td>
+            <input type="number" name="grade_before"
+                   min="0" step="0.01">
+        </td>
+
+        <td>
+            <input type="number" name="grade_after"
+                   min="0" step="0.01">
+        </td>
+
+        <td>
+            <select name="adjustment_reason"
+                    class="adjustment-reason">
+                <option value="">{% if is_bilingual %}Select reason{% else %}اختر السبب{% endif %}</option>
+
+                {% for reason in adjustment_reasons %}
+                <option value="{{ reason.number }}">
+                    {{ reason.number }} - {{ reason.description }}
+                </option>
+                {% endfor %}
+
+                <option value="other">{% if is_bilingual %}Other reason{% else %}سبب آخر{% endif %}</option>
+            </select>
+
+            <textarea
+                name="custom_adjustment_reason"
+                class="custom-adjustment-reason"
+                rows="2"
+                maxlength="1000"
+                placeholder="{% if is_bilingual %}Write the reason for amendment{% else %}اكتب سبب التعديل{% endif %}"
+                style="display:none; margin-top:7px;"
+            ></textarea>
+        </td>
+
+        <td>
+            <select name="assessment_tool">
+                <option value="">{% if is_bilingual %}Select assessment tool{% else %}اختر أداة التقويم{% endif %}</option>
+
+                {% for tool in grade_adjustment_tools %}
+                <option value="{{ tool.name_ar }}">
+                    {% if is_bilingual %}{{ tool.name_en }}{% else %}{{ tool.name_ar }}{% endif %}
+                </option>
+                {% endfor %}
+            </select>
+        </td>
+
+        
+    <td>
+        <input
+        type="radio"
+        name="selected_adjustment_row"
+        class="adjustment-row-radio"
+        aria-label="{% if is_bilingual %}Select this amendment to delete{% else %}تحديد حالة تعديل الدرجات للحذف{% endif %}"
+        style="width:18px; height:18px; cursor:pointer;"
+    >
+    </td>
+
+    </tr>
+</template>
+
+            
+<div class="notice">
+    <h3>{% if is_bilingual %}Comments on Teacher's Application of Assessment{% else %}الملاحظات الفنية على أدوات التقويم المستمر{% endif %}</h3>
+    <p>{% if is_bilingual %}Please record comments for each assessment tool.{% else %}يرجى تسجيل الملاحظات الفنية لكل أداة تقويم.{% endif %}</p>
+</div>
+
+
+
+<div class="technical-notes-grid">
+
+    {% for tool in technical_tools %}
+
+    <div class="technical-tool-card">
+
+        <h3 class="technical-tool-title">
+            {{ tool.title }}
+        </h3>
+
+        <div
+            class="technical-notes-options"
+            id="{{ tool.prefix }}_options"
+        >
+            {% for note in technical_observations %}
+            <label class="technical-note-item">
+                <input
+                    type="checkbox"
+                    class="technical-note-choice"
+                    value="{{ note.text }}"
+                >
+                <span>{{ note.text }}</span>
+            </label>
+            {% endfor %}
+        </div>
+
+        
+
+    <label for="{{ tool.prefix }}_custom">
+        {% if is_bilingual %}Add a new comment manually (optional){% else %}إدخال ملاحظة جديدة يدويًا (اختياري){% endif %}
+    </label>
+
+    <textarea
+        id="{{ tool.prefix }}_custom"
+        class="technical-notes-field"
+        rows="3"
+        placeholder="{% if is_bilingual %}Write a new comment...{% else %}اكتب ملاحظة جديدة...{% endif %}"
+    ></textarea>
+
+    <button
+        type="button"
+        class="technical-notes-button"
+        data-notes-add="{{ tool.prefix }}"
+        data-notes-target="{{ tool.field }}"
+    >
+        {% if is_bilingual %}Add comments{% else %}إضافة الملاحظات{% endif %}
+    </button>
+
+    <label for="{{ tool.field }}">
+        {% if is_bilingual %}Added comments{% else %}الملاحظات المضافة{% endif %}
+    </label>
+
+    <textarea
+        id="{{ tool.field }}"
+        name="{{ tool.field }}"
+        class="technical-notes-field"
+        rows="5"
+    >{{ tool.saved_notes }}</textarea>
+    </div>
+    {% endfor %}
+
+</div>
+
+
+
+
+<!-- برامج الإنماء المهني المقترحة -->
+<div class="professional-development-section">
+
+    <h3>{% if is_bilingual %}Recommended Professional Development Activities{% else %}برامج الإنماء المهني المقترحة{% endif %}</h3>
+
+    <div class="professional-development-grid">
+
+        <div class="field">
+            <label for="professional_program_1">
+                {% if is_bilingual %}First recommended activity{% else %}البرنامج المقترح الأول{% endif %}
+            </label>
+
+            <textarea
+                id="professional_program_1"
+                name="professional_program_1"
+                rows="3"
+                placeholder="{% if is_bilingual %}Write the first recommended activity...{% else %}اكتب البرنامج المقترح الأول...{% endif %}"
+            >{{ selected_draft.professional_program_1|default_if_none:"" }}</textarea>
+        </div>
+
+        <div class="field">
+            <label for="professional_program_2">
+                {% if is_bilingual %}Second recommended activity{% else %}البرنامج المقترح الثاني{% endif %}
+            </label>
+
+            <textarea
+                id="professional_program_2"
+                name="professional_program_2"
+                rows="3"
+                placeholder="{% if is_bilingual %}Write the second recommended activity...{% else %}اكتب البرنامج المقترح الثاني...{% endif %}"
+            >{{ selected_draft.professional_program_2|default_if_none:"" }}</textarea>
+        </div>
+
+    </div>
+</div>
+  
+<div dir="rtl" class="form-final-actions">
+    <input
+    type="hidden"
+    name="subject"
+    value="{{ subject }}"
+>
+    <!-- 1. حفظ الاستمارة -->
+    <button
+        type="submit"
+        class="save-btn"
+        name="action"
+        value="save_form"
+    >
+        <svg class="bi" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8"/><path d="M7 3v5h8"/></svg> {% if is_bilingual %}Save{% else %}حفظ{% endif %}
+    </button>
+    {% if selected_draft.returned_at %}
+    <button type="submit" class="resubmit-btn" name="action" value="resubmit">
+        ↩ {% if is_bilingual %}Save &amp; Resubmit{% else %}حفظ وإعادة الإرسال{% endif %}
+    </button>
+    {% endif %}
+
+    <!-- معاينة الاستمارة بقالب PDF (تُحفظ أولًا ثم تُعرض) -->
+    <button
+        type="submit"
+        class="preview-form-btn"
+        name="action"
+        value="preview_form"
+        title="{% if is_bilingual %}Save and preview the form as PDF{% else %}حفظ الاستمارة ثم عرضها بقالب PDF قبل التصدير{% endif %}"
+    >
+        <svg class="bi" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> {% if is_bilingual %}Preview{% else %}معاينة{% endif %}
+    </button>
+
+    <!-- توثيق الأدلة (اختياري): صور وملفات مربوطة بالاستمارة -->
+    {% if selected_draft.id %}
+    {% with ev_n=selected_draft.evidence.count %}
+    <button type="button" class="evidence-form-btn{% if ev_n %} has-evidence{% endif %}"
+        data-evidence="{% url 'evidence_list' selected_draft.id %}" data-evidence-up="{% url 'evidence_upload' selected_draft.id %}"
+        title="{% if is_bilingual %}Attach photos or files that support this form (optional){% else %}توثيق الأدلة: أرفق صور أو ملفات الأدلة التي اعتمدت عليها الاستمارة (اختياري){% endif %}">
+        <svg class="bi" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg> {% if is_bilingual %}Evidence{% else %}الأدلة{% endif %}<span class="evd-count"{% if not ev_n %} hidden{% endif %}>{{ ev_n }}</span>
+    </button>
+    {% endwith %}
+    {% else %}
+    <span class="evidence-form-btn disabled-action" title="{% if is_bilingual %}Save the form first, then attach evidence{% else %}احفظ الاستمارة أولًا، ثم وثّق الأدلة{% endif %}">
+        <svg class="bi" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.4 11.1l-9.2 9.2a6 6 0 0 1-8.5-8.5l9.2-9.2a4 4 0 0 1 5.7 5.7l-9.2 9.2a2 2 0 0 1-2.8-2.8l8.5-8.5"/></svg> {% if is_bilingual %}Evidence{% else %}الأدلة{% endif %}
+    </span>
+    {% endif %}
+
+    <!-- 2. استمارة جديدة -->
+    <a
+        href="{% url 'physics_form' team_id %}?subject={{ subject }}"
+        class="new-form-btn"
+    >
+        <svg class="bi" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> {% if is_bilingual %}New form{% else %}استمارة جديدة{% endif %}
+    </a>
+
+    <!-- 3. حذف الاستمارة الحالية -->
+    {% if selected_draft %}
+    <button
+        type="submit"
+        class="delete-form-btn"
+        formaction="{% url 'delete_saved_physics_form' team_id selected_draft.id %}"
+        formmethod="post"
+        formnovalidate
+        title="{% if is_bilingual %}Delete this form{% else %}حذف هذه الاستمارة{% endif %}"
+        onclick="return confirm('{% if is_bilingual %}Delete this form permanently?{% else %}هل تريد حذف هذه الاستمارة نهائيًا؟ ستنتقل إلى سلة المحذوفات.{% endif %}');"
+    >
+        <svg class="bi" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg> {% if is_bilingual %}Delete{% else %}حذف{% endif %}
+    </button>
+    {% else %}
+    <span class="delete-form-btn disabled-action" title="{% if is_bilingual %}Save the form first{% else %}احفظ الاستمارة أولًا{% endif %}">
+        <svg class="bi" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg> {% if is_bilingual %}Delete{% else %}حذف{% endif %}
+    </span>
+    {% endif %}
+
+    <!-- 4. تصدير Word -->
+    {% if selected_draft %}
+    <a
+        href="{% url 'export_physics_word' team_id selected_draft.id %}"
+        class="export-word-btn"
+    >
+        <span class="fi fi-word" aria-hidden="true">W</span> {% if is_bilingual %}Export{% else %}تصدير{% endif %}
+    </a>
+    {% else %}
+    <span class="export-word-btn disabled-action">
+        <span class="fi fi-word" aria-hidden="true">W</span> {% if is_bilingual %}Export{% else %}تصدير{% endif %}
+    </span>
+    {% endif %}
+
+
+
+<!-- 5. تصدير PDF -->
+{% if selected_draft %}
+<a
+    href="{% url 'export_physics_pdf' team_id selected_draft.id %}"
+    class="export-pdf-btn"
+>
+    <span class="fi fi-pdf" aria-hidden="true">PDF</span> {% if is_bilingual %}Export{% else %}تصدير{% endif %}
+</a>
+{% else %}
+<span class="export-pdf-btn disabled-action">
+    <span class="fi fi-pdf" aria-hidden="true">PDF</span> {% if is_bilingual %}Export{% else %}تصدير{% endif %}
+</span>
+{% endif %}
+
+
+<!-- 6. طباعة الاستمارة -->
+{% if selected_draft %}
+<a
+    href="{% url 'print_physics_page' team_id selected_draft.id %}"
+    target="_blank"
+    rel="noopener"
+    class="print-form-btn"
+>
+    <svg
+        xmlns="http://www.w3.org/2000/svg"
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+    >
+        <polyline points="6 9 6 2 18 2 18 9"></polyline>
+        <path d="M6 18H4a2 2 0 0 1-2-2v-5a4 4 0 0 1 4-4h12a4 4 0 0 1 4 4v5a2 2 0 0 1-2 2h-2"></path>
+        <rect x="6" y="14" width="12" height="8"></rect>
+        <path d="M18 11h.01"></path>
+    </svg>
+    <span>{% if is_bilingual %}Print{% else %}طباعة{% endif %}</span>
+</a>
+{% else %}
+<span class="print-form-btn disabled-action">
+    <span><svg class="bi" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></span>
+    <span>{% if is_bilingual %}Print{% else %}طباعة{% endif %}</span>
+</span>
+{% endif %}
+
+</div>
+
+
+
+        </form>
+
+    </div>
+
+<script>
+function updateSchoolCode() {
+    const schoolSelect = document.getElementById("school");
+
+    const selectedOption =
+        schoolSelect.options[schoolSelect.selectedIndex];
+
+    const schoolCode =
+        selectedOption.getAttribute("data-code") || "";
+
+    document.getElementById("school_code").value = schoolCode;
+}
+document.addEventListener("DOMContentLoaded", function() {
+    updateSchoolCode();
+});
+</script>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    // أولًا: إظهار حقل سبب التعديل اليدوي
+    const reasonSelect = document.getElementById("adjustment_reason");
+    const customContainer = document.getElementById("custom_reason_container");
+    const customInput = document.getElementById("custom_adjustment_reason");
+
+    if (reasonSelect && customContainer && customInput) {
+        function toggleCustomReason() {
+            const isOther = reasonSelect.value === "other";
+
+            customContainer.style.display = isOther ? "block" : "none";
+            customInput.required = isOther;
+
+            if (!isOther) {
+                customInput.value = "";
+            }
+        }
+
+        reasonSelect.addEventListener("change", toggleCustomReason);
+        toggleCustomReason();
+        updateAdjustmentCount();
+    }
+
+    // ثانيًا: إضافة الملاحظات الفنية لأدوات التقويم
+    // خانات الملاحظات حسب أدوات تقويم المادة (عددها يختلف من مادة لأخرى)
+    const fieldIds = {};
+    document.querySelectorAll("[data-notes-add]").forEach(function (button) {
+        fieldIds[button.dataset.notesAdd] = button.dataset.notesTarget;
+    });
+
+    Object.keys(fieldIds).forEach(function (prefix) {
+
+        const choices = document.getElementById(prefix + "_options");
+        const custom = document.getElementById(prefix + "_custom");
+
+        const button = document.querySelector(
+            '[data-notes-add="' + prefix + '"]'
+        );
+
+        const target = document.getElementById(fieldIds[prefix]);
+
+        // بعض المواد لها ثلاث أدوات فقط
+        if (!choices || !custom || !button || !target) {
+            return;
+        }
+
+        button.addEventListener("click", function () {
+
+            // قراءة الملاحظات المحفوظة حاليًا
+            const existing = target.value
+                .split("\n")
+                .map(note => note.trim())
+                .filter(Boolean);
+
+            // قراءة جميع الملاحظات المحددة
+            const selected = Array.from(
+                choices.querySelectorAll(
+                    'input[type="checkbox"]:checked'
+                )
+            ).map(checkbox => checkbox.value.trim());
+
+            // قراءة الملاحظة المكتوبة يدويًا
+            const manualNote = custom.value.trim();
+
+            if (manualNote) {
+                selected.push(manualNote);
+            }
+
+            // إضافة الملاحظات دون تكرار
+            selected.forEach(function (note) {
+                if (note && !existing.includes(note)) {
+                    existing.push(note);
+                }
+            });
+
+            // عرض الملاحظات المضافة
+            target.value = existing.join("\n");
+
+            // تفريغ خانة الملاحظة اليدوية
+            custom.value = "";
+
+            // إلغاء تحديد مربعات الاختيار
+            choices.querySelectorAll(
+                'input[type="checkbox"]'
+            ).forEach(function (checkbox) {
+                checkbox.checked = false;
+            });
+
+        });
+    });
+
+});
+</script>
+
+
+<!-- بقية محتويات الاستمارة -->
+
+<script>
+    // كود إضافة الملاحظات الجديد
+</script>
+
+<script>
+function updateAdjustmentReason(row) {
+    const reason = row.querySelector(".adjustment-reason");
+    const custom = row.querySelector(".custom-adjustment-reason");
+
+    if (!reason || !custom) return;
+
+    const isOther = reason.value === "other";
+
+    custom.style.display = isOther ? "block" : "none";
+    custom.required = isOther;
+
+    if (!isOther) {
+        custom.value = "";
+    }
+}
+
+
+const MAX_ADJUSTMENTS = 7;
+const IS_ENGLISH_FORM = {% if is_bilingual %}true{% else %}false{% endif %};
+
+function updateAdjustmentCount() {
+    const tbody = document.getElementById("adjustment-rows");
+    const button = document.getElementById("add-adjustment-btn");
+    const counter = document.getElementById("adjustment-count");
+
+    if (!tbody) return;
+
+    const count = tbody.querySelectorAll(
+        ".adjustment-row"
+    ).length;
+
+    if (counter) {
+        counter.textContent = IS_ENGLISH_FORM
+            ? `Amendments: ${count} of 7`
+            : `عدد الحالات الممكنة: ${count} من 7`;
+    }
+
+    if (button) {
+        button.disabled = count >= MAX_ADJUSTMENTS;
+        button.style.opacity = count >= MAX_ADJUSTMENTS
+            ? "0.5" : "1";
+        button.style.cursor = count >= MAX_ADJUSTMENTS
+            ? "not-allowed" : "pointer";
+    }
+}
+
+function addAdjustmentRow() {
+    const tbody = document.getElementById("adjustment-rows");
+    const template = document.getElementById(
+        "adjustment-row-template"
+    );
+
+    if (!tbody || !template) return;
+
+    const count = tbody.querySelectorAll(
+        ".adjustment-row"
+    ).length;
+
+    if (count >= MAX_ADJUSTMENTS) {
+        alert(IS_ENGLISH_FORM
+            ? "A maximum of 7 grade amendments is allowed per form."
+            : "الحد الأقصى هو ٧ حالات تعديل درجات لكل استمارة.");
+        return;
+    }
+
+    tbody.appendChild(template.content.cloneNode(true));
+    updateAdjustmentCount();
+}
+
+function deleteSelectedAdjustment() {
+    const tbody = document.getElementById("adjustment-rows");
+    if (!tbody) return;
+
+    const selected = tbody.querySelector(
+        'input[name="selected_adjustment_row"]:checked'
+    );
+
+    if (!selected) {
+        alert(IS_ENGLISH_FORM
+            ? "Please select the amendment you want to delete first."
+            : "يرجى تحديد حالة التعديل المراد حذفها أولًا.");
+        return;
+    }
+
+    const row = selected.closest(".adjustment-row");
+
+    if (row) {
+        row.remove();
+    }
+
+    updateAdjustmentCount();
+}
+
+
+document.addEventListener("DOMContentLoaded", function () {
+    const tbody = document.getElementById("adjustment-rows");
+
+    if (!tbody) return;
+
+    // عند فتح مسودة جديدة، إظهار صف فارغ
+    if (!tbody.querySelector(".adjustment-row")) {
+        addAdjustmentRow();
+    }
+
+    // تفعيل حقل السبب اليدوي لكل صف
+    tbody.addEventListener("change", function (event) {
+        if (event.target.matches(".adjustment-reason")) {
+            updateAdjustmentReason(event.target.closest("tr"));
+        }
+    });
+
+    // إظهار الأسباب اليدوية في المسودات السابقة
+    tbody.querySelectorAll(".adjustment-row").forEach(
+        updateAdjustmentReason
+    );
+});
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const form = (document.getElementById("school") || {}).form || document.querySelector("form");
+    if (!form) return;
+
+    const requiredIds = [
+        "school",
+        "teacher_name",
+        "teacher_file_number",
+        "appointment_year",
+        "teacher_specialization",
+        "governorate",
+        "visit_date"
+    ];
+
+    const fields = requiredIds
+        .map(id => document.getElementById(id))
+        .filter(Boolean);
+
+    const message = document.getElementById(
+        "required-error-message"
+    );
+
+    // السماح بفحص جميع الحقول معًا بدل إيقاف
+    // المتصفح عند أول حقل غير مكتمل
+    form.noValidate = true;
+
+    function validateField(field) {
+        const invalid = !field.value.trim();
+
+        field.classList.toggle("required-error", invalid);
+        field.setAttribute("aria-invalid", String(invalid));
+
+        return !invalid;
+    }
+
+    fields.forEach(function (field) {
+        field.addEventListener("input", function () {
+            if (field.classList.contains("required-error")) {
+                validateField(field);
+            }
+        });
+
+        field.addEventListener("change", function () {
+            if (field.classList.contains("required-error")) {
+                validateField(field);
+            }
+        });
+    });
+
+    form.addEventListener("submit", function (event) {
+
+        let allValid = true;
+
+        fields.forEach(function (field) {
+            if (!validateField(field)) {
+                allValid = false;
+            }
+        });
+
+        if (!allValid) {
+            event.preventDefault();
+
+            if (message) {
+                message.style.display = "block";
+            }
+
+            const firstInvalid = fields.find(
+                field => field.classList.contains("required-error")
+            );
+
+            if (firstInvalid) {
+                firstInvalid.focus();
+            }
+
+        } else if (message) {
+            message.style.display = "none";
+        }
+    });
+
+});
+</script>
+
+<script>
+/* المتصفح قد يعيد اختيارًا قديمًا للقائمة عند التحديث أو الرجوع: نُطابقها مع مادة الاستمارة الفعلية */
+(function () {
+    function syncSubject() {
+        var sel = document.getElementById("subject_selector");
+        var hidden = document.querySelector("input[type=hidden][name=subject]");
+        if (sel && hidden && sel.value !== hidden.value) sel.value = hidden.value;
+    }
+    document.addEventListener("DOMContentLoaded", syncSubject);
+    window.addEventListener("pageshow", syncSubject);
+})();
+
+function changeSubject(subject) {
+    const url = new URL(window.location.href);
+    url.searchParams.set("subject", subject);
+    // في الاستمارة المحفوظة تبقى البيانات وتنتقل إلى المادة الجديدة عند الحفظ
+    const draft = document.querySelector("input[name=draft_id]");
+    if (draft && draft.value) {
+        url.searchParams.set("draft", draft.value);
+    } else {
+        url.searchParams.delete("draft");
+    }
+    // البيانات المعبأة (حتى غير المحفوظة) تنتقل مع الاستمارة إلى المادة الجديدة
+    if (window.AUDIT_CARRY) window.AUDIT_CARRY();
+    window.location.href = url.toString();
+}
+</script>
+
+{% if open_preview and selected_draft %}
+<div class="ah-preview" id="ah-preview" role="dialog" aria-modal="true" aria-label="{% if is_bilingual %}Form preview{% else %}معاينة الاستمارة{% endif %}">
+    <div class="ah-preview-box">
+        <div class="ah-preview-head">
+            <strong>{% if is_bilingual %}Form preview (PDF template){% else %}معاينة الاستمارة بقالب PDF{% endif %}</strong>
+            <span class="ah-preview-note">{% if is_bilingual %}The form was saved before preview.{% else %}تم حفظ الاستمارة قبل العرض.{% endif %}</span>
+            <a class="ah-preview-btn ah-pdf" href="{% url 'export_physics_pdf' team_id selected_draft.id %}">{% if is_bilingual %}Export PDF{% else %}تصدير PDF{% endif %}</a>
+            <a class="ah-preview-btn ah-word" href="{% url 'export_physics_word' team_id selected_draft.id %}">{% if is_bilingual %}Export Word{% else %}تصدير Word{% endif %}</a>
+            <button type="button" class="ah-preview-btn ah-close" onclick="document.getElementById('ah-preview').remove()">{% if is_bilingual %}Close{% else %}إغلاق والعودة للتعديل{% endif %}</button>
+        </div>
+        <div class="ah-preview-body">
+            <div class="ah-preview-loading">{% if is_bilingual %}Preparing the form…{% else %}جارٍ تجهيز الاستمارة… قد يستغرق ذلك بضع ثوانٍ{% endif %}</div>
+            <iframe src="{% url 'export_physics_pdf' team_id selected_draft.id %}?inline=1" title="PDF" onload="this.previousElementSibling.style.display='none'"></iframe>
+        </div>
+    </div>
+</div>
+<script>document.addEventListener("keydown",function(e){if(e.key==="Escape"){var m=document.getElementById("ah-preview");if(m)m.remove();}});</script>
+{% endif %}
+<script>
+/* بعد المعاينة: إزالة preview=1 من الرابط حتى لا تُفتح المعاينة مجددًا عند تحديث الصفحة */
+(function () {
+    try {
+        var u = new URL(location.href);
+        if (u.searchParams.has("preview")) { u.searchParams.delete("preview"); history.replaceState(null, "", u.toString()); }
+    } catch (e) {}
+})();
+</script>
+<script>
+/* الهاتف فقط: خانة المحافظة بجانب خانة العام الدراسي */
+(function () {
+    var gov = document.getElementById("governorate");
+    var year = document.getElementById("academic_year");
+    if (!gov || !year) return;
+    var govField = gov.closest(".field"), yearField = year.closest(".field");
+    var home = govField.parentNode, homeNext = govField.nextSibling;
+    var mq = window.matchMedia("(max-width: 700px)");
+    function place() {
+        if (mq.matches) {
+            if (govField.previousElementSibling !== yearField) yearField.parentNode.insertBefore(govField, yearField.nextSibling);
+        } else if (govField.parentNode !== home) {
+            home.insertBefore(govField, homeNext);
+        }
+    }
+    place();
+    if (mq.addEventListener) mq.addEventListener("change", place); else mq.addListener(place);
+})();
+</script>
+<link rel="stylesheet" href="/static/css/examiner_helpers.css?v=15">
+<script>
+window.AUDIT_HELPER = {
+    lookupUrl: "{% url 'teacher_lookup' team_id %}",
+    subject: "{{ subject|escapejs }}",
+    draftId: "{{ selected_draft.id|default:'' }}",
+    userId: "{{ user.id }}",
+    team: "{{ team_id }}",
+    en: {% if is_bilingual %}true{% else %}false{% endif %},
+    saved: {% if message and not error %}true{% else %}false{% endif %}
+};
+</script>
+<script src="/static/js/examiner_helpers.js?v=10"></script>
+<script src="/static/js/student_lookup.js?v=2" data-url="{% url 'student_lookup' team_id %}"></script>
+<script>
+/* قائمة المعلمين الخاضعين للفحص: تعبئة اسم المعلم ورقمه الوظيفي */
+(function () {
+    var URL = "{% url 'teacher_roster' team_id %}";
+    var SUBJECT = "{{ subject|escapejs }}";
+    var EN = {% if is_bilingual %}true{% else %}false{% endif %};
+    var box = document.getElementById("rosterPick"), sel = document.getElementById("rosterSelect"),
+        note = document.getElementById("rosterNote"), school = document.getElementById("school"),
+        nameI = document.getElementById("teacher_name"), fileI = document.getElementById("teacher_file_number");
+    if (!box || !sel || !school || !nameI || !fileI) return;
+    var data = {}, ALL = [];
+    function t(ar, en) { return EN ? en : ar; }
+    function opt(it, i) {
+        var o = document.createElement("option");
+        o.value = i;
+        o.textContent = (it.audited ? "✔ " : "") + it.name + " – " + it.file + (it.sections ? " · " + it.sections + t(" شعب", " sections") : "") + (it.subject_shown ? " · " + it.subject : "");
+        if (it.audited) o.className = "done";
+        if (fileI.value.trim() && fileI.value.trim() === it.file) o.selected = true;
+        return o;
+    }
+    function load() {
+        sel.innerHTML = ""; data = {}; ALL = []; note.textContent = "";
+        checkConflict();
+        if (!school.value) { box.hidden = true; return; }
+        fetch(URL + "?school=" + encodeURIComponent(school.value) + "&subject=" + encodeURIComponent(SUBJECT), { credentials: "same-origin" })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (d) {
+                if (!d || !d.has_roster) { box.hidden = true; checkConflict(); return; }
+                box.hidden = false;
+                d.match.forEach(function (x) { ALL.push(Object.assign({ kind: "match" }, x)); });
+                d.others.forEach(function (x) { ALL.push(Object.assign({ kind: "other" }, x)); });
+                (d.db || []).forEach(function (x) { ALL.push(Object.assign({ kind: x.same ? "db" : "dbother" }, x)); });
+                var first = document.createElement("option");
+                first.value = ""; first.textContent = t("— اختر المعلم —", "— Select teacher —");
+                sel.appendChild(first);
+                var man = document.createElement("option");
+                man.value = "manual";
+                man.textContent = t("✏️ معلم غير موجود في القائمة (إدخال يدوي)", "✏️ Teacher not in the list (type manually)");
+                man.className = "manual";
+                sel.appendChild(man);
+                var i = 0;
+                if (d.match.length) {
+                    var g = document.createElement("optgroup");
+                    g.label = t("معلمو ", "Teachers of ") + (d.subject_label || t("المادة", "the subject")) + " (" + d.match.length + ")";
+                    d.match.forEach(function (it) { data[i] = it; g.appendChild(opt(it, i++)); });
+                    sel.appendChild(g);
+                }
+                if (d.others.length) {
+                    var g2 = document.createElement("optgroup");
+                    g2.label = t("معلمو المواد الأخرى في المدرسة", "Other teachers in the school");
+                    d.others.forEach(function (it) { it.subject_shown = true; data[i] = it; g2.appendChild(opt(it, i++)); });
+                    sel.appendChild(g2);
+                }
+                // معلمو كشف القاعدة غير الموجودين في كشف المدرسة: يُضافون للكشف عند حفظ الاستمارة
+                if (d.db && d.db.length) {
+                    var g3 = document.createElement("optgroup");
+                    g3.label = t("📥 من كشف القاعدة (غير موجودين في كشف المدرسة)", "📥 From the database list (not in the school list)") + " (" + d.db.length + ")";
+                    d.db.forEach(function (it) { it.subject_shown = !it.same; data[i] = it; var o = opt(it, i++); o.className = (o.className ? o.className + " " : "") + "db"; g3.appendChild(o); });
+                    sel.appendChild(g3);
+                }
+                var done = d.match.filter(function (x) { return x.audited; }).length;
+                note.textContent = d.match.length
+                    ? t("فُحص " + done + " من " + d.match.length + " · ✔ = سُلّمت له استمارة", done + " of " + d.match.length + " audited · ✔ = already audited")
+                    : t("لا يوجد معلمون لهذه المادة في كشف المدرسة، اختر من المواد الأخرى أو اكتب البيانات يدويًا.", "No teachers of this subject in the list; pick another or type manually.");
+                note.setAttribute("data-base", note.textContent);
+                checkConflict();
+            })
+            .catch(function () { box.hidden = true; });
+    }
+    sel.addEventListener("change", function () {
+        if (sel.value === "manual") {
+            nameI.value = ""; fileI.value = "";
+            ["input", "change"].forEach(function (ev) { fileI.dispatchEvent(new Event(ev, { bubbles: true })); });
+            note.textContent = t("اكتب اسم المعلم ورقمه الوظيفي في الحقول أدناه، وسيُضاف إلى كشف المدرسة تلقائيًا عند الحفظ.", "Type the teacher's name and file number below; they will be added to the school list on save.");
+            nameI.focus();
+            return;
+        }
+        var it = data[sel.value];
+        if (!it) return;
+        note.textContent = it.db
+            ? t("📥 هذا المعلم من كشف القاعدة وليس في كشف المدرسة؛ سيُضاف إلى كشف المدرسة تلقائيًا عند حفظ الاستمارة.", "📥 From the database list, not the school list; they will be added to the school list when you save.")
+            : (note.getAttribute("data-base") || "");
+        nameI.value = it.name;
+        fileI.value = it.file;
+        // عام التعيين والتخصص من كشف المدرسة إن وُجدا
+        var yI = document.getElementById("appointment_year"), sI = document.getElementById("teacher_specialization");
+        if (yI && it.year) { yI.value = it.year; yI.dispatchEvent(new Event("change", { bubbles: true })); }
+        if (sI && it.spec) { sI.value = it.spec; sI.dispatchEvent(new Event("change", { bubbles: true })); }
+        ["input", "change"].forEach(function (ev) {
+            nameI.dispatchEvent(new Event(ev, { bubbles: true }));
+            fileI.dispatchEvent(new Event(ev, { bubbles: true }));
+        });
+    });
+    school.addEventListener("change", load);
+
+    /* تنبيه التعارض بين بيانات المعلم في الاستمارة وكشف معلمي المدرسة (تنبيه على الشاشة فقط، دون رسائل) */
+    var yI0 = document.getElementById("appointment_year"), sI0 = document.getElementById("teacher_specialization");
+    var lbl = document.querySelector("label[for='teacher_name']");
+    var flag = document.createElement("span");
+    flag.className = "tc-flag"; flag.hidden = true; flag.textContent = "⚠";
+    if (lbl) lbl.appendChild(flag);
+    var cbox = document.createElement("div");
+    cbox.className = "tc-box"; cbox.hidden = true;
+    var trow = document.querySelector(".audit-row.teacher-row");
+    if (trow) trow.parentNode.insertBefore(cbox, trow.nextSibling);
+    function nrm(v) {
+        return String(v || "").replace(/[ىي]/g, "ي").replace(/[ةه]/g, "ه").replace(/[أإآا]/g, "ا")
+            .replace(/[\u064B-\u0652\u0640]/g, "").replace(/\s+/g, " ").trim();
+    }
+    function words(v) { return nrm(v).split(" ").filter(Boolean); }
+    function sameName(a, b) {
+        var x = words(a), y = words(b);
+        if (!x.length || !y.length) return true;
+        var n = Math.min(x.length, y.length, 3), hit = 0;
+        for (var i = 0; i < n; i++) if (x[i] === y[i]) hit++;
+        return hit === n;
+    }
+    function checkConflict() {
+        var fn = fileI.value.trim(), nm = nameI.value.trim(), out = [];
+        if (ALL.length && (fn || nm)) {
+            var byFile = ALL.filter(function (x) { return x.file === fn; });
+            var it = byFile.filter(function (x) { return x.kind === "match"; })[0] || byFile[0];
+            if (fn && it) {
+                if (nm && !sameName(nm, it.name)) out.push(t("الاسم في كشف المعلمين لهذا الرقم: «" + it.name + "»", "Name in the teacher list for this number: «" + it.name + "»"));
+                if (it.kind === "other" || it.kind === "dbother") out.push(t("مادته في كشف المعلمين: «" + it.subject + "» وليست مادة هذه الاستمارة", "Their subject in the list is «" + it.subject + "», not this form's subject"));
+                if (yI0 && yI0.value.trim() && it.year && nrm(yI0.value) !== nrm(it.year)) out.push(t("عام التعيين في الكشف: " + it.year, "Appointment year in the list: " + it.year));
+                if (sI0 && sI0.value.trim() && it.spec && nrm(sI0.value) !== nrm(it.spec)) out.push(t("التخصص في الكشف: «" + it.spec + "»", "Specialization in the list: «" + it.spec + "»"));
+            } else if (fn) {
+                var byName = nm ? ALL.filter(function (x) { return sameName(nm, x.name) && words(nm).length >= 2; }) : [];
+                if (byName.length) out.push(t("الرقم الوظيفي لهذا الاسم في كشف المعلمين: " + byName[0].file, "File number for this name in the list: " + byName[0].file));
+                else out.push(t("المعلم غير موجود في كشف معلمي المدرسة بهذا الرقم الوظيفي", "This file number is not in the school's teacher list"));
+            }
+        }
+        flag.hidden = !out.length;
+        flag.title = out.join(" · ");
+        cbox.hidden = !out.length;
+        cbox.innerHTML = out.length
+            ? "<b>⚠ " + t("تعارض مع كشف معلمي المدرسة:", "Conflict with the school's teacher list:") + "</b><ul>" + out.map(function (x) { return "<li>" + x.replace(/</g, "&lt;") + "</li>"; }).join("") + "</ul>"
+            : "";
+        nameI.classList.toggle("tc-bad", !!out.length);
+    }
+    [nameI, fileI, yI0, sI0].forEach(function (el) {
+        if (!el) return;
+        el.addEventListener("input", checkConflict);
+        el.addEventListener("change", checkConflict);
+    });
+    load();
+})();
+</script>
+<style>
+.roster-pick { display: grid; gap: 6px; margin: 4px 0 12px; padding: 12px 14px; border-radius: 14px; background: linear-gradient(135deg, #ecfdf5, #f0fdfa); border: 1px solid #a7f3d0; }
+.roster-pick[hidden] { display: none !important; }
+.roster-pick label { font-weight: bold; color: #065f46; font-size: 14px; }
+.roster-pick select { font: inherit; font-size: 15px; padding: 9px 12px; border: 1px solid #6ee7b7; border-radius: 10px; background: #fff; width: 100%; }
+.roster-pick select option.done { color: #15803d; }
+.roster-pick select option.manual { color: #0e7490; font-weight: bold; }
+.roster-pick select option.db { color: #075985; }
+.tc-flag { display: inline-flex; align-items: center; justify-content: center; margin-inline-start: 6px; width: 20px; height: 20px; border-radius: 50%; background: #dc2626; color: #fff; font-size: 12px; font-weight: bold; cursor: help; animation: none; }
+.tc-flag[hidden] { display: none; }
+.tc-box { margin: 6px 0 12px; padding: 10px 14px; border-radius: 12px; background: #fef2f2; border: 1px solid #fca5a5; color: #991b1b; font-size: 14px; }
+.tc-box[hidden] { display: none; }
+.tc-box ul { margin: 4px 0 0; padding-inline-start: 20px; }
+input.tc-bad { border-color: #dc2626 !important; box-shadow: 0 0 0 2px rgba(220,38,38,.15) !important; }
+.roster-pick small { color: #047857; font-size: 12.5px; }
+</style>
+{% include "forms_library/examiners/_teacher_signature.html" %}
+{% if selected_draft.id %}{% include "dashboard/_evidence_dialog.html" %}{% endif %}
+<style>
+    html body .form-final-actions .evidence-form-btn { background: #475569 !important; color: #fff !important; display: inline-flex; align-items: center; justify-content: center; gap: 4px; position: relative; overflow: visible !important; }
+    html body .form-final-actions .evidence-form-btn.has-evidence { background: #0e7490 !important; }
+    .form-final-actions .evidence-form-btn .evd-count { background: #f59e0b; color: #fff; border-radius: 999px; padding: 0 6px; font-size: 11.5px; line-height: 17px; margin-inline-start: 4px; }
+    .form-final-actions .evidence-form-btn .evd-count[hidden] { display: none; }
+    @media (max-width: 700px) {
+        /* الهاتف: أزرار أيقونات فقط، فيظهر عدد الأدلة شارة على الزاوية */
+        html body .form-final-actions.form-final-actions > .evidence-form-btn .evd-count {
+            position: absolute; top: -6px; left: -6px; margin: 0; min-width: 18px; height: 18px; padding: 0 4px; box-sizing: border-box;
+            font-size: 11px !important; line-height: 18px; text-align: center; border: 2px solid #fff; }
+    }
+</style>
+</body>
+</html>

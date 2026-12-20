@@ -1,0 +1,19 @@
+{% comment %} الشريط العلوي والديباجة والقائمة الرئيسية لكل الصفحات. المتغيرات: page_title، page_sub، active (home/team/library/indicators) {% endcomment %}
+{% include "dashboard/_user_bar.html" %}
+
+<header>
+    <a href="/" class="site-logo" title="وزارة التعليم – الصفحة الرئيسية"><img src="/static/img/moe_logo.png" alt="شعار وزارة التعليم"></a>
+    <h1>{{ page_title|default:"نظام الفحص والتدقيق التربوي" }}</h1>
+    <p>{{ page_sub|default:"البوابة الإلكترونية الموحدة" }}</p>
+    <p class="header-dept" style="margin:8px 0 0;font-size:19px;font-weight:bold;letter-spacing:.2px;">قسم الدراسات التطويرية للتقويم التربوي</p>
+</header>
+
+<nav>
+    <a href="/"{% if active == "home" %} class="active"{% endif %}>الرئيسية</a>
+    <a href="{{ my_team_url }}"{% if active == "team" %} class="active"{% endif %}>فريقي</a>
+    <a href="{% url 'public_library' %}"{% if active == "library" %} class="active"{% endif %}>المكتبة العامة</a>
+    <a href="{% url 'indicators' %}"{% if active == "indicators" %} class="active"{% endif %}>المؤشرات</a>
+    <a href="{% url 'forum' %}" class="nav-forum">النقاش{% if forum_unread.alerts %}<span class="forum-badge fb-alert" title="تنبيهات لم تطّلع عليها">{{ forum_unread.alerts }}</span>{% endif %}{% if forum_unread.circulars %}<span class="forum-badge fb-circular" title="تعاميم لم تطّلع عليها">{{ forum_unread.circulars }}</span>{% endif %}</a>
+    {% if new_form_url %}<a href="{{ new_form_url }}" class="nav-plus" title="إضافة استمارة فحص وتدقيق" aria-label="إضافة استمارة فحص وتدقيق"><span class="np-ic">+</span><span class="np-tx">استمارة</span></a>{% endif %}
+    {% if show_tasks_nav %}<a href="{% url 'approval_tasks' %}" class="{% if nav_active == 'tasks' %}active{% endif %}">مهام الاعتماد{% if approval_alerts %}<span class="forum-badge fb-alert" title="بانتظار اعتمادك">{{ approval_alerts|length }}</span>{% endif %}</a>{% endif %}
+</nav>

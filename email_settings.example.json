@@ -1,0 +1,8 @@
+{
+    "host": "smtp.office365.com",
+    "port": 587,
+    "use_tls": true,
+    "user": "your.account@moe.om",
+    "password": "ضع كلمة مرور البريد هنا",
+    "from": "نظام الفحص والتدقيق <your.account@moe.om>"
+}

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مهام الاعتماد</title>
+    {% include "dashboard/_report_styles.html" %}
+    {% include "dashboard/_admin_page_styles.html" %}
+    <style>
+        .tk-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 7px; background: #fff; border: 1px solid #e3edf3; border-radius: 16px; box-shadow: 0 6px 18px rgba(10,39,64,.07); }
+        .tk-tabs a { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 8px; border-radius: 11px; font-weight: bold; color: #0a2740; text-decoration: none; }
+        .tk-tabs a:hover { background: #eef7f8; }
+        .tk-tabs a.on { color: #fff; background: #0f7f86; }
+        .tk-tabs a.mine.on { background: #dc2626; }
+        .tk-tabs a.waiting.on { background: #d97706; }
+        .tk-tabs a.done.on { background: #16a34a; }
+        .tk-tabs b { min-width: 24px; padding: 0 7px; border-radius: 999px; background: rgba(15,23,42,.08); font-size: 13px; text-align: center; }
+        .tk-tabs a.on b { background: rgba(255,255,255,.25); }
+        .tk-tabs a.mine b { background: #fee2e2; color: #b91c1c; }
+        .tk-tabs a.mine.on b { background: #fff; color: #dc2626; }
+
+        .tk-sec { margin-top: 20px; }
+        .tk-sec h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 10px; font-size: 19px; color: #0a2740; }
+        .tk-sec h2 .n { font-size: 13px; padding: 2px 10px; border-radius: 999px; background: #e2e8f0; color: #475569; }
+        .tk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 14px; }
+        .tk-card { position: relative; background: #fff; border: 1px solid #e3edf3; border-radius: 16px; padding: 16px 16px 14px; box-shadow: 0 8px 20px rgba(10,39,64,.07); border-top: 5px solid var(--c, #94a3b8); display: flex; flex-direction: column; gap: 10px; }
+        .tk-card.s-mine { --c: #dc2626; }
+        .tk-card.s-waiting { --c: #d97706; }
+        .tk-card.s-done { --c: #16a34a; }
+        .tk-top { display: flex; align-items: flex-start; gap: 10px; }
+        .tk-ic { flex: none; width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 22px; background: #f1f5f9; }
+        .tk-title { flex: 1; }
+        .tk-title strong { display: block; font-size: 16px; color: #0a2740; }
+        .tk-title small { color: #64748b; font-size: 12.5px; }
+        .tk-state { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: bold; white-space: nowrap; }
+        .s-mine .tk-state { background: #fee2e2; color: #b91c1c; }
+        .s-waiting .tk-state { background: #fef3c7; color: #92400e; }
+        .s-done .tk-state { background: #dcfce7; color: #166534; }
+        .tk-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+        .tk-steps li { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: #334155; }
+        .tk-steps .dot { flex: none; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: bold; background: #e2e8f0; color: #64748b; }
+        .tk-steps .ok .dot { background: #16a34a; color: #fff; }
+        .tk-steps .when { margin-inline-start: auto; font-size: 12px; color: #94a3b8; white-space: nowrap; }
+        .tk-go { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; border-radius: 10px; font-weight: bold; text-decoration: none; color: #fff !important; background: var(--c); }
+        .tk-go:hover { filter: brightness(.93); }
+        .tk-empty { text-align: center; padding: 28px; background: #fff; border-radius: 16px; border: 1px dashed #cbd5e1; color: #64748b; }
+        .tk-empty.good { color: #166534; font-weight: bold; }
+        .tk-msg { margin: 12px 0 0; padding: 10px 14px; border-radius: 10px; font-weight: bold; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+        .tk-msg.error { background: #fee2e2; color: #991b1b; border-color: #fca5a5; }
+        .tk-acts { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+        .tk-acts form { margin: 0; }
+        .tk-undo { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border-radius: 10px; font: inherit; font-weight: bold; cursor: pointer; background: #fff; color: #b91c1c; border: 1.5px solid #fca5a5; }
+        .tk-undo:hover { background: #fee2e2; }
+        @media (max-width: 700px) { .tk-tabs { grid-template-columns: repeat(2, 1fr); } }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" %}
+
+<main>
+    <div class="with-back">
+        <nav class="tk-tabs" aria-label="حالة المهام">
+            <a href="?tab=mine" class="mine {% if tab == 'mine' %}on{% endif %}">✍️ بانتظار اعتمادك <b>{{ counts.mine }}</b></a>
+            <a href="?tab=waiting" class="waiting {% if tab == 'waiting' %}on{% endif %}">⏳ لدى آخرين <b>{{ counts.waiting }}</b></a>
+            <a href="?tab=done" class="done {% if tab == 'done' %}on{% endif %}">✔ معتمدة نهائيًا <b>{{ counts.done }}</b></a>
+            <a href="?tab=all" class="{% if tab == 'all' %}on{% endif %}">الكل <b>{{ counts.all }}</b></a>
+        </nav>
+        <a href="/" class="back-icon" onclick="if (document.referrer && history.length > 1) { history.back(); return false; }" title="رجوع" aria-label="رجوع"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg></a>
+    </div>
+
+    {% for m in messages %}<div class="tk-msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+    {% if not grades and not finals %}
+        {% if tab == 'mine' %}
+        <div class="tk-empty good">🎉 لا يوجد ما ينتظر اعتمادك الآن.</div>
+        {% else %}
+        <div class="tk-empty">لا توجد عناصر في هذا التبويب.</div>
+        {% endif %}
+    {% endif %}
+
+    {% if grades %}
+    <section class="tk-sec">
+        <h2>📋 كشوف أسماء الطلبة المعدلة درجاتهم <span class="n">{{ grades|length }}</span></h2>
+        <div class="tk-grid">
+            {% for g in grades %}
+            <article class="tk-card s-{{ g.state }}">
+                <div class="tk-top">
+                    <span class="tk-ic">📋</span>
+                    <div class="tk-title"><strong>{{ g.team_name }}</strong><small>العام {{ g.year|ar_year }} · الفصل {{ g.semester_name }}</small></div>
+                    <span class="tk-state">{% if g.state == 'mine' %}بانتظار اعتمادك{% elif g.state == 'done' %}معتمد نهائيًا{% else %}لدى آخرين{% endif %}</span>
+                </div>
+                <ol class="tk-steps">
+                    <li class="{% if g.leader_ok %}ok{% endif %}"><span class="dot">{% if g.leader_ok %}✔{% else %}1{% endif %}</span>رئيس الفريق<span class="when">{% if g.leader_ok %}{{ g.leader_at|date:"Y/m/d H:i" }}{% else %}لم يعتمد{% endif %}</span></li>
+                    <li class="{% if g.sup_ok %}ok{% endif %}"><span class="dot">{% if g.sup_ok %}✔{% else %}2{% endif %}</span>المشرف العام<span class="when">{% if g.sup_ok %}{{ g.sup_at|date:"Y/m/d H:i" }}{% else %}لم يعتمد{% endif %}</span></li>
+                </ol>
+<div class="tk-acts">
+                    <a class="tk-go" href="{{ g.url }}">{% if g.state == 'mine' %}✍️ فتح واعتماد{% else %}👁 فتح الكشف{% endif %}</a>
+                {% if can_unsign and g.state == 'done' %}
+                <form method="post" action="{% url 'approval_task_unsign' %}" onsubmit="return confirm('إلغاء الاعتماد النهائي لهذا الكشف؟ سيعود إلى «بانتظار اعتمادك».');">
+                    {% csrf_token %}<input type="hidden" name="kind" value="grades"><input type="hidden" name="id" value="{{ g.id }}"><input type="hidden" name="tab" value="{{ tab }}">
+                    <button type="submit" class="tk-undo" title="إلغاء الاعتماد">↶ إلغاء الاعتماد</button>
+                </form>
+                {% endif %}
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+
+    {% if finals %}
+    <section class="tk-sec">
+        <h2>📑 التقارير الختامية <span class="n">{{ finals|length }}</span></h2>
+        <div class="tk-grid">
+            {% for f in finals %}
+            <article class="tk-card s-{{ f.state }}">
+                <div class="tk-top">
+                    <span class="tk-ic">📑</span>
+                    <div class="tk-title"><strong>التقرير الختامي – {{ f.label }}</strong><small>العام {{ f.year|ar_year }} · الفصل {{ f.semester_name }}</small></div>
+                    <span class="tk-state">{% if f.state == 'mine' %}بانتظار اعتمادك{% elif f.state == 'done' %}معتمد نهائيًا{% else %}لدى آخرين{% endif %}</span>
+                </div>
+                <ol class="tk-steps">
+                    {% for s in f.signers %}
+                    <li class="{% if s.signed %}ok{% endif %}"><span class="dot">{% if s.signed %}✔{% else %}{{ forloop.counter }}{% endif %}</span>{{ s.label }}<span class="when">{% if s.signed %}{{ s.signed_at|date:"Y/m/d H:i" }}{% else %}لم يوقّع{% endif %}</span></li>
+                    {% endfor %}
+                </ol>
+<div class="tk-acts">
+                    <a class="tk-go" href="{{ f.url }}">{% if f.state == 'mine' %}✍️ فتح واعتماد{% else %}👁 فتح التقرير{% endif %}</a>
+                {% if can_unsign and f.state == 'done' %}
+                <form method="post" action="{% url 'approval_task_unsign' %}" onsubmit="return confirm('إلغاء الاعتماد النهائي لهذا التقرير؟ سيعود إلى «بانتظار اعتمادك».');">
+                    {% csrf_token %}<input type="hidden" name="kind" value="final"><input type="hidden" name="id" value="{{ f.id }}"><input type="hidden" name="tab" value="{{ tab }}">
+                    <button type="submit" class="tk-undo" title="إلغاء الاعتماد">↶ إلغاء الاعتماد</button>
+                </form>
+                {% endif %}
+                </div>
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</main>
+</body>
+</html>

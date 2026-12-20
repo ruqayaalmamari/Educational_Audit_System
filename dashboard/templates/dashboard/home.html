@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام الفحص والتدقيق التربوي</title>
+    <style>
+        .user-bar {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    padding: 12px 25px;
+    background: #123d61;
+    color: white;
+    font-family: Tahoma, Arial, sans-serif;
+}
+
+.user-bar form {
+    margin: 0;
+}
+
+.user-bar button,
+.user-bar a {
+    background: white;
+    color: #123d61;
+    padding: 8px 15px;
+    border: none;
+    border-radius: 7px;
+    text-decoration: none;
+    cursor: pointer;
+    font-size: 14px;
+}
+        body {
+            margin: 0;
+            font-family: Tahoma, Arial, sans-serif;
+            background: #f3f6fa;
+            color: #17344f;
+        }
+        header {
+            background: #123d61;
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        nav {
+            background: white;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 2px 6px #00000012;
+        }
+        nav a {
+            color: #123d61;
+            margin: 10px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+        main {
+            max-width: 1100px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 18px;
+        }
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 2px 8px #00000010;
+        }
+        .card h3 {
+            color: #123d61;
+        }
+        .card p {
+            color: #64748b;
+        }
+        .team-link {
+    color: #123d61;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.team-link:hover {
+    color: #1765a3;
+    text-decoration: underline;
+}
+
+/* المكتبة العامة */
+.library-title {
+    margin: 4px 0 14px;
+    font-size: 18px;
+}
+
+.library-title + .forms-library-link {
+    margin-top: 0;
+}
+
+.library-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding: 12px 0;
+    border-bottom: 1px solid #e5edf5;
+}
+
+.library-item:last-of-type {
+    margin-bottom: 22px;
+}
+
+.library-name {
+    font-weight: bold;
+    color: #17344f;
+}
+
+.library-actions {
+    display: flex;
+    gap: 8px;
+}
+
+.library-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px 16px;
+    border: none;
+    border-radius: 8px;
+    color: white;
+    font-weight: bold;
+    font-size: 14px;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.view-btn { background: #1b5a86; }
+.print-btn { background: #6b46a8; padding-inline: 12px; }
+.print-btn[disabled] { opacity: .6; cursor: wait; }
+.library-btn:hover { opacity: .88; color: white; }
+
+.library-empty {
+    color: #64748b;
+    margin: 0 0 22px;
+}
+
+.forms-library-link {
+    display: block;
+    padding: 15px;
+    background: #174a70;
+    color: white;
+    text-align: center;
+    border-radius: 10px;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 17px;
+}
+
+.forms-library-link:hover {
+    background: #0f7f86;
+    color: white;
+}
+
+/* بطاقات الفرق */
+.team-scope {
+    margin: -6px 0 14px;
+    font-size: 13px;
+    color: #64748b;
+}
+.team-card h3 {
+    margin-top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.team-title {
+    color: #123d61;
+}
+
+.team-card.locked {
+    opacity: .75;
+}
+
+.team-card.own-team {
+    border: 2px solid #1765a3;
+}
+
+.team-info {
+    margin: 0;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 8px 12px;
+    color: #334155;
+    font-size: 15px;
+}
+
+.team-info dt {
+    font-weight: bold;
+    color: #64748b;
+}
+
+.team-info dd {
+    margin: 0;
+}
+
+.secretary {
+    display: block;
+}
+
+.examiner-count {
+    display: inline-block;
+    background: #123d61;
+    color: white;
+    border-radius: 12px;
+    padding: 1px 10px;
+    font-weight: bold;
+}
+
+.team-badge {
+    margin-top: 14px;
+    display: inline-block;
+    background: #e0efff;
+    color: #1765a3;
+    border-radius: 12px;
+    padding: 3px 12px;
+    font-size: 13px;
+    font-weight: bold;
+}
+    </style>
+<!-- خط موحّد لجميع نصوص الواجهة -->
+<style>
+    html body,
+    html body *,
+    html body input,
+    html body select,
+    html body textarea,
+    html body button {
+        font-family: Calibri, "Segoe UI", Arial, sans-serif !important;
+    }
+</style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>
+/* عدد الاستمارات المحفوظة في بطاقة الفريق */
+.forms-count {
+    display: inline-block;
+    min-width: 26px;
+    padding: 1px 9px;
+    border-radius: 999px;
+    background: #1b5a86;
+    color: white;
+    font-weight: bold;
+    text-align: center;
+}
+
+/* بطاقة فريق العضو بلون مختلف */
+.grid .card.team-card.own-team {
+    background: linear-gradient(160deg, #dcfce7 0%, #effdf3 55%, #ffffff 100%);
+    border: 2px solid #22c55e;
+    border-top: 6px solid #16a34a;
+    box-shadow: 0 0 0 4px rgba(34, 197, 94, .15), 0 10px 26px rgba(22, 163, 74, .18);
+}
+
+.grid .card.team-card.own-team .team-link {
+    color: #15803d;
+}
+
+.grid .card.team-card.own-team .team-info dt {
+    color: #3f7a52;
+}
+
+.own-team-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 16px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: #16a34a;
+    color: white;
+    font-size: 13px;
+    font-weight: bold;
+    box-shadow: 0 2px 6px rgba(22, 163, 74, .3);
+}
+</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+    {% include "dashboard/_user_bar.html" %}
+    <header>
+    <a href="/" class="site-logo" title="وزارة التعليم – الصفحة الرئيسية"><img src="/static/img/moe_logo.png" alt="شعار وزارة التعليم"></a>
+        <h1>نظام الفحص والتدقيق التربوي</h1>
+        <p>البوابة الإلكترونية الموحدة</p>
+        <p class="header-dept" style="margin:8px 0 0;font-size:19px;font-weight:bold;letter-spacing:.2px;">قسم الدراسات التطويرية للتقويم التربوي</p>
+    </header>
+
+    <nav>
+        <a href="/" class="active">الرئيسية</a>
+        <a href="{{ my_team_url }}">فريقي</a>
+        <a href="{% url 'public_library' %}">المكتبة العامة</a>
+        <a href="{% url 'indicators' %}">المؤشرات</a>
+        <a href="{% url 'forum' %}" class="nav-forum">النقاش{% if forum_unread.alerts %}<span class="forum-badge fb-alert" title="تنبيهات لم تطّلع عليها">{{ forum_unread.alerts }}</span>{% endif %}{% if forum_unread.circulars %}<span class="forum-badge fb-circular" title="تعاميم لم تطّلع عليها">{{ forum_unread.circulars }}</span>{% endif %}</a>
+    {% if new_form_url %}<a href="{{ new_form_url }}" class="nav-plus" title="إضافة استمارة فحص وتدقيق" aria-label="إضافة استمارة فحص وتدقيق"><span class="np-ic">+</span><span class="np-tx">استمارة</span></a>{% endif %}
+    {% if show_tasks_nav %}<a href="{% url 'approval_tasks' %}" class="{% if nav_active == 'tasks' %}active{% endif %}">مهام الاعتماد{% if approval_alerts %}<span class="forum-badge fb-alert" title="بانتظار اعتمادك">{{ approval_alerts|length }}</span>{% endif %}</a>{% endif %}
+    </nav>
+
+    <main>
+        {% if forum_notices %}
+        <section class="ticker" aria-label="آخر التنبيهات والتعاميم">
+            <a href="{% url 'forum' %}" class="ticker-label">📢 التنبيهات والتعاميم</a>
+            <div class="ticker-window">
+                <div class="ticker-track">
+                    {% for loop_copy in "12" %}
+                    <div class="ticker-group" {% if forloop.last %}aria-hidden="true"{% endif %}>
+                        {% for n in forum_notices %}
+                        <a class="ticker-item t-{{ n.kind }}" href="{% url 'forum' %}?ch={{ n.channel }}{% if n.team %}&amp;team={{ n.team }}{% endif %}#post-{{ n.id }}" {% if forloop.parentloop.last %}tabindex="-1"{% endif %}>
+                            <span class="t-kind">{% if n.kind == 'alert' %}📢 تنبيه{% else %}📌 تعميم{% endif %}</span>
+                            <strong>{{ n.title|default:n.body|truncatechars:70 }}</strong>
+                            <span class="t-meta">{{ n.author_name }} · {{ n.created_at|date:"Y/m/d" }}</span>
+                        </a>
+                        <span class="ticker-sep">◆</span>
+                        {% endfor %}
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </section>
+        <style>
+            .ticker { display: flex; align-items: stretch; margin: 0 0 22px; background: #fff; border: 1px solid #e3edf3; border-radius: 14px; overflow: hidden; box-shadow: 0 6px 18px rgba(10,39,64,.07); }
+            .ticker-label { flex: none; display: flex; align-items: center; padding: 0 16px; background: #dc2626; color: #fff !important; font-weight: bold; font-size: 14px; text-decoration: none; white-space: nowrap; z-index: 1; }
+            .ticker-window { flex: 1; overflow: hidden; position: relative; }
+            .ticker-window::before, .ticker-window::after { content: ""; position: absolute; top: 0; bottom: 0; width: 30px; z-index: 1; pointer-events: none; }
+            .ticker-window::before { right: 0; background: linear-gradient(to left, #fff, transparent); }
+            .ticker-window::after { left: 0; background: linear-gradient(to right, #fff, transparent); }
+            .ticker-track { display: flex; width: max-content; animation: ticker-move var(--ticker-speed, 40s) linear infinite; }
+            .ticker:hover .ticker-track { animation-play-state: paused; }
+            .ticker-group { display: flex; align-items: center; flex: none; }
+            .ticker-item { display: inline-flex; align-items: center; gap: 8px; padding: 10px 14px; text-decoration: none; color: #0a2740; white-space: nowrap; border-radius: 10px; }
+            .ticker-item:hover { background: #f1f5f9; color: #0a2740; }
+            .t-kind { font-size: 12px; font-weight: bold; padding: 2px 9px; border-radius: 999px; }
+            .t-alert .t-kind { background: #fee2e2; color: #b91c1c; }
+            .t-circular .t-kind { background: #fef3c7; color: #b45309; }
+            .ticker-item strong { font-size: 14px; }
+            .t-meta { font-size: 12px; color: #64748b; }
+            .ticker-sep { color: #cbd5e1; font-size: 10px; padding: 0 4px; }
+            /* الحركة من اليسار إلى اليمين لتناسب القراءة العربية */
+            @keyframes ticker-move { from { transform: translateX(0); } to { transform: translateX(50%); } }
+            @media (prefers-reduced-motion: reduce) { .ticker-track { animation: none; } .ticker-window { overflow-x: auto; } }
+        </style>
+        <script>
+        (function () {
+            // سرعة ثابتة تقريبًا مهما كان عدد التنبيهات
+            var track = document.querySelector(".ticker-track");
+            if (!track) return;
+            var width = track.scrollWidth / 2;
+            track.style.setProperty("--ticker-speed", Math.max(18, Math.round(width / 60)) + "s");
+        })();
+        </script>
+        {% endif %}
+
+
+        <h2 id="teams"><span class="t-all">فرق الفحص والتدقيق</span>{% for t in teams %}{% if t.is_own_team %}<span class="t-own">فريقك</span>{% endif %}{% endfor %}</h2>
+        <style>
+            #teams .t-own { display: none; }
+            /* الهاتف: يظهر فريق العضو فقط (المشرف العام ومدير النظام يرون كل الفرق) */
+            @media (max-width: 700px) {
+                .grid:has(.own-team) > .team-card:not(.own-team) { display: none !important; }
+                #teams:has(.t-own) .t-all { display: none; }
+                #teams .t-own { display: inline; }
+                /* مختصر الإنجاز أولًا ثم الفريق */
+                body > main { display: flex; flex-direction: column; }
+                body > main > .ticker { order: -2; }
+                body > main > .my-sum { order: -1; margin-bottom: 20px; }
+            }
+        </style>
+    <div class="grid">
+        {% for team in teams %}
+        <div class="card team-card{% if not team.can_open %} locked{% endif %}{% if team.is_own_team %} own-team{% endif %}">
+            <h3>
+                {% if team.can_open %}
+                <a href="{% url 'team_detail' team.id %}" class="team-link">{{ team.name }}</a>
+                {% else %}
+                <span class="team-title">{{ team.name }}</span>
+                <span class="lock" title="متاح لأعضاء الفريق فقط">🔒</span>
+                {% endif %}
+            </h3>
+
+            <p class="team-scope">{{ team.scope }}</p>
+
+            <dl class="team-info">
+                <dt>رئيس الفريق</dt>
+                <dd>{{ team.leader|default:"—" }}</dd>
+
+                <dt>{% if team.secretaries|length > 1 %}المقررون{% else %}المقرر{% endif %}</dt>
+                <dd>
+                    {% for name in team.secretaries %}
+                    <span class="secretary">{{ name }}</span>
+                    {% empty %}
+                    —
+                    {% endfor %}
+                </dd>
+
+                <dt>عدد المدارس</dt>
+                <dd><span class="examiner-count">{{ team.school_count }}</span> مدرسة</dd>
+
+                <dt>عدد المعلمين</dt>
+                <dd><span class="examiner-count">{{ team.teacher_count }}</span> معلم</dd>
+
+                <dt>عدد الفاحصين</dt>
+                <dd><span class="examiner-count">{{ team.examiner_count }}</span> فاحص</dd>
+
+                <dt>الاستمارات المحفوظة</dt>
+                <dd><span class="forms-count">{{ team.forms_count }}</span> استمارة</dd>
+            </dl>
+
+            {% if team.is_own_team %}
+            <div class="own-team-badge">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+                فريقك{% if team.user_role %} · {{ team.user_role }}{% endif %}
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </div>
+
+    
+        {% if my_summary %}
+        <section class="my-sum">
+            <div class="ms-head">
+                <a href="{% url 'my_profile' %}" class="ms-avatar ms-me" title="ملفي الشخصي">{{ my_summary.avatar }}</a>
+                <div class="ms-hello">
+                    <span class="ms-kicker">مختصر إنجازك</span>
+                    <h2>أهلًا، <a href="{% url 'my_profile' %}" class="ms-me-name" title="ملفي الشخصي">{{ my_summary.name }}</a></h2>
+                    <span class="ms-role">{{ my_summary.role }}</span>
+                    {% if my_summary.last %}<span class="ms-sub">آخر استمارة {{ my_summary.last|date:"Y/m/d" }}</span>{% endif %}
+                </div>
+                {% if my_summary.mode == "leader" %}
+                    <div class="ms-rate"><span class="ms-rate-label">اعتماد استمارات الفريق</span><div class="ms-ring" style="--p:{{ my_summary.team_rate }}" title="اعتماد استمارات الفريق"><div><strong>{{ my_summary.team_rate }}%</strong><small>اعتماد استمارات الفريق</small></div></div></div>
+                {% elif my_summary.mode == "supervisor" %}
+                    <div class="ms-rate"><span class="ms-rate-label">اعتماد استمارات الفرق</span><div class="ms-ring" style="--p:{{ my_summary.all_rate }}" title="اعتماد استمارات الفرق"><div><strong>{{ my_summary.all_rate }}%</strong><small>اعتماد استمارات الفرق</small></div></div></div>
+                {% elif my_summary.mode == "secretary" %}
+                    <div class="ms-rate"><span class="ms-rate-label">تغطية مدارس الفريق</span><div class="ms-ring" style="--p:{{ my_summary.coverage }}" title="تغطية مدارس الفريق"><div><strong>{{ my_summary.coverage }}%</strong><small>تغطية المدارس</small></div></div></div>
+                {% elif my_summary.forms %}
+                    <div class="ms-rate"><span class="ms-rate-label">نسبة اعتماد استماراتك</span><div class="ms-ring" style="--p:{{ my_summary.approval_rate }}" title="نسبة اعتماد استماراتك"><div><strong>{{ my_summary.approval_rate }}%</strong><small>اعتماد استماراتك</small></div></div></div>
+                {% endif %}
+            </div>
+            {% if my_summary.mode == "leader" %}
+            <div class="ms-grid">
+                <div class="ms-item" style="--c:#0f7f86"><span class="ic">🗂</span><div class="tx"><strong>{{ my_summary.team_total }}</strong><small>استمارة في فريقك</small></div></div>
+                <div class="ms-item" style="--c:#16a34a"><span class="ic">✔</span><div class="tx"><strong>{{ my_summary.approvals_done }}</strong><small>استمارة اعتمدتها</small></div></div>
+                <a class="ms-item ms-link" href="{% url 'approvals' my_summary.team_id %}" style="--c:#dc2626"><span class="ic">⏳</span><div class="tx"><strong>{{ my_summary.team_pending }}</strong><small>بانتظار اعتمادك</small></div></a>
+                <a class="ms-item ms-link" href="{% url 'approvals' my_summary.team_id %}?tab=returned" style="--c:#f59e0b"><span class="ic">↩️</span><div class="tx"><strong>{{ my_summary.team_returned }}</strong><small>مُرجعة للفاحصين</small></div></a>
+                <div class="ms-item" style="--c:#2563eb"><span class="ic">👥</span><div class="tx"><strong>{{ my_summary.active_examiners }}<span class="of">/{{ my_summary.examiners }}</span></strong><small>فاحص مشارك</small></div></div>
+                <a class="ms-item ms-link" href="{% url 'team_accounts' my_summary.team_id %}" style="--c:#7c3aed"><span class="ic">🔑</span><div class="tx"><strong>{{ my_summary.activated }}<span class="of">/{{ my_summary.team_members }}</span></strong><small>حساب مفعّل</small></div></a>
+                {% if my_summary.final_type %}<a class="ms-item ms-link" href="{% url 'final_report' my_summary.final_type %}" style="--c:#d97706"><span class="ic">📑</span><div class="tx"><strong class="txt">{{ my_summary.final_state }}</strong><small>التقرير الختامي</small></div></a>{% endif %}
+                <div class="ms-item" style="--c:#64748b"><span class="ic">📢</span><div class="tx"><strong>{{ my_summary.alerts_sent }}</strong><small>تنبيه وتعميم نشرته</small></div></div>
+            </div>
+            <div class="ms-bar">
+                <span>نسبة اعتماد استمارات فريقك</span>
+                <div class="track"><i style="width: {{ my_summary.team_rate }}%"></i></div>
+                <strong>{{ my_summary.team_approved }} / {{ my_summary.team_total }} · {{ my_summary.team_rate }}%</strong>
+            </div>
+            {% elif my_summary.mode == "supervisor" %}
+            <div class="ms-grid">
+                <a class="ms-item ms-link" href="{% url 'indicators' %}" style="--c:#0f7f86"><span class="ic">🗂</span><div class="tx"><strong>{{ my_summary.all_total }}</strong><small>استمارة في الفرق الأربعة</small></div></a>
+                <div class="ms-item" style="--c:#16a34a"><span class="ic">✅</span><div class="tx"><strong>{{ my_summary.all_approved }}</strong><small>استمارة معتمدة</small></div></div>
+                <div class="ms-item" style="--c:#2563eb"><span class="ic">👥</span><div class="tx"><strong>{{ my_summary.active_teams }}<span class="of">/4</span></strong><small>فريق نشط</small></div></div>
+                <div class="ms-item" style="--c:#7c3aed"><span class="ic">🏫</span><div class="tx"><strong>{{ my_summary.schools_visited }}<span class="of">/{{ my_summary.schools_total }}</span></strong><small>مدرسة مزارة</small></div></div>
+                <div class="ms-item" style="--c:#0891b2"><span class="ic">📋</span><div class="tx"><strong>{{ my_summary.grades_signed }}</strong><small>كشف درجات اعتمدته</small></div></div>
+                <div class="ms-item" style="--c:#dc2626"><span class="ic">⏳</span><div class="tx"><strong>{{ my_summary.grades_pending|add:my_summary.finals_pending }}</strong><small>بانتظار اعتمادك</small></div></div>
+                <div class="ms-item" style="--c:#d97706"><span class="ic">📑</span><div class="tx"><strong>{{ my_summary.finals_signed }}</strong><small>تقرير ختامي وقّعته</small></div></div>
+                <div class="ms-item" style="--c:#64748b"><span class="ic">📢</span><div class="tx"><strong>{{ my_summary.alerts_sent }}</strong><small>تنبيه وتعميم نشرته</small></div></div>
+            </div>
+            {% elif my_summary.mode == "secretary" %}
+            <div class="ms-grid">
+                <a class="ms-item ms-link" href="{% url 'team_followup' my_summary.team_id %}" style="--c:#0f7f86"><span class="ic">🗂</span><div class="tx"><strong>{{ my_summary.team_total }}</strong><small>استمارة في الفريق</small></div></a>
+                <div class="ms-item" style="--c:#16a34a"><span class="ic">📅</span><div class="tx"><strong>{{ my_summary.team_week }}</strong><small>استمارة هذا الأسبوع</small></div></div>
+                <div class="ms-item" style="--c:#2563eb"><span class="ic">👥</span><div class="tx"><strong>{{ my_summary.active_examiners }}<span class="of">/{{ my_summary.examiners }}</span></strong><small>فاحص مشارك</small></div></div>
+                <a class="ms-item ms-link" href="{% url 'team_followup' my_summary.team_id %}" style="--c:#dc2626"><span class="ic">⏳</span><div class="tx"><strong>{{ my_summary.inactive_examiners }}</strong><small>فاحص لم يسلّم بعد</small></div></a>
+                <div class="ms-item" style="--c:#7c3aed"><span class="ic">🏫</span><div class="tx"><strong>{{ my_summary.schools_visited }}<span class="of">/{{ my_summary.schools_total }}</span></strong><small>مدرسة مزارة</small></div></div>
+                <a class="ms-item ms-link" href="{% url 'grade_adjustments_report' my_summary.team_id %}" style="--c:#d97706"><span class="ic">✏️</span><div class="tx"><strong>{{ my_summary.team_adjustments }}</strong><small>حالة تعديل درجات</small></div></a>
+                <a class="ms-item ms-link" href="{% url 'zero_grades' my_summary.team_id %}" style="--c:#0891b2"><span class="ic">0️⃣</span><div class="tx"><strong>{{ my_summary.zero_students }}</strong><small>طالب حاصل على صفر</small></div></a>
+                <div class="ms-item" style="--c:#64748b"><span class="ic">📢</span><div class="tx"><strong>{{ my_summary.alerts_sent }}</strong><small>تنبيه وتعميم نشرته</small></div></div>
+            </div>
+            <div class="ms-bar">
+                <span>تغطية مدارس الفريق</span>
+                <div class="track"><i style="width: {{ my_summary.coverage }}%"></i></div>
+                <strong>{{ my_summary.schools_visited }} / {{ my_summary.schools_total }} · {{ my_summary.coverage }}%</strong>
+            </div>
+            {% else %}
+            <div class="ms-grid">
+                <div class="ms-item" style="--c:#0f7f86"><span class="ic">📝</span><div class="tx"><strong>{{ my_summary.forms }}{% if my_summary.rank %}<span class="rank-badge{% if my_summary.rank_medal %} top{% endif %}" title="ترتيبك بين جميع أعضاء الفرق حسب عدد الاستمارات المحفوظة">{% if my_summary.rank_medal %}{{ my_summary.rank_medal }} {% endif %}الترتيب {{ my_summary.rank }} من {{ my_summary.participants }}</span>{% endif %}</strong><small>استمارة محفوظة</small></div></div>
+                <div class="ms-item" style="--c:#16a34a"><span class="ic">✅</span><div class="tx"><strong>{{ my_summary.approved }}</strong><small>استمارة معتمدة</small></div></div>
+                <a class="ms-item ms-link" href="{% if my_team_id %}{% url 'returned_forms' my_team_id %}{% else %}#{% endif %}" style="--c:#f59e0b"><span class="ic">↩️</span><div class="tx"><strong>{{ my_summary.returned }}</strong><small>استمارة مُرجعة للتعديل</small></div></a>
+                <div class="ms-item" style="--c:#2563eb"><span class="ic">🏫</span><div class="tx"><strong>{{ my_summary.schools }}</strong><small>مدرسة</small></div></div>
+                <div class="ms-item" style="--c:#7c3aed"><span class="ic">👩‍🏫</span><div class="tx"><strong>{{ my_summary.teachers }}</strong><small>معلم</small></div></div>
+                <div class="ms-item" style="--c:#d97706"><span class="ic">📚</span><div class="tx"><strong>{{ my_summary.subjects }}</strong><small>مادة</small></div></div>
+                <div class="ms-item" style="--c:#dc2626"><span class="ic">✏️</span><div class="tx"><strong>{{ my_summary.adjustments }}</strong><small>حالة تعديل درجات</small></div></div>
+                <div class="ms-item" style="--c:#64748b"><span class="ic">💬</span><div class="tx"><strong>{{ my_summary.posts }}</strong><small>منشور في النقاش</small></div></div>
+            </div>
+            {% if my_summary.forms %}
+            <div class="ms-bar">
+                <span>نسبة اعتماد استماراتك</span>
+                <div class="track"><i style="width: {{ my_summary.approval_rate }}%"></i></div>
+                <strong>{{ my_summary.approval_rate }}%</strong>
+                <span class="wk">هذا الأسبوع: {{ my_summary.forms_week }} استمارة</span>
+            </div>
+            {% endif %}
+            {% endif %}
+        </section>
+        <style>
+            .my-sum { margin: 26px 0 10px; background: #fff; border: 1px solid #e3edf3; border-radius: 18px; overflow: hidden; box-shadow: 0 14px 34px rgba(10,39,64,.10); }
+            .ms-head { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 16px; color: #0a2740;
+                       background: var(--cyan-500, #14b8cc); border-bottom: none; }
+            .ms-avatar { flex: none; width: 40px; height: 40px; border-radius: 50%; background: #fff; color: var(--cyan-600, #0e9fb2); display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 24px; line-height: 1; box-shadow: 0 4px 10px rgba(0,0,0,.12); }
+            .ms-hello { flex: 1; min-width: 0; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; }
+            a.ms-avatar { text-decoration: none; }
+            .ms-me-name { color: inherit !important; text-decoration: none; cursor: pointer; }
+            .ms-me-name:hover { text-decoration: underline; }
+            .ms-kicker { display: inline-block; font-size: 11px; font-weight: bold; background: #fde68a; color: #6b4e00; padding: 2px 10px; border-radius: 999px; }
+            .ms-hello h2 { margin: 0; font-size: 16px; color: #fff; display: inline; text-shadow: 0 1px 2px rgba(0,0,0,.15); }
+            .ms-role { display: inline-block; font-size: 12px; font-weight: bold; color: #0b6f7c; background: rgba(255,255,255,.85); padding: 2px 10px; border-radius: 999px; }
+            .ms-sub { font-size: 12px; color: #e6fbfd; }
+            .rank-badge { display: inline-block; margin-inline-start: 8px; padding: 2px 8px; border-radius: 999px; background: #f1f5f9; color: #475569; font-size: 11px; font-weight: bold; vertical-align: middle; white-space: nowrap; }
+            .rank-badge.top { background: #fef3c7; color: #92400e; font-size: 12px; }
+            .ms-rate { flex: none; display: flex; align-items: center; gap: 10px; }
+            .ms-rate-label { font-size: 13px; font-weight: bold; color: #fff; max-width: 130px; line-height: 1.35; text-align: left; }
+            .ms-ring { flex: none; position: relative; z-index: 1; width: 62px; height: 62px; border-radius: 50%;
+                       background: conic-gradient(#fde68a calc(var(--p) * 1%), rgba(255,255,255,.35) 0); display: flex; align-items: center; justify-content: center; }
+            .ms-ring > div { width: 48px; height: 48px; border-radius: 50%; background: var(--cyan-600, #0a9fb3); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+            .ms-ring strong { font-size: 14px; color: #fff; line-height: 1; }
+            .ms-ring small { display: none; }
+            .ms-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 10px 14px 12px; overflow: visible; }
+            .ms-grid > .ms-item { min-width: 0; flex-direction: row; align-items: center; text-align: right; gap: 8px; padding: 8px 9px; border-radius: 12px; }
+            .ms-grid > .ms-item::before { inset: 0 0 auto 0; width: auto; height: 3px; }
+            .ms-grid > .ms-item .ic { width: 32px; height: 32px; border-radius: 10px; font-size: 16px; }
+            .ms-grid > .ms-item strong { font-size: 19px; }
+            .ms-grid > .ms-item strong.txt { font-size: 12.5px; }
+            .ms-grid > .ms-item .of { font-size: 12px; }
+            .ms-grid > .ms-item small { font-size: 11px; line-height: 1.3; margin-top: 1px; }
+            .ms-grid > .ms-link::after { display: none; }
+            .ms-item { position: relative; display: flex; align-items: center; gap: 12px; padding: 14px 14px; border-radius: 16px; background: #fff; border: 1px solid #edf2f7;
+                       box-shadow: 0 4px 12px rgba(10,39,64,.05); text-align: right; overflow: hidden; color: #0a2740; }
+            .ms-item::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 4px; background: var(--c); }
+            .ms-item .ic { flex: none; width: 46px; height: 46px; border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px;
+                           background: color-mix(in srgb, var(--c) 14%, #fff); }
+            .ms-item strong { display: block; font-size: 26px; line-height: 1.05; color: var(--c); }
+            .ms-item small { display: block; font-size: 12.5px; color: #64748b; font-weight: bold; margin-top: 3px; }
+            .ms-item .tx { min-width: 0; }
+            .ms-link { text-decoration: none; transition: transform .18s, box-shadow .18s; cursor: pointer; }
+            .ms-link:hover { transform: translateY(-3px); box-shadow: 0 12px 24px rgba(10,39,64,.12); color: #0a2740; }
+            .ms-link::after { content: "‹"; position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--c); font-size: 20px; font-weight: bold; opacity: .6; }
+            .ms-item .of { font-size: 15px; color: #94a3b8; }
+            .ms-item strong.txt { font-size: 15px; }
+            .ms-bar { display: none; }
+            @media (max-width: 900px) { .ms-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+            @media (max-width: 700px) { .ms-head { flex-wrap: wrap; } .ms-ring { width: 88px; height: 88px; } .ms-ring > div { width: 68px; height: 68px; } }
+            /* الهاتف: رأس مختصر الإنجاز مرتب (الاسم بعرض كامل ثم النسبة في سطر مستقل) */
+            @media (max-width: 640px) {
+                .my-sum .ms-head { flex-wrap: wrap !important; align-items: flex-start; gap: 10px; padding: 12px 14px !important; }
+                .my-sum .ms-hello { flex: 1 1 calc(100% - 56px); gap: 4px 8px; }
+                .my-sum .ms-hello h2 { display: block; width: 100%; font-size: 15.5px; line-height: 1.5; }
+                .my-sum .ms-kicker { order: -1; }
+                .my-sum .ms-rate { flex: 1 1 100%; justify-content: space-between; gap: 12px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.35); }
+                .my-sum .ms-rate-label { max-width: none; text-align: start; font-size: 14px; }
+                .my-sum .ms-ring { width: 74px !important; height: 74px !important; }
+                .my-sum .ms-ring > div { width: 58px !important; height: 58px !important; }
+                .my-sum .ms-grid { gap: 8px; padding: 10px; }
+                .my-sum .ms-grid > .ms-item { padding: 8px; gap: 7px; }
+                .my-sum .ms-grid > .ms-item .ic { width: 30px; height: 30px; font-size: 15px; }
+                .my-sum .ms-grid > .ms-item strong { font-size: 18px; }
+                .my-sum .ms-grid > .ms-item strong.txt { font-size: 12.5px; }
+                .my-sum .ms-grid > .ms-item small { font-size: 11px; }
+            }
+        </style>
+        {% endif %}
+</main>
+</body>
+</html>

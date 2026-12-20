@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ team.name }} | نظام الفحص والتدقيق</title>
+
+    <style>
+        .user-bar {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 15px;
+    flex-wrap: wrap;
+    padding: 12px 25px;
+    background: #123d61;
+    color: white;
+    font-family: Tahoma, Arial, sans-serif;
+}
+
+.user-bar form {
+    margin: 0;
+}
+
+.user-bar button {
+    background: white;
+    color: #123d61;
+    padding: 8px 15px;
+    border: none;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 14px;
+}
+        body {
+            margin: 0;
+            font-family: Tahoma, Arial, sans-serif;
+            background: #f3f6fa;
+            color: #17344f;
+        }
+
+        nav {
+            text-align: center;
+        }
+
+        header {
+            background: #123d61;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: 30px auto;
+            padding: 20px;
+        }
+
+        /* ثلاث بطاقات في كل صف */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        @media (max-width: 900px) {
+            .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 600px) {
+            .grid { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px #00000010;
+        }
+
+        .card h3 {
+            color: #123d61;
+        }
+
+        a {
+            color: #1765a3;
+            text-decoration: none;
+        }
+    
+/* زر «استمارة فحص وتدقيق» بنفس روح زر القائمة الأخضر */
+html body .examiners-card .examiner-action.add-form-action {
+    background: linear-gradient(135deg, #16a34a, #15803d);
+    border: 1px solid #15803d;
+    color: #fff;
+    border-radius: 12px;
+    box-shadow: 0 6px 16px rgba(22,163,74,.25);
+}
+html body .examiners-card .examiner-action.add-form-action:hover {
+    background: linear-gradient(135deg, #15803d, #166534);
+    border-color: #166534;
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(22,163,74,.35);
+}
+.examiners-card .add-form-action .af-ic {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 28px; height: 28px; flex: none; border-radius: 50%;
+    background: rgba(255,255,255,.25);
+    font-size: 20px; font-weight: 900; line-height: 1;
+}
+.examiners-card .add-form-action .af-go {
+    margin-inline-start: auto;
+    font-size: 12px; font-weight: bold;
+    background: rgba(255,255,255,.18);
+    padding: 3px 10px; border-radius: 999px;
+}
+
+/* زر مراجعة كشوف المعلمين في بطاقة المقرر */
+.examiners-card .rr-action .rr-total { background: #0891b2; animation: rr-pulse 1.8s ease-in-out infinite; }
+.examiners-card .rr-action.rr-alert { border-color: #67e8f9; box-shadow: 0 0 0 2px rgba(103,232,249,.5); }
+@keyframes rr-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(8,145,178,.5); } 50% { box-shadow: 0 0 0 7px rgba(8,145,178,0); } }
+@media (prefers-reduced-motion: reduce) { .examiners-card .rr-action .rr-total { animation: none; } }
+
+/* أزرار مربع الفاحصين */
+.examiners-card .examiner-action {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    padding: 12px 14px;
+    background: #edf4fa;
+    color: #174a70;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.examiners-card .examiner-action:hover {
+    background: #dcecf8;
+}
+
+.examiners-card .examiner-action.locked {
+    cursor: not-allowed;
+    background: #f1f3f6;
+    border-color: #e2e6eb;
+    color: #9aa5b1;
+    filter: grayscale(1);
+    opacity: .75;
+    user-select: none;
+}
+
+.examiners-card .examiner-action.locked:hover {
+    background: #f1f3f6;
+    transform: none;
+    box-shadow: none;
+}
+
+.examiners-card .examiner-action .lock-icon {
+    margin-inline-start: auto;
+    flex: none;
+}
+
+.examiners-card .pending-badge {
+    margin-inline-start: auto;
+    min-width: 24px;
+    height: 24px;
+    padding: 0 7px;
+    border-radius: 999px;
+    background: #dc2626;
+    color: #fff;
+    font-size: 13px;
+    font-weight: bold;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.examiners-card .accounts-badge {
+    background: #0f7f86;
+    margin-inline-start: 0;
+    margin-right: auto;
+    padding: 0 10px;
+}
+
+.examiners-card .returned-badge {
+    background: #f59e0b;
+}
+
+.examiners-card .action-icon {
+    font-size: 18px;
+    line-height: 1;
+}
+    .sup-st { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 4px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: bold; white-space: nowrap; }
+    .sup-st.done { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .sup-st.waiting { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+    .today-box { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 12px; padding: 10px 12px; margin: 0 0 10px; font-size: 14px; }
+    .today-box ul { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+    .today-box small { color: #64748b; }
+    .tb-st { display: inline-flex; width: 20px; justify-content: center; }
+    .tb-st.st-done { color: #16a34a; } .tb-st.st-today { color: #2563eb; }
+    .tb-none { display: block; margin-top: 4px; color: #64748b; font-size: 13px; }
+</style>
+<!-- خط موحّد لجميع نصوص الواجهة -->
+<style>
+    html body,
+    html body *,
+    html body input,
+    html body select,
+    html body textarea,
+    html body button {
+        font-family: Calibri, "Segoe UI", Arial, sans-serif !important;
+    }
+</style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+<style>
+    /* عناوين بطاقات صفحة الفريق باللون الأحمر الداكن */
+    html body .grid .card h3 { color: #dc2626 !important; }
+</style>
+<style>
+    /* رقم الاستمارات بانتظار الاعتماد: يضيء ويخفت للتنبيه */
+    @keyframes approvals-pulse {
+        0%, 100% { opacity: 1; box-shadow: 0 0 0 0 rgba(220, 38, 38, .6); transform: scale(1); }
+        50%      { opacity: .55; box-shadow: 0 0 0 8px rgba(220, 38, 38, 0); transform: scale(1.12); }
+    }
+    html body .examiners-card .pending-badge:not(.accounts-badge):not(.no-blink) { animation: approvals-pulse 1.6s ease-in-out infinite; }
+    html body .examiners-card .examiner-action:hover .pending-badge { animation-play-state: paused; opacity: 1; }
+    @media (prefers-reduced-motion: reduce) { html body .examiners-card .pending-badge { animation: none; } }
+</style>
+</head>
+
+<body>
+    {% include "dashboard/_user_bar.html" %}
+    <header>
+    <a href="/" class="site-logo" title="وزارة التعليم – الصفحة الرئيسية"><img src="/static/img/moe_logo.png" alt="شعار وزارة التعليم"></a>
+        <h1>{{ team.name }}</h1>
+        <p>نظام الفحص والتدقيق التربوي</p>
+        <p class="header-dept" style="margin:8px 0 0;font-size:19px;font-weight:bold;letter-spacing:.2px;">قسم الدراسات التطويرية للتقويم التربوي</p>
+    </header>
+
+    <nav>
+        <a href="/">الرئيسية</a>
+        <a href="{{ my_team_url }}" class="active">فريقي</a>
+        <a href="{% url 'public_library' %}">المكتبة العامة</a>
+        <a href="{% url 'indicators' %}">المؤشرات</a>
+        <a href="{% url 'forum' %}" class="nav-forum">النقاش{% if forum_unread.alerts %}<span class="forum-badge fb-alert" title="تنبيهات لم تطّلع عليها">{{ forum_unread.alerts }}</span>{% endif %}{% if forum_unread.circulars %}<span class="forum-badge fb-circular" title="تعاميم لم تطّلع عليها">{{ forum_unread.circulars }}</span>{% endif %}</a>
+    {% if new_form_url %}<a href="{{ new_form_url }}" class="nav-plus" title="إضافة استمارة فحص وتدقيق" aria-label="إضافة استمارة فحص وتدقيق"><span class="np-ic">+</span><span class="np-tx">استمارة</span></a>{% endif %}
+    {% if show_tasks_nav %}<a href="{% url 'approval_tasks' %}" class="{% if nav_active == 'tasks' %}active{% endif %}">مهام الاعتماد{% if approval_alerts %}<span class="forum-badge fb-alert" title="بانتظار اعتمادك">{{ approval_alerts|length }}</span>{% endif %}</a>{% endif %}
+    </nav>
+
+    <main>
+
+        <div class="grid">
+            <div class="card examiners-card">
+                <h3>رئيس الفريق</h3>
+                <p><strong>{{ leader.name|default:"—" }}</strong></p>
+                <p>متابعة أعمال الفريق واعتماد الاستمارات.</p>
+
+                {% if can_approve %}
+                <a href="{% url 'approvals' team.id %}" class="examiner-action">
+                    <span class="action-icon">✅</span>
+                    <span>اعتماد الاستمارات</span>
+                    {% if pending_approvals %}<span class="pending-badge" title="بانتظار الاعتماد">{{ pending_approvals }}</span>{% endif %}
+                </a>
+                {% else %}
+                <span class="examiner-action locked" aria-disabled="true"
+                      title="متاح لرئيس الفريق فقط">
+                    <span class="action-icon">✅</span>
+                    <span>اعتماد الاستمارات</span>
+                    <svg class="lock-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                </span>
+                {% endif %}
+
+                {% if can_manage_accounts %}
+                <a href="{% url 'team_accounts' team.id %}" class="examiner-action">
+                    <span class="action-icon">👥</span>
+                    <span>إدارة حسابات الفريق</span>
+                    {% if pending_accounts %}<span class="pending-badge accounts-badge" title="الحسابات المفعّلة من إجمالي أعضاء الفريق" dir="ltr">{{ pending_accounts }}</span>{% endif %}
+                </a>
+                {% else %}
+                <span class="examiner-action locked" aria-disabled="true"
+                      title="متاحة لرئيس الفريق والمقرر فقط">
+                    <span class="action-icon">👥</span>
+                    <span>إدارة حسابات الفريق</span>
+                    <svg class="lock-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                </span>
+                {% endif %}
+
+                {% if can_final %}
+                <a href="{% url 'final_report' final_type %}" class="examiner-action">
+                    <span class="action-icon">📑</span>
+                    <span>التقرير الختامي</span>
+                    {% include "dashboard/_sup_status.html" with s=report_status.final %}
+                </a>
+                {% else %}
+                <span class="examiner-action locked" aria-disabled="true"
+                      title="متاح لرئيس الفريق والمقرر فقط">
+                    <span class="action-icon">📑</span>
+                    <span>التقرير الختامي</span>
+                    <svg class="lock-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                </span>
+                {% endif %}
+            </div>
+
+            <div class="card examiners-card">
+                <h3>{% if secretaries|length > 1 %}المقررون{% else %}المقرر{% endif %}</h3>
+                {% for secretary in secretaries %}
+                <p><strong>{{ secretary.name }}</strong></p>
+                {% empty %}
+                <p>—</p>
+                {% endfor %}
+                <p>متابعة السجلات والزيارات والتقارير.</p>
+
+                {% if can_follow %}
+                <a href="{% url 'team_followup' team.id %}" class="examiner-action">
+                    <span class="action-icon">📊</span>
+                    <span>متابعة الفريق</span>
+                </a>
+                <a href="{% url 'team_load' team.id %}" class="examiner-action">
+                    <span class="action-icon">⚖️</span>
+                    <span>توزيع المعلمين على الفاحصين</span>
+                </a>
+                {% else %}
+                <span class="examiner-action locked" aria-disabled="true"
+                      title="متاحة لرئيس الفريق والمقرر فقط">
+                    <span class="action-icon">📊</span>
+                    <span>متابعة الفريق</span>
+                    <svg class="lock-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+                </span>
+                {% endif %}
+
+                <a href="{% url 'materials_receipt' team.id %}" class="examiner-action">
+                    <span class="action-icon">📦</span>
+                    <span>كشف استلام المواد</span>
+                </a>
+
+            </div>
+
+            
+<div class="card examiners-card">
+    <h3>الفاحصون ({{ examiners|length }})</h3>
+    <p>إدخال بيانات الفحص والتدقيق.</p>
+
+    <a href="{% if new_form_url and my_team_id == team.id %}{{ new_form_url }}{% else %}{% url 'physics_form' team.id %}{% endif %}" class="examiner-action add-form-action">
+        <span class="af-ic">+</span>
+        <span>استمارة فحص وتدقيق</span>
+        <span class="af-go" aria-hidden="true">جديدة ←</span>
+    </a>
+
+    <a href="{% url 'saved_forms_home' team.id %}" class="examiner-action">
+        <span class="action-icon">📁</span>
+        <span>الاستمارات المحفوظة والأدلة</span>
+    </a>
+
+    <a href="{% url 'returned_forms' team.id %}" class="examiner-action">
+        <span class="action-icon">↩️</span>
+        <span>الاستمارات المُرجعة</span>
+        {% if returned_count %}<span class="pending-badge returned-badge no-blink" title="استمارات أرجعها رئيس الفريق للتعديل">{{ returned_count }}</span>{% endif %}
+    </a>
+</div>
+
+
+            <div class="card examiners-card">
+                <h3>المدارس وخطة الزيارات</h3>
+                {% if plan.has_plan %}
+                <p>{{ plan.total }} مدرسة في الخطة · أُنجز منها {{ plan.done }}{% if plan.late %} · <b style="color:#b91c1c">متأخرة {{ plan.late|length }}</b>{% endif %}</p>
+                <div class="today-box">
+                    <strong>📅 مدارس اليوم</strong>
+                    {% if plan.today %}
+                    <ul>{% for i in plan.today %}<li><span class="tb-st st-{{ i.status }}">{% if i.status == 'done' %}✔{% else %}⏳{% endif %}</span> {{ i.school.name }}{% if i.visit.location %}<small> · 📍 {{ i.visit.location }}</small>{% endif %}</li>{% endfor %}</ul>
+                    {% else %}
+                    <span class="tb-none">لا توجد مدارس مجدولة اليوم.</span>
+                    {% endif %}
+                </div>
+                {% else %}
+                <p>لم تُضف خطة زيارات لهذا الفريق بعد.</p>
+                {% endif %}
+                <a href="{% url 'visit_plan' team.id %}" class="examiner-action">
+                    <span class="action-icon">🗓️</span>
+                    <span>خطة الزيارات</span>
+                    {% if plan.late %}<span class="pending-badge" title="مدارس متأخرة عن موعدها">{{ plan.late|length }}</span>{% endif %}
+                </a>
+                {% if teachers_cov.has_roster %}
+                <a href="{% url 'team_teachers' team.id %}{% if roster_review and roster_review.total_review %}?status=review{% endif %}" class="examiner-action rr-action{% if roster_review.total_review and roster_review_blink %} rr-alert{% endif %}">
+                    <span class="action-icon">👩‍🏫</span>
+                    <span>معلمو المدارس<small style="display:block;font-weight:normal;opacity:.8;font-size:12px;margin-top:2px">فُحص {{ teachers_cov.done }} من {{ teachers_cov.total }} · {{ teachers_cov.pct }}%</small></span>
+                    {% if roster_review and roster_review.total_review %}<span class="pending-badge{% if roster_review_blink %} rr-total{% else %} no-blink{% endif %}" style="background:#0891b2" title="بنود في كشوف المعلمين بانتظار مراجعتك">{{ roster_review.total_review }}</span>{% endif %}
+                </a>
+                {% endif %}
+                <a href="{% url 'school_students' team.id %}" class="examiner-action">
+                    <span class="action-icon">👨‍🎓</span>
+                    <span>طلبة المدارس<small style="display:block;font-weight:normal;opacity:.8;font-size:12px;margin-top:2px">{% if students_total %}{{ students_total }} طالبًا في الصف الثاني عشر{% else %}لم يُستورد كشف الطلبة بعد{% endif %}</small></span>
+                    {% if students_new %}<span class="pending-badge no-blink" style="background:#dc2626" title="طلبة أُضيفوا من الاستمارات وغير موجودين في كشف الطلبة">⚠ {{ students_new }}</span>{% endif %}
+                </a>
+            </div>
+
+
+            <div class="card examiners-card">
+                <h3>الكشوف</h3>
+                <p>كشوف مستمدة تلقائيًا من استمارات الفحص والتدقيق.</p>
+
+                <a href="{% url 'grade_adjustments_report' team.id %}" class="examiner-action">
+                    <span class="action-icon">📋</span>
+                    <span>كشوف النتائج</span>
+                </a>
+                <a href="{% url 'school_summary' team.id %}" class="examiner-action">
+                    <span class="action-icon">🏫</span>
+                    <span>كشف البيانات الخام للمدرسة</span>
+                    {% if summary_done %}<span class="pending-badge accounts-badge" title="مدارس اكتملت ملخصاتها (فُحص جميع معلميها) من إجمالي مدارس الفريق" dir="ltr">{{ summary_done.done }}/{{ summary_done.total }}</span>{% endif %}
+                </a>
+                <a href="{% url 'school_report' team.id %}" class="examiner-action">
+                    <span class="action-icon">📊</span>
+                    <span>تقرير نتائج المدرسة</span>
+                </a>
+            </div>
+
+            <div class="card examiners-card">
+                <h3>الحاصلون على صفر وغير المستكملين</h3>
+                <p>كشف الطلبة الحاصلين على درجة (صفر) والطلبة الذين لم يستكملوا أدوات التقويم.</p>
+
+                <a href="{% url 'zero_grades' team.id %}" class="examiner-action">
+                    <span class="action-icon">0️⃣</span>
+                    <span>الحاصلون على درجة (صفر)</span>
+                    <span class="pending-badge accounts-badge" title="عدد الطلبة الحاصلين على صفر في الفصل الحالي">{{ zi_counts.zero }}</span>
+                </a>
+
+                <a href="{% url 'incomplete_forms' team.id %}" class="examiner-action">
+                    <span class="action-icon">⏳</span>
+                    <span>غير المستكملين لأدوات التقويم</span>
+                    <span class="pending-badge accounts-badge" title="عدد الاستمارات المعبأة في الفصل الحالي">{{ zi_counts.incomplete }}</span>
+                </a>
+
+                <a href="{% url 'assessment_approval' team.id %}" class="examiner-action">
+                    <span class="action-icon">✅</span>
+                    <span>اعتماد التقويم</span>
+                </a>
+            </div>
+        </div>
+    </main>
+</body>
+</html>

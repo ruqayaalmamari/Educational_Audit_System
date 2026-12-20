@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <title>دخول أعضاء الفرق</title>
+    <style>
+        body {
+            font-family: Tahoma, Arial, sans-serif;
+            background: #f3f6fa;
+            margin: 0;
+            color: #123d61;
+        }
+
+        .container {
+            max-width: 420px;
+            margin: 90px auto;
+            background: white;
+            padding: 35px;
+            border-radius: 14px;
+            box-shadow: 0 3px 12px #00000015;
+        }
+
+        h2, p {
+            text-align: center;
+        }
+
+        label {
+            display: block;
+            margin-top: 18px;
+            font-weight: bold;
+        }
+
+        input {
+            width: 100%;
+            box-sizing: border-box;
+            padding: 12px;
+            margin-top: 7px;
+            border: 1px solid #ccd5df;
+            border-radius: 7px;
+        }
+
+        button {
+            width: 100%;
+            margin-top: 25px;
+            padding: 13px;
+            background: #123d61;
+            color: white;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+
+        .login-links {
+            margin: 18px 0 0;
+        }
+
+        .login-links a {
+            color: #1b5a86;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        .login-links a:hover { text-decoration: underline; }
+
+        .login-hint {
+            margin: 14px 0 0;
+            padding: 10px 12px;
+            border-radius: 8px;
+            background: #eaf2f9;
+            color: #134468;
+            font-size: 13px;
+            line-height: 1.7;
+        }
+
+        .error {
+            color: #b42318;
+            text-align: center;
+        }
+    </style>
+<!-- خط موحّد لجميع نصوص الواجهة -->
+<style>
+    html body,
+    html body *,
+    html body input,
+    html body select,
+    html body textarea,
+    html body button {
+        font-family: Calibri, "Segoe UI", Arial, sans-serif !important;
+    }
+</style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+    <div class="container">
+        <img class="auth-logo" src="/static/img/moe_logo.png" alt="شعار وزارة التعليم">
+        <h2>نظام الفحص والتدقيق التربوي</h2>
+        <p>تسجيل دخول أعضاء الفرق</p>
+
+        {% if form.errors %}
+            <p class="error">
+                اسم المستخدم أو كلمة المرور غير صحيحة.
+            </p>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+
+            <label for="id_username">رقم الملف الوظيفي</label>
+            <input
+                type="text"
+                name="username"
+                id="id_username"
+                required
+                autofocus
+            >
+
+            <label for="id_password">كلمة المرور</label>
+            <input
+                type="password"
+                name="password"
+                id="id_password"
+                required
+            >
+
+            <button type="submit">تسجيل الدخول</button>
+        </form>
+
+        <p class="login-links">
+            <a href="{% url 'password_reset' %}">نسيت كلمة المرور؟</a>
+        </p>
+        <p class="login-hint">عند الدخول لأول مرة استخدم كلمة المرور الأولية الموحدة، وسيُطلب منك تفعيل حسابك باختيار كلمة مرور جديدة.</p>
+    </div>
+</body>
+</html>

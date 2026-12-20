@@ -1,0 +1,23 @@
+{% comment %} سهم الرجوع إلى لوحة الإدارة {% endcomment %}
+<a href="{% url 'system_admin' %}" class="back-arrow" title="رجوع إلى لوحة الإدارة" aria-label="رجوع إلى لوحة الإدارة">
+    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l5 5-5 5"/><path d="M20 10H9a5 5 0 0 0 0 10h3"/></svg>
+</a>
+<style>
+    .back-arrow {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 42px;
+        height: 42px;
+        margin: 0 0 14px;
+        border-radius: 12px;
+        background: #f59e0b;
+        color: #fff !important;
+        border: none;
+        box-shadow: 0 4px 12px rgba(10, 39, 64, .08);
+        text-decoration: none;
+        transition: background .15s, color .15s, transform .15s;
+    }
+    .back-arrow:hover { background: #d97706; color: #fff !important; }
+    html[dir="ltr"] .back-arrow svg { transform: scaleX(-1); }
+</style>
