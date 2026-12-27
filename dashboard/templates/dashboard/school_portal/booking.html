@@ -45,6 +45,7 @@
 {% if school %}
 <div class="card">
     <h2>📅 حجز موعد الفحص – {{ school.name }}</h2>
+    <p class="tip" style="margin:-4px 0 10px">تتبع مدرستكم <strong style="color:#0e5e72">{{ school.get_team_display }}</strong>، والأيام أدناه هي مواعيد هذا الفريق ومدارسه فقط.</p>
     <div class="info">
         {% if window.start_date %}<span>فترة الفحص: {{ window.start_date|date:"d/m/Y" }} – {{ window.end_date|date:"d/m/Y" }}</span>{% endif %}
         {% if weekday_names %}<span>أيام العمل: {{ weekday_names }}</span>{% endif %}
@@ -69,7 +70,7 @@
 <form method="post" class="card">
     {% csrf_token %}
     <input type="hidden" name="school" value="{{ school.pk }}">
-    <h2>اختر اليوم</h2>
+    <h2>اختر اليوم – مواعيد {{ school.get_team_display }}</h2>
     <p class="tip">الأيام بالأخضر الفاتح متاحة. «مكتمل» يعني أن عدد المدارس في ذلك اليوم اكتمل، و«لا يتسع» أن المتبقي من المعلمين أقل من عدد معلمي مدرستكم.</p>
     {% for w in weeks %}
     <div class="week">
