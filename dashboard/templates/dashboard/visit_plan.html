@@ -96,6 +96,7 @@
         .vp-win-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 10px; }
         .vp-win-f { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
         .vp-win-f label { display: flex; flex-direction: column; font-size: 12.5px; font-weight: bold; color: #475569; gap: 3px; }
+        .vp-dist-f { margin-inline-start: auto; background: #f0fafb; border: 1px solid #cfeaef; border-radius: 10px; padding: 8px 10px; }
         .vp-win-f input { font: inherit; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 8px; }
         .vp-wbtn { font: inherit; font-size: 13.5px; font-weight: bold; border: 1px solid #0f7f86; color: #0f7f86; background: #fff; border-radius: 9px; padding: 7px 14px; cursor: pointer; text-decoration: none; }
         .vp-wbtn-main { background: #0f7f86; color: #fff; }
@@ -254,15 +255,20 @@
                 <button type="submit" class="vp-wbtn">💾 حفظ الفترة</button>
             </form>
             {% endif %}
-            {% if can_edit and winfo.future %}
-            <a class="vp-wbtn vp-wbtn-main" href="?propose=1#prop">⚖️ اقتراح توزيع متوازن للمدارس</a>
+            {% if can_edit %}
+            <form method="get" action="#prop" class="vp-win-f vp-dist-f">
+                <input type="hidden" name="propose" value="1">
+                <label>توزيع الفريق من<input type="date" name="p_start" value="{% if proposal.start %}{{ proposal.start|date:'Y-m-d' }}{% elif winfo.future %}{{ winfo.future.0|date:'Y-m-d' }}{% endif %}" required></label>
+                <label>عدد الأيام<input type="number" name="p_days" min="1" max="60" value="{% if proposal.n %}{{ proposal.n }}{% elif winfo.future %}{{ winfo.future|length }}{% else %}10{% endif %}" style="width:80px"></label>
+                <button type="submit" class="vp-wbtn vp-wbtn-main">⚖️ توزيع المدارس بالطريقة المثالية</button>
+            </form>
             {% endif %}
         </div>
-        <p class="vp-win-tip">الفترة واحدة لجميع الفرق، وتُحتسب أيام العمل (الأحد – الخميس) دون العطل المستثناة.{% if can_edit %} لنقل مدرسة إلى يوم آخر اسحب بطاقتها في التقويم الأسبوعي وأفلتها في اليوم المطلوب.{% endif %}</p>
+        <p class="vp-win-tip">«فترة الفحص» واحدة لجميع الفرق وتظهر للمدارس في الحجز، أما «توزيع الفريق» فيختار له رئيس الفريق أو المقرر أو المشرف أو المدير أي بداية وعدد أيام دون تغيير الفترة العامة. وتُحتسب أيام العمل (الأحد – الخميس) دون العطل المستثناة.{% if can_edit %} لنقل مدرسة إلى يوم آخر اسحب بطاقتها في التقويم الأسبوعي وأفلتها في اليوم المطلوب.{% endif %}</p>
 
         {% if proposal %}
         <div class="vp-prop" id="prop">
-            <h3>⚖️ التوزيع المقترح ({{ proposal.changed }} مدرسة ستُنقل)</h3>
+            <h3>⚖️ التوزيع المقترح ({{ proposal.changed }} مدرسة ستُنقل){% if proposal.first %} · من {{ proposal.first|date:"d/m/Y" }} إلى {{ proposal.last|date:"d/m/Y" }} · سقف اليوم {{ proposal.caps.max_schools }} مدارس و{{ proposal.caps.max_teachers }} معلمًا{% endif %}</h3>
             <p class="vp-win-tip">الأكثر معلمين أولًا، وكل مدرسة على اليوم الأقل معلمين ما دام لم يبلغ سقف المدارس. تبقى في مكانها المدارس المنجزة والمدارس التي حجزت موعدها بنفسها.</p>
             <div class="vp-prop-grid">
                 {% for d in proposal.days %}
@@ -274,6 +280,7 @@
             </div>
             <form method="post" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap" onsubmit="return confirm('تطبيق التوزيع المقترح على خطة الفريق؟ تُرسَل تنبيهات للمدارس التي تغيّر موعدها القادم.');">
                 {% csrf_token %}<input type="hidden" name="action" value="apply_plan">
+                {% if proposal.start %}<input type="hidden" name="p_start" value="{{ proposal.start|date:'Y-m-d' }}"><input type="hidden" name="p_days" value="{{ proposal.n }}">{% endif %}
                 <button type="submit" class="vp-wbtn vp-wbtn-main">✔ تطبيق التوزيع على الخطة</button>
                 <a class="vp-wbtn" href="{{ request.path }}">إلغاء</a>
             </form>

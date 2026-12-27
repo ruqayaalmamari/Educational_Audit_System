@@ -124,7 +124,34 @@ def window_info(team_id, today=None):
             "caps": team_caps(team_id, len(days)) if days else None}
 
 
-def propose_distribution(team_id, today=None):
+def custom_days(start, n, today=None):
+    """أيام عمل تبدأ من تاريخ يختاره الفريق، بعدد معيّن (أيام العمل والعطل من إعدادات الفترة)."""
+    from datetime import timedelta
+
+    from schools.models import BookingWindow
+
+    win = BookingWindow.current()
+    wd = set(win.weekdays or [6, 0, 1, 2, 3])
+    closed = win.closed_set()
+    out, d = [], start
+    while len(out) < n and d < start + timedelta(days=400):
+        if d.weekday() in wd and d not in closed:
+            out.append(d)
+        d += timedelta(days=1)
+    return out
+
+
+def _period_from(data):
+    """بداية الفترة وعدد أيامها من الطلب (لتوزيع الفريق)، أو (None, None)."""
+    start = _parse_date(data.get("p_start"))
+    try:
+        n = max(1, min(60, int(data.get("p_days") or 0)))
+    except ValueError:
+        n = 0
+    return (start, n) if start and n else (None, None)
+
+
+def propose_distribution(team_id, today=None, start=None, n=None):
     """توزيع متوازن مقترح لمدارس الفريق على أيام الفترة القادمة.
     - تبقى في مكانها: المدارس المنجزة (لها استمارات)، والمدارس التي حجزت موعدها بنفسها داخل الفترة.
     - تُوزَّع البقية: الأكثر معلمين أولًا، كلٌّ على اليوم الأقل معلمين ما دام لم يبلغ سقف المدارس."""
@@ -134,6 +161,12 @@ def propose_distribution(team_id, today=None):
     from schools.models import School, SchoolVisit, TeacherRoster
 
     info = window_info(team_id, today)
+    if start and n:
+        from schools.portal import team_caps
+
+        today = today or timezone.localdate()
+        cd = custom_days(start, n)
+        info = dict(info, days=cd, future=[d for d in cd if d > today], caps=team_caps(team_id, len(cd)), custom=True)
     days = info["future"]
     if not days:
         return info, [], {}
@@ -227,13 +260,16 @@ def visit_plan(request, team_id):
             i["students_new"] = ncount.get(i["school"].id, 0)
     winfo = window_info(team_id, today)
     proposal = None
+    p_start, p_days = _period_from(request.GET)
     if can_edit and request.GET.get("propose") == "1":
-        _, moves, pload = propose_distribution(team_id, today)
+        pinfo, moves, pload = propose_distribution(team_id, today, p_start, p_days)
         proposal = {
+            "start": p_start, "n": p_days, "caps": pinfo["caps"], "custom": bool(p_start),
+            "first": pinfo["days"][0] if pinfo["days"] else None, "last": pinfo["days"][-1] if pinfo["days"] else None,
             "moves": moves,
             "changed": sum(1 for m in moves if m["old"] != m["new"]),
             "days": [{"date": d, "weekday": WEEKDAYS[d.weekday()], "n": pload[d]["n"], "t": pload[d]["t"],
-                      "schools": pload[d]["schools"]} for d in winfo["future"]],
+                      "schools": pload[d]["schools"]} for d in pinfo["future"]],
         }
     weeks, week_cols = _calendar_weeks(days, extra=winfo["days"])
     if request.GET.get("export") == "xlsx":
@@ -501,7 +537,8 @@ def _apply_plan(request, team_id, back):
 
     from .audit import log_action
 
-    _, moves, _ = propose_distribution(team_id)
+    p_start, p_days = _period_from(request.POST)
+    _, moves, _ = propose_distribution(team_id, None, p_start, p_days)
     changed = 0
     notified = []
     with transaction.atomic():
