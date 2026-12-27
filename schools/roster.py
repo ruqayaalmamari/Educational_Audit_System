@@ -31,6 +31,9 @@ _RULES = [
     ("العالم من حولي", "history"),
     ("دراسات الاعمال", "business_studies"),
     ("اقتصاد", "economics"),
+    ("中文", "chinese"), ("صيني", "chinese"), ("chinese", "chinese"), ("CHINESE", "chinese"), ("Chinese", "chinese"),
+    ("GERMAN", "german"), ("German", "german"), ("german", "german"), ("الماني", "german"),
+    ("FRENCH", "french"), ("French", "french"), ("french", "french"), ("فرنسي", "french"),
     ("جغرافيا", "geography"),
     ("فنون", "fine_arts"),
     ("رياضه المدرسيه", "school_sports"),
@@ -56,6 +59,9 @@ FAMILY_LABELS = {
     "english_elective": "اللغة الإنجليزية (مهارات)",
     "business_studies": "دراسات الأعمال",
     "economics": "الاقتصاد",
+    "chinese": "اللغة الصينية (中文 选修)",
+    "german": "اللغة الألمانية (GERMAN)",
+    "french": "اللغة الفرنسية (FRENCH)",
 }
 
 # مادة الاستمارة ← العائلة
