@@ -390,7 +390,22 @@ def _send_change_email(ch_id):
         close_old_connections()
 
 
+def staff_name(user):
+    """اسم الموظف ودوره لتسجيله في تغيير الموعد."""
+    roles = {"leader": "رئيس الفريق", "secretary": "المقرر", "supervisor": "المشرف العام"}
+    try:
+        from members.models import MemberAccess
+        acc = MemberAccess.objects.select_related("member").filter(user=user).first()
+        if acc and acc.member:
+            return f"{acc.member.name} – {roles.get(acc.member.role, 'فريق الفحص')}"[:200]
+    except Exception:  # noqa: BLE001
+        pass
+    name = user.get_full_name() or user.get_username()
+    return f"{name} – {'مدير النظام' if user.is_superuser else 'فريق الفحص'}"[:200]
+
+
 def notify_change(request, school, old_date, new_date, by_name, by_phone):
+    """يسجّل الحجز/التغيير ويرسل تنبيه البريد. يُستدعى من بوابة المدارس ومن خطة الزيارات."""
     ip = (request.META.get("HTTP_CF_CONNECTING_IP") or request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[0]
           or request.META.get("REMOTE_ADDR", ""))[:64]
     ch = BookingChange.objects.create(school=school, old_date=old_date, new_date=new_date,
@@ -560,7 +575,7 @@ def portal_admin(request):
         booked = {s.pk for d in days for s, _ in load[d]["schools"]}
         schools = list(School.objects.filter(team=t).order_by("name"))
         teams.append(dict(
-            id=t, name=tname, total=len(schools), booked=len(booked),
+            id=t, name=tname, total=len(schools), booked=len(booked), plan_url=reverse("visit_plan", args=[t]),
             days=[dict(day=d, name=WEEKDAY_NAMES[d.weekday()], schools=load[d]["schools"], teachers=load[d]["teachers"])
                   for d in days if load[d]["schools"]],
             missing=[s for s in schools if s.pk not in booked],

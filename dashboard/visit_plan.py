@@ -360,4 +360,13 @@ def _handle_post(request, team_id):
     desc = f"{school.name}: {old} ← {new_date}" + (f" · {'، '.join(changes)}" if changes else "")
     log_action("update", target_type="خطة الزيارات", target_id=visit.pk, description=desc, team=team_id)
     messages.success(request, f"تم حفظ تعديلات «{school.name}».")
+    if old != new_date:
+        # تنبيه المدرسة وممثليها بتغيير الموعد، وتسجيله في «تغييرات المواعيد» ببوابة المدارس
+        try:
+            from schools.portal import notify_change, staff_name
+            to = notify_change(request, school, old, new_date, staff_name(request.user), "")
+            if to:
+                messages.info(request, "📧 أُرسل تنبيه بالموعد الجديد إلى بريد المدرسة وممثليها: " + "، ".join(to))
+        except Exception:  # noqa: BLE001
+            pass
     return redirect(back + f"#v{visit.pk}")
