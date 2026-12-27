@@ -1,0 +1,98 @@
+{% extends "dashboard/school_portal/_base.html" %}
+{% block title %}حجز موعد الفحص{% endblock %}
+{% block style %}
+<style>
+    .info { display: flex; gap: 10px; flex-wrap: wrap; }
+    .info span { background: #f1f5f9; border-radius: 999px; padding: 5px 12px; font-size: 13.5px; font-weight: bold; color: #334155; }
+    .mine-box { background: #ecfdf5; border: 1px solid #86efac; border-radius: 14px; padding: 14px 16px; }
+    .mine-box strong { color: #15803d; font-size: 18px; }
+    .week { margin-top: 12px; }
+    .week h3 { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
+    .days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+    .day { position: relative; border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; background: #fff; display: grid; gap: 3px; text-align: right; font-family: inherit; color: var(--ink); }
+    .day input { position: absolute; opacity: 0; pointer-events: none; }
+    .day .d { font-weight: bold; font-size: 15.5px; }
+    .day .s { font-size: 12.5px; color: var(--muted); }
+    .day.free { cursor: pointer; border-color: #a7e3e8; }
+    .day.free:hover { background: #f0fbfc; }
+    .day.free:has(input:checked) { border-color: var(--teal); background: #e0f5f6; box-shadow: 0 0 0 3px rgba(15,127,134,.15); }
+    .day.mine { border-color: #22c55e; background: #f0fdf4; }
+    .day.full, .day.small, .day.past { background: #f8fafc; color: #94a3b8; }
+    .day .tag { justify-self: start; font-size: 11.5px; font-weight: bold; border-radius: 999px; padding: 1px 9px; }
+    .free .tag { background: #e0f5f6; color: #0e5e72; }
+    .mine .tag { background: #22c55e; color: #fff; }
+    .full .tag, .past .tag { background: #e2e8f0; color: #64748b; }
+    .small .tag { background: #fef3c7; color: #92400e; }
+    .who { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
+    .closed { text-align: center; padding: 26px; }
+    .closed strong { font-size: 18px; }
+    @media (max-width: 760px) { .days { grid-template-columns: repeat(2, minmax(0, 1fr)); } .who { grid-template-columns: 1fr; } }
+</style>
+{% endblock %}
+{% block content %}
+{% include "dashboard/school_portal/_school_pick.html" %}
+
+{% if state != "open" %}
+<div class="card closed">
+    <strong>📅 {{ state_msg }}</strong>
+    {% if current %}<p class="tip" style="margin-top:8px">موعد مدرستكم المحجوز: {{ current_name }} {{ current|date:"d/m/Y" }}</p>{% endif %}
+</div>
+{% endif %}
+
+{% if school %}
+<div class="card">
+    <h2>📅 حجز موعد الفحص – {{ school.name }}</h2>
+    <div class="info">
+        {% if window.start_date %}<span>فترة الفحص: {{ window.start_date|date:"d/m/Y" }} – {{ window.end_date|date:"d/m/Y" }}</span>{% endif %}
+        {% if weekday_names %}<span>أيام العمل: {{ weekday_names }}</span>{% endif %}
+        <span>عدد معلمي الثاني عشر في مدرستكم: {{ my_n }}</span>
+    </div>
+    {% if window.note %}<p class="tip" style="margin-top:10px">📌 {{ window.note }}</p>{% endif %}
+    {% if my_n == 0 %}
+    <p class="msg msg-err" style="margin-top:12px">لم تُدخَل بيانات معلمي الصف الثاني عشر بعد. أدخلها أولًا من صفحة
+        <a href="{% url 'school_portal_data' %}?school={{ school.pk }}">بيانات المعلمين والممثلين</a>، ثم عد للحجز.</p>
+    {% endif %}
+</div>
+
+{% if current %}
+<div class="mine-box">
+    <strong>✔ موعدكم المحجوز: {{ current_name }} {{ current|date:"d/m/Y" }}</strong>
+    <p class="tip" style="margin-top:6px">{% if state == "open" %}يمكنكم تغييره باختيار يوم آخر متاح أدناه.{% endif %}</p>
+</div>
+{% endif %}
+
+{% if state == "open" and my_n %}
+<form method="post" class="card">
+    {% csrf_token %}
+    <input type="hidden" name="school" value="{{ school.pk }}">
+    <h2>اختر اليوم</h2>
+    <p class="tip">الأيام بالأخضر الفاتح متاحة. «مكتمل» يعني أن عدد المدارس في ذلك اليوم اكتمل، و«لا يتسع» أن المتبقي من المعلمين أقل من عدد معلمي مدرستكم.</p>
+    {% for w in weeks %}
+    <div class="week">
+        <h3>أسبوع {{ w.start|date:"d/m" }}</h3>
+        <div class="days">
+            {% for c in w.cells %}
+            <label class="day {{ c.status }}">
+                {% if c.status == "free" %}<input type="radio" name="day" value="{{ c.day|date:'Y-m-d' }}" required>{% endif %}
+                <span class="d">{{ c.name }} {{ c.day|date:"d/m" }}</span>
+                {% if c.status == "mine" %}<span class="tag">موعدكم</span>
+                {% elif c.status == "free" %}<span class="tag">متاح</span><span class="s">مدارس متبقية: {{ c.left_s }} · معلمون: {{ c.left_t }}</span>
+                {% elif c.status == "full" %}<span class="tag">مكتمل</span>
+                {% elif c.status == "small" %}<span class="tag">لا يتسع</span><span class="s">المتبقي {{ c.left_t }} معلمًا</span>
+                {% else %}<span class="tag">انتهى</span>{% endif %}
+            </label>
+            {% endfor %}
+        </div>
+    </div>
+    {% empty %}
+    <p class="tip">لا توجد أيام ضمن الفترة المحددة.</p>
+    {% endfor %}
+    <div class="who" style="margin-top:16px">
+        <label class="f">اسم من يحجز<input name="by_name" value="{{ by_name }}" required></label>
+        <label class="f">رقم الهاتف<input name="by_phone" value="{{ by_phone }}" inputmode="tel" dir="ltr" required></label>
+        <button class="btn btn-main" type="submit">{% if current %}تغيير الموعد{% else %}تأكيد الحجز{% endif %}</button>
+    </div>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}

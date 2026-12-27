@@ -1,0 +1,30 @@
+{% comment %} اختيار المدرسة. المتغيرات: schools, school, target (اسم الرابط) {% endcomment %}
+<form class="card" method="get">
+    <h2>🏫 اختر مدرستك</h2>
+    <div class="pick">
+        <label class="f">اسم المدرسة
+            <input list="school-list" id="school-search" placeholder="اكتب جزءًا من اسم المدرسة أو رمزها…" autocomplete="off"
+                   value="{% if school %}{{ school.name }}{% endif %}">
+        </label>
+        <button class="btn btn-main" type="submit">عرض</button>
+    </div>
+    <input type="hidden" name="school" id="school-id" value="{% if school %}{{ school.pk }}{% endif %}">
+    <datalist id="school-list">
+        {% for s in schools %}<option value="{{ s.name }}" data-id="{{ s.id }}">{{ s.code }}</option>{% endfor %}
+    </datalist>
+    <p class="tip" id="pick-err" hidden style="color:#b91c1c;margin-top:8px">لم أجد هذه المدرسة. اخترها من القائمة.</p>
+</form>
+<script>
+(function () {
+    var inp = document.getElementById("school-search"), hid = document.getElementById("school-id"),
+        err = document.getElementById("pick-err"), opts = document.querySelectorAll("#school-list option");
+    function sync() {
+        var v = inp.value.trim(), id = "";
+        opts.forEach(function (o) { if (o.value === v || o.textContent.trim() === v) id = o.dataset.id; });
+        hid.value = id;
+        return id;
+    }
+    inp.addEventListener("change", function () { if (sync()) inp.form.submit(); });
+    inp.form.addEventListener("submit", function (e) { if (!sync()) { e.preventDefault(); err.hidden = false; } });
+})();
+</script>

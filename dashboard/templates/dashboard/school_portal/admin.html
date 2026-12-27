@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>بوابة المدارس – الإعدادات</title>
+    {% include "dashboard/_report_styles.html" %}
+    {% include "dashboard/_admin_page_styles.html" %}
+    <style>
+        .pa-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 16px; align-items: start; }
+        .pa-form { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .pa-form label { display: grid; gap: 5px; font-weight: bold; font-size: 14px; color: #0a2740; }
+        .pa-form .full { grid-column: 1 / -1; }
+        .pa-form input, .pa-form textarea { font-family: inherit; font-size: 14.5px; border: 1px solid #cbd5e1; border-radius: 9px; padding: 8px 10px; }
+        .wd { display: flex; gap: 8px; flex-wrap: wrap; }
+        .wd label { display: inline-flex; gap: 6px; align-items: center; background: #f1f5f9; border-radius: 999px; padding: 5px 12px; font-weight: normal; }
+        .switch { display: flex; gap: 10px; align-items: center; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 12px; padding: 10px 12px; }
+        .switch.off { background: #fef2f2; border-color: #fecaca; }
+        .links { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+        .links li { display: grid; grid-template-columns: 1fr auto auto; gap: 8px; align-items: center; background: #f8fafc; border: 1px solid #e3edf3; border-radius: 12px; padding: 10px 12px; }
+        .links code { direction: ltr; text-align: left; font-size: 12.5px; word-break: break-all; color: #0f7f86; }
+        .links .t { font-weight: bold; grid-column: 1 / -1; }
+        .mini { border: none; border-radius: 8px; padding: 6px 12px; font-weight: bold; cursor: pointer; font-family: inherit; background: #e0f5f6; color: #0e5e72; text-decoration: none; font-size: 13px; }
+        .team-h { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+        .pbar { height: 8px; background: #e8eef3; border-radius: 999px; overflow: hidden; min-width: 120px; }
+        .pbar span { display: block; height: 100%; background: #0f7f86; }
+        .bk { width: 100%; border-collapse: collapse; font-size: 14px; margin-top: 8px; }
+        .bk th, .bk td { border-bottom: 1px solid #edf2f7; padding: 7px 6px; text-align: right; vertical-align: top; }
+        .bk th { color: #475569; font-size: 13px; }
+        .miss { margin-top: 8px; font-size: 13px; color: #92400e; line-height: 1.8; }
+        .tip { color: #64748b; font-size: 13.5px; line-height: 1.7; margin: 0 0 10px; }
+        @media (max-width: 1000px) { .pa-grid { grid-template-columns: 1fr; } }
+    </style>
+<link rel="stylesheet" href="/static/css/theme.css?v=25">
+<style>html body, html body * { font-family: Calibri, "Segoe UI", Arial, sans-serif !important; }</style>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" with page_title="بوابة المدارس" %}
+<main>
+    {% include "dashboard/_admin_tabs.html" with active="portal" %}
+    {% for m in messages %}
+    <div class="msg msg-{% if m.tags == 'error' %}error{% else %}success{% endif %}">{{ m }}</div>
+    {% endfor %}
+
+    <div class="pa-grid">
+        <form method="post" class="panel">
+            {% csrf_token %}
+            <h2 style="margin-top:0">📅 فترة حجز مواعيد الفحص</h2>
+            <div class="pa-form">
+                <div class="switch full {% if not win.is_open %}off{% endif %}">
+                    <input type="checkbox" name="is_open" value="1" id="is_open" {% if win.is_open %}checked{% endif %}>
+                    <label for="is_open" style="display:inline">الحجز مفتوح للمدارس</label>
+                </div>
+                <label>بداية الفترة<input type="date" name="start_date" value="{{ win.start_date|date:'Y-m-d' }}"></label>
+                <label>نهاية الفترة<input type="date" name="end_date" value="{{ win.end_date|date:'Y-m-d' }}"></label>
+                <div class="full"><strong style="font-size:14px">أيام العمل</strong>
+                    <div class="wd" style="margin-top:6px">
+                        {% for d, n in weekday_choices %}<label><input type="checkbox" name="weekdays" value="{{ d }}" {% if d in win.weekdays %}checked{% endif %}> {{ n }}</label>{% endfor %}
+                    </div>
+                </div>
+                <label>أقصى عدد مدارس في اليوم (لكل فريق)<input type="number" min="1" name="max_schools" value="{{ win.max_schools }}"></label>
+                <label>أقصى عدد معلمين في اليوم (لكل فريق)<input type="number" min="1" name="max_teachers" value="{{ win.max_teachers }}"></label>
+                <label class="full">أيام مستثناة (إجازات) – تاريخ في كل سطر بصيغة 2027-01-14
+                    <textarea name="closed_dates" rows="3" dir="ltr">{{ win.closed_dates }}</textarea></label>
+                <label class="full">ملاحظة تظهر للمدارس في صفحة الحجز<input name="note" value="{{ win.note }}" maxlength="300"></label>
+            </div>
+            <p class="tip" style="margin:12px 0">أيام الحجز في الفترة الحالية: <strong>{{ days_count }}</strong> يومًا لكل فريق. الحجز يكتب الموعد مباشرة في خطة زيارات الفريق.</p>
+            <button class="btn btn-primary" type="submit">💾 حفظ الإعدادات</button>
+        </form>
+
+        <div class="panel">
+            <h2 style="margin-top:0">🔗 روابط البوابة (عامة للمدارس)</h2>
+            <p class="tip">أرسل هذه الروابط للمدارس. لا تظهر فيها أي صفحة أخرى من النظام. الرابط يتغير مع كل إعادة تشغيل حتى يُنقل النظام إلى خادم ثابت.</p>
+            <ul class="links">
+                <li><span class="t">🏫 الصفحة الرئيسية للبوابة</span><code>{{ links.home }}</code><button class="mini" type="button" data-copy="{{ links.home }}">نسخ</button><a class="mini" href="{{ links.home }}" target="_blank">فتح</a></li>
+                <li><span class="t">👩‍🏫 بيانات المعلمين والممثلين</span><code>{{ links.data }}</code><button class="mini" type="button" data-copy="{{ links.data }}">نسخ</button><a class="mini" href="{{ links.data }}" target="_blank">فتح</a></li>
+                <li><span class="t">📅 حجز موعد الفحص</span><code>{{ links.booking }}</code><button class="mini" type="button" data-copy="{{ links.booking }}">نسخ</button><a class="mini" href="{{ links.booking }}" target="_blank">فتح</a></li>
+            </ul>
+            <h3 style="margin:16px 0 6px;font-size:15px">📥 ما أرسلته المدارس ({{ subs|length }} من {{ total_schools }})</h3>
+            {% if subs %}
+            <table class="bk">
+                <tr><th>المدرسة</th><th>الفريق</th><th>آخر إرسال</th><th>المعلمون</th></tr>
+                {% for s in subs %}
+                <tr><td>{{ s.school.name }}</td><td>{{ s.school.team }}</td><td>{{ s.last.submitted_at|date:"d/m H:i" }}<br><span class="muted" style="font-size:12px">{{ s.last.by_name }} · {{ s.last.by_phone }}</span></td><td>{{ s.last.teachers }}</td></tr>
+                {% endfor %}
+            </table>
+            {% else %}<p class="tip">لم ترسل أي مدرسة بعد.</p>{% endif %}
+        </div>
+    </div>
+
+    {% for t in teams %}
+    <div class="panel">
+        <div class="team-h">
+            <h2 style="margin:0">{{ t.name }} – الحجوزات</h2>
+            <span class="tip">حجزت {{ t.booked }} من {{ t.total }} مدرسة</span>
+        </div>
+        {% if t.days %}
+        <table class="bk">
+            <tr><th style="width:150px">اليوم</th><th>المدارس</th><th style="width:110px">المعلمون</th></tr>
+            {% for d in t.days %}
+            <tr><td>{{ d.name }} {{ d.day|date:"d/m/Y" }}</td>
+                <td>{% for s, n in d.schools %}{{ s.name }} ({{ n }}){% if not forloop.last %}، {% endif %}{% endfor %}</td>
+                <td>{{ d.teachers }} / {{ win.max_teachers }}</td></tr>
+            {% endfor %}
+        </table>
+        {% else %}<p class="tip">لا حجوزات ضمن الفترة.</p>{% endif %}
+        {% if t.missing %}<div class="miss">لم تحجز بعد: {% for s in t.missing %}{{ s.name }}{% if not forloop.last %}، {% endif %}{% endfor %}</div>{% endif %}
+    </div>
+    {% endfor %}
+    <script>
+    document.querySelectorAll("[data-copy]").forEach(function (b) {
+        b.addEventListener("click", function () {
+            navigator.clipboard.writeText(b.dataset.copy).then(function () { b.textContent = "✔ نُسخ"; setTimeout(function () { b.textContent = "نسخ"; }, 1500); });
+        });
+    });
+    </script>
+</main>
+</body>
+</html>

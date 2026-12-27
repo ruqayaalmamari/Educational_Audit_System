@@ -54,6 +54,9 @@ class SchoolVisit(models.Model):
     visit_date = models.DateField("تاريخ الزيارة")
     location = models.CharField("مكان الفحص", max_length=200, blank=True)
     order = models.PositiveIntegerField("الترتيب", default=0)
+    booked_at = models.DateTimeField("وقت الحجز من المدرسة", null=True, blank=True)
+    booked_by = models.CharField("من حجز (من المدرسة)", max_length=200, blank=True)
+    booked_phone = models.CharField("هاتف من حجز", max_length=30, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:
@@ -263,3 +266,59 @@ class SchoolStamp(models.Model):
 
     def __str__(self):
         return f"ختم {self.school} – {self.visit_date}"
+
+
+class BookingWindow(models.Model):
+    """فترة حجز مواعيد الفحص من بوابة المدارس (سجل واحد يحدده مدير النظام)."""
+
+    is_open = models.BooleanField("الحجز مفتوح", default=False)
+    start_date = models.DateField("بداية فترة الفحص", null=True, blank=True)
+    end_date = models.DateField("نهاية فترة الفحص", null=True, blank=True)
+    weekdays = models.JSONField("أيام العمل", default=list, blank=True)  # أرقام Python: الأحد=6 … الخميس=3
+    closed_dates = models.TextField("أيام مستثناة (تاريخ في كل سطر)", blank=True)
+    max_schools = models.PositiveSmallIntegerField("أقصى عدد مدارس في اليوم لكل فريق", default=2)
+    max_teachers = models.PositiveSmallIntegerField("أقصى عدد معلمين في اليوم لكل فريق", default=40)
+    note = models.CharField("ملاحظة تظهر للمدارس", max_length=300, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "فترة حجز مواعيد الفحص"
+        verbose_name_plural = "فترة حجز مواعيد الفحص"
+
+    @classmethod
+    def current(cls):
+        obj = cls.objects.order_by("id").first()
+        if obj is None:
+            obj = cls.objects.create(weekdays=[6, 0, 1, 2, 3])
+        return obj
+
+    def closed_set(self):
+        import datetime as _dt
+        out = set()
+        for line in (self.closed_dates or "").replace(",", "\n").splitlines():
+            line = line.strip()
+            try:
+                out.add(_dt.date.fromisoformat(line))
+            except ValueError:
+                pass
+        return out
+
+
+class SchoolDataSubmission(models.Model):
+    """سجل ما أرسلته المدرسة من بوابة المدارس (ممثلون ومعلمو الثاني عشر)."""
+
+    school = models.ForeignKey(School, verbose_name="المدرسة", on_delete=models.CASCADE, related_name="portal_submissions")
+    submitted_at = models.DateTimeField("وقت الإرسال", auto_now_add=True)
+    by_name = models.CharField("اسم المُدخِل", max_length=200)
+    by_phone = models.CharField("هاتف المُدخِل", max_length=30, blank=True)
+    teachers = models.PositiveIntegerField("عدد المعلمين", default=0)
+    reps = models.PositiveSmallIntegerField("عدد الممثلين", default=0)
+    summary = models.CharField("ملخص المقارنة", max_length=300, blank=True)
+
+    class Meta:
+        verbose_name = "إرسال من بوابة المدارس"
+        verbose_name_plural = "إرسالات بوابة المدارس"
+        ordering = ["-submitted_at"]
+
+    def __str__(self):
+        return f"{self.school} – {self.submitted_at:%Y-%m-%d %H:%M}"

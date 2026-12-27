@@ -115,6 +115,10 @@
             <div><strong>اعتماد {{ t.name }}</strong><span class="d">{{ t.approved }} من {{ t.forms }} معتمدة</span></div>
         </a>
         {% endfor %}
+        <a class="sa-tile" href="{% url 'school_portal_admin' %}" style="--bg:#e0f5f6">
+            <div class="ic">🏫</div>
+            <div><strong>بوابة المدارس</strong><span class="d">بيانات المعلمين وحجز مواعيد الفحص</span></div>
+        </a>
         <a class="sa-tile" href="{% url 'indicators' %}" style="--bg:#ede9fe">
             <div class="ic">📊</div>
             <div><strong>المؤشرات</strong><span class="d">لوحة مؤشرات جميع الفرق</span></div>

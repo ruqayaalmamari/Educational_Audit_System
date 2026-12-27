@@ -36,6 +36,7 @@ from dashboard.views import (
 )
 
 from dashboard import profile as member_profile
+from schools import portal as school_portal
 from dashboard import teachers as team_teachers_view
 from dashboard import school_summary as school_summary_view
 from dashboard import school_report as school_report_view
@@ -91,6 +92,10 @@ path(
     path("manage-accounts/action/", system_admin.account_action, name="account_action"),
     path("manage-accounts/export/", system_admin.accounts_export, name="accounts_export"),
     path("system-admin/", system_admin.admin_home, name="system_admin"),
+    path("system-admin/school-portal/", school_portal.portal_admin, name="school_portal_admin"),
+    path("schools/", school_portal.portal_home, name="school_portal"),
+    path("schools/data/", school_portal.portal_data, name="school_portal_data"),
+    path("schools/booking/", school_portal.portal_booking, name="school_portal_booking"),
     path("forum/", forum.forum, name="forum"),
     path("mail/", mail.mailbox, name="mailbox"),
     path("mail/action/", mail.mail_action, name="mail_action"),

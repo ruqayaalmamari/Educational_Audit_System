@@ -1,0 +1,67 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}بوابة المدارس{% endblock %} – الفحص والتدقيق</title>
+<link rel="icon" type="image/png" href="/static/img/moe_favicon.png">
+<style>
+    :root { --teal: #0f7f86; --teal2: #14b8cc; --ink: #0a2740; --muted: #64748b; --line: #e3edf3; --bg: #eef6f8; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: Calibri, "Segoe UI", Arial, sans-serif; background: var(--bg); color: var(--ink); font-size: 15px; }
+    .sp-head { background: linear-gradient(135deg, #0f7f86, #0e5e72); color: #fff; }
+    .sp-head .in { max-width: 1100px; margin: 0 auto; padding: 14px 16px; display: flex; align-items: center; gap: 14px; }
+    .sp-head img { height: 54px; background: #fff; border-radius: 12px; padding: 4px 8px; }
+    .sp-head h1 { margin: 0; font-size: 21px; }
+    .sp-head p { margin: 2px 0 0; font-size: 13.5px; opacity: .9; }
+    .sp-nav { max-width: 1100px; margin: 14px auto 0; padding: 0 16px; display: flex; gap: 8px; flex-wrap: wrap; }
+    .sp-nav a { text-decoration: none; color: var(--ink); background: #fff; border: 1px solid var(--line); border-radius: 999px;
+                padding: 8px 16px; font-weight: bold; font-size: 14.5px; }
+    .sp-nav a.on { background: var(--teal); color: #fff; border-color: var(--teal); }
+    main { max-width: 1100px; margin: 14px auto 30px; padding: 0 16px; display: grid; gap: 14px; }
+    .card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 16px 18px; box-shadow: 0 6px 18px rgba(10,39,64,.06); }
+    .card h2 { margin: 0 0 10px; font-size: 18px; }
+    .tip { color: var(--muted); font-size: 14px; line-height: 1.75; margin: 0; }
+    .msg { border-radius: 12px; padding: 11px 14px; font-weight: bold; line-height: 1.7; }
+    .msg-ok { background: #dcfce7; color: #166534; }
+    .msg-err { background: #fee2e2; color: #b91c1c; }
+    .msg-err ul { margin: 6px 0 0; padding-inline-start: 20px; font-weight: normal; }
+    label.f { display: grid; gap: 5px; font-weight: bold; font-size: 14px; }
+    input, select, textarea { font-family: inherit; font-size: 14.5px; border: 1px solid #cbd5e1; border-radius: 9px; padding: 8px 10px; background: #fff; color: var(--ink); width: 100%; }
+    input:focus, select:focus { outline: 2px solid #99e3ec; border-color: var(--teal2); }
+    .btn { border: none; border-radius: 10px; padding: 10px 18px; font-weight: bold; font-family: inherit; font-size: 15px; cursor: pointer; }
+    .btn-main { background: var(--teal); color: #fff; }
+    .btn-main:hover { background: #0b6a70; }
+    .btn-soft { background: #e2e8f0; color: #334155; }
+    .btn-add { background: #ecfeff; color: #0e7490; border: 1px dashed #67c8d3; }
+    .pick { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: end; }
+    .muted { color: var(--muted); }
+    [hidden] { display: none !important; }
+    @media (max-width: 640px) { .sp-head h1 { font-size: 18px; } .sp-head img { height: 44px; } .pick { grid-template-columns: 1fr; } }
+</style>
+{% block style %}{% endblock %}
+</head>
+<body>
+<header class="sp-head">
+    <div class="in">
+        <img src="{% static 'img/moe_logo.png' %}" alt="وزارة التعليم">
+        <div>
+            <h1>بوابة المدارس – الفحص والتدقيق</h1>
+            <p>قسم الدراسات التطويرية للتقويم التربوي · محافظة مسقط</p>
+        </div>
+    </div>
+</header>
+<nav class="sp-nav">
+    <a href="{% url 'school_portal' %}" class="{% if active == 'home' %}on{% endif %}">🏫 الرئيسية</a>
+    <a href="{% url 'school_portal_data' %}{% if school %}?school={{ school.pk }}{% endif %}" class="{% if active == 'data' %}on{% endif %}">👩‍🏫 بيانات المعلمين والممثلين</a>
+    <a href="{% url 'school_portal_booking' %}{% if school %}?school={{ school.pk }}{% endif %}" class="{% if active == 'booking' %}on{% endif %}">📅 حجز موعد الفحص</a>
+</nav>
+<main>
+    {% for m in messages %}
+    <div class="msg {% if m.tags == 'error' %}msg-err{% else %}msg-ok{% endif %}">{{ m }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+</main>
+{% block script %}{% endblock %}
+</body>
+</html>
