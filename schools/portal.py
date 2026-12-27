@@ -262,13 +262,26 @@ def portal_data(request):
         return redirect(reverse("school_portal_data") + f"?school={school.pk}&saved=1")
 
     last = school.portal_submissions.first()
-    teachers = [dict(id_kind=t.id_kind or "file", file_number=t.file_number, name=t.name, subject=canonical_subject(t.subject),
-                     specialization=t.specialization, appointment_year=t.appointment_year,
-                     section_names=clean_sections(t.section_names), note=t.school_note)
-                for t in _active_rows(school).filter(in_school_list=True)] if had_before else []
+    # الاستدعاء التلقائي: ما حفظته المدرسة، وإلا كشفها الموجود في النظام، وإلا معلموها في قاعدة الوزارة (SQL)
+    listed = _active_rows(school).filter(in_school_list=True)
+    if had_before:
+        qs, loaded_from = listed, "saved"
+    elif listed.exists():
+        qs, loaded_from = listed, "system"
+    else:
+        qs, loaded_from = _active_rows(school), "db"
+    teachers, seen = [], set()
+    for t in qs:
+        subj = canonical_subject(t.subject)
+        if (t.file_number, subj) in seen:
+            continue
+        seen.add((t.file_number, subj))
+        teachers.append(dict(id_kind=t.id_kind or "file", file_number=t.file_number, name=t.name, subject=subj,
+                             specialization=t.specialization, appointment_year=t.appointment_year,
+                             section_names=clean_sections(t.section_names), note=t.school_note))
     reps = [dict(name=r.name, job_title=r.job_title, phone=r.phone, email=r.email) for r in school.representatives.all()]
     ctx.update(teachers=teachers or [{}], reps=reps or [{}], last=last, had_before=had_before,
-               loaded=bool(teachers), db_list=db_teachers(school),
+               loaded=bool(teachers), loaded_from=loaded_from, db_list=db_teachers(school),
                school_email=school.email, note=last.note if last else "",
                by_name=last.by_name if last else "", by_phone=last.by_phone if last else "",
                saved=request.GET.get("saved") == "1")

@@ -36,7 +36,7 @@
     <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}{% if more_errors %}<li>و{{ more_errors }} ملاحظات أخرى.</li>{% endif %}</ul>
 </div>
 {% elif loaded and not saved %}
-<div class="loaded">↻ تم استدعاء بياناتكم السابقة (آخر حفظ {{ last.submitted_at|date:"d/m/Y H:i" }}). عدّل ما تريد ثم احفظ.</div>
+<div class="loaded">↻ {% if loaded_from == "saved" %}تم استدعاء بياناتكم المحفوظة (آخر حفظ {{ last.submitted_at|date:"d/m/Y H:i" }}).{% elif loaded_from == "system" %}تم استدعاء بيانات معلمي مدرستكم المسجلة في النظام.{% else %}تم استدعاء بيانات معلمي مدرستكم من قاعدة بيانات الوزارة.{% endif %} راجعها وعدّل ما يلزم وأكمل الخانات الناقصة، ثم احفظ.</div>
 {% endif %}
 
 <form method="post" id="data-form" novalidate>
