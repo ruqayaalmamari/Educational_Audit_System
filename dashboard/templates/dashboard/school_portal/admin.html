@@ -77,6 +77,17 @@
                 <li><span class="t">👩‍🏫 بيانات المعلمين والممثلين</span><code>{{ links.data }}</code><button class="mini" type="button" data-copy="{{ links.data }}">نسخ</button><a class="mini" href="{{ links.data }}" target="_blank">فتح</a></li>
                 <li><span class="t">📅 حجز موعد الفحص</span><code>{{ links.booking }}</code><button class="mini" type="button" data-copy="{{ links.booking }}">نسخ</button><a class="mini" href="{{ links.booking }}" target="_blank">فتح</a></li>
             </ul>
+            <h3 style="margin:16px 0 6px;font-size:15px">⇅ تصدير واستيراد</h3>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+                <a class="mini" href="{% url 'school_portal_export' %}?kind=teachers">⬇ تصدير المعلمين (Excel)</a>
+                <a class="mini" href="{% url 'school_portal_export' %}?kind=reps">⬇ تصدير الممثلين (Excel)</a>
+            </div>
+            <form method="post" action="{% url 'school_portal_import' %}" enctype="multipart/form-data" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+                {% csrf_token %}
+                <input type="file" name="file" accept=".csv,.xlsx,.xlsm" required style="font-size:13px">
+                <button class="mini" type="submit">⬆ استيراد</button>
+            </form>
+            <p class="tip" style="margin-top:6px">عدّل الملف المُصدَّر نفسه ثم استورده. ملف المعلمين يستبدل كشف كل مدرسة واردة فيه ويقارنه بالقاعدة، وملف الممثلين يستبدل ممثلي كل مدرسة واردة فيه.</p>
             <h3 style="margin:16px 0 6px;font-size:15px">📥 ما أرسلته المدارس ({{ subs|length }} من {{ total_schools }})</h3>
             {% if subs %}
             <table class="bk">

@@ -90,6 +90,9 @@ class TeacherRoster(models.Model):
     section_names = models.CharField("أسماء الشعب", max_length=200, blank=True)
     appointment_year = models.CharField("عام التعيين", max_length=10, blank=True)
     specialization = models.CharField("التخصص", max_length=100, blank=True)
+    id_kind = models.CharField("نوع الرقم", max_length=10, blank=True,
+                               choices=[("file", "الرقم الوظيفي"), ("civil", "الرقم المدني")])
+    school_note = models.CharField("ملاحظة المدرسة", max_length=300, blank=True)
     source = models.CharField("المصدر", max_length=10, choices=SOURCE_CHOICES, default="db")
     excluded = models.BooleanField("غير خاضع للفحص", default=False)
     exclude_reason = models.CharField("سبب الاستبعاد", max_length=200, blank=True)
@@ -195,6 +198,7 @@ class SchoolRepresentative(models.Model):
     name = models.CharField("الاسم", max_length=200)
     job_title = models.CharField("المسمى الوظيفي", max_length=150, blank=True)
     phone = models.CharField("الهاتف", max_length=30, blank=True)
+    email = models.EmailField("البريد الإلكتروني", blank=True)
 
     class Meta:
         verbose_name = "ممثل مدرسة"
@@ -314,6 +318,7 @@ class SchoolDataSubmission(models.Model):
     teachers = models.PositiveIntegerField("عدد المعلمين", default=0)
     reps = models.PositiveSmallIntegerField("عدد الممثلين", default=0)
     summary = models.CharField("ملخص المقارنة", max_length=300, blank=True)
+    note = models.TextField("ملاحظات المدرسة", blank=True)
 
     class Meta:
         verbose_name = "إرسال من بوابة المدارس"

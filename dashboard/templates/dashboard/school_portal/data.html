@@ -3,18 +3,28 @@
 {% block style %}
 <style>
     .tbl-wrap { overflow-x: auto; }
-    table.ed { width: 100%; border-collapse: separate; border-spacing: 0 6px; min-width: 860px; }
+    table.ed { width: 100%; border-collapse: separate; border-spacing: 0 6px; min-width: 1180px; }
     table.ed th { font-size: 13px; color: #475569; text-align: right; padding: 0 4px; font-weight: bold; white-space: nowrap; }
+    table.ed th .req { color: #dc2626; }
     table.ed td { padding: 0 3px; vertical-align: top; }
     table.ed td.n { width: 30px; color: #94a3b8; font-weight: bold; text-align: center; padding-top: 9px; }
     table.ed input, table.ed select { padding: 7px 8px; font-size: 14px; }
+    .idbox { display: grid; grid-template-columns: 84px minmax(130px, 1fr); gap: 4px; }
+    #teachers [name=t_file] { min-width: 118px; }
+    #teachers [name=t_name] { min-width: 210px; }
+    #teachers [name=t_kind] { min-width: 78px; }
+    main { max-width: 1280px; }
     .del { background: #fee2e2; color: #b91c1c; border: none; border-radius: 8px; width: 32px; height: 34px; cursor: pointer; font-size: 16px; }
     .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; justify-content: space-between; }
-    .who { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .count { background: #e0f5f6; color: #0e5e72; border-radius: 999px; padding: 3px 12px; font-weight: bold; font-size: 13.5px; }
+    .tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+    .loaded { background: #eff6ff; color: #1e40af; border-radius: 12px; padding: 10px 14px; font-weight: bold; }
     .sticky-save { position: sticky; bottom: 10px; z-index: 5; display: flex; gap: 12px; align-items: center; justify-content: space-between;
                    background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; box-shadow: 0 10px 24px rgba(10,39,64,.14); }
-    @media (max-width: 640px) { .who { grid-template-columns: 1fr; } }
+    .filled { animation: fl 1.2s; }
+    @keyframes fl { from { background: #fef9c3; } to { background: #fff; } }
+    @media (max-width: 640px) { .grid2 { grid-template-columns: 1fr; } }
 </style>
 {% endblock %}
 {% block content %}
@@ -23,32 +33,38 @@
 {% if school %}
 {% if errors %}
 <div class="msg msg-err">لم تُحفظ البيانات. صحّح ما يلي ثم احفظ مرة أخرى:
-    <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}</ul>
+    <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}{% if more_errors %}<li>و{{ more_errors }} ملاحظات أخرى.</li>{% endif %}</ul>
 </div>
-{% endif %}
-{% if last %}
-<p class="tip">آخر حفظ: {{ last.submitted_at|date:"d/m/Y H:i" }} بواسطة {{ last.by_name }} — {{ last.teachers }} معلمًا و{{ last.reps }} ممثلًا.</p>
-{% else %}
-<p class="tip">البيانات المعروضة من سجلات الفحص الحالية للمدرسة إن وُجدت. راجعها وعدّلها وأضف من لم يرد فيها، ثم احفظ.</p>
+{% elif loaded and not saved %}
+<div class="loaded">↻ تم استدعاء بياناتكم السابقة (آخر حفظ {{ last.submitted_at|date:"d/m/Y H:i" }}). عدّل ما تريد ثم احفظ.</div>
 {% endif %}
 
-<form method="post" id="data-form">
+<form method="post" id="data-form" novalidate>
     {% csrf_token %}
     <input type="hidden" name="school" value="{{ school.pk }}">
 
     <div class="card">
+        <h2>🏫 بيانات المدرسة</h2>
+        <div class="grid2">
+            <label class="f"><span>البريد الإلكتروني للمدرسة <b style="color:#dc2626">*</b></span>
+                <input type="email" name="school_email" value="{{ school_email|default:'' }}" dir="ltr" required placeholder="school@moe.om"></label>
+        </div>
+    </div>
+
+    <div class="card">
         <div class="bar"><h2>👥 ممثلو المدرسة</h2><span class="count" id="rep-count"></span></div>
-        <p class="tip">من يتابع مع فريق الفحص يوم الزيارة: مدير المدرسة، والمساعد، ومشرف الصف الثاني عشر…</p>
+        <p class="tip">من يتابع مع فريق الفحص والتدقيق. جميع الخانات إلزامية: الاسم ثلاثيًا، والهاتف ثمانية أرقام.</p>
         <div class="tbl-wrap">
-        <table class="ed" id="reps" style="min-width:560px">
-            <thead><tr><th></th><th>الاسم</th><th>المسمى الوظيفي</th><th>الهاتف</th><th></th></tr></thead>
+        <table class="ed" id="reps" style="min-width:760px">
+            <thead><tr><th></th><th>الاسم الثلاثي <span class="req">*</span></th><th>الوظيفة <span class="req">*</span></th><th>الهاتف <span class="req">*</span></th><th>البريد الإلكتروني <span class="req">*</span></th><th></th></tr></thead>
             <tbody>
             {% for r in reps %}
             <tr>
                 <td class="n"></td>
-                <td><input name="rep_name" value="{{ r.name|default:'' }}" placeholder="الاسم الكامل"></td>
-                <td><input name="rep_job" value="{{ r.job_title|default:'' }}" placeholder="مثال: مدير المدرسة"></td>
-                <td><input name="rep_phone" value="{{ r.phone|default:'' }}" inputmode="tel" dir="ltr" placeholder="9xxxxxxx"></td>
+                <td style="min-width:200px"><input name="rep_name" value="{{ r.name|default:'' }}"></td>
+                <td style="min-width:150px"><input name="rep_job" value="{{ r.job_title|default:'' }}"></td>
+                <td style="width:120px"><input name="rep_phone" value="{{ r.phone|default:'' }}" inputmode="numeric" maxlength="8" dir="ltr" placeholder="9xxxxxxx"></td>
+                <td style="min-width:190px"><input type="email" name="rep_email" value="{{ r.email|default:'' }}" dir="ltr"></td>
                 <td><button type="button" class="del" title="حذف">✕</button></td>
             </tr>
             {% endfor %}
@@ -60,25 +76,32 @@
 
     <div class="card">
         <div class="bar"><h2>👩‍🏫 معلمو الصف الثاني عشر</h2><span class="count" id="t-count"></span></div>
-        <p class="tip">سطر لكل معلم في كل مادة يدرّسها للصف الثاني عشر. اكتب أسماء الشعب مفصولة بفاصلة (مثال: 12/1، 12/2)، ويُحسب عددها تلقائيًا.</p>
+        <p class="tip">سطر لكل معلم في كل مادة يدرّسها للصف الثاني عشر. جميع الخانات إلزامية عدا الملاحظات.
+            اكتب الشعب مباشرة دون رقم الصف (مثال: <strong>1، 2</strong>).
+            {% if db_list %}عند كتابة اسم المعلم تظهر أسماء معلمي المدرسة في قاعدة بيانات الوزارة، وعند اختياره تُستدعى بياناته ويمكن تعديلها.{% endif %}</p>
+        {% if db_list %}
+        <div class="tools"><button type="button" class="btn btn-soft" id="load-db">⬇ استدعاء جميع معلمي المدرسة من قاعدة البيانات ({{ db_list|length }})</button></div>
+        {% endif %}
         <div class="tbl-wrap">
         <table class="ed" id="teachers">
-            <thead><tr><th></th><th>الرقم الوظيفي / المدني</th><th>اسم المعلم</th><th>المادة التدريسية</th><th>التخصص</th><th>عام التعيين</th><th>أسماء الشعب</th><th>عدد الشعب</th><th></th></tr></thead>
+            <thead><tr><th></th><th>الرقم <span class="req">*</span></th><th>اسم المعلم <span class="req">*</span></th><th>المادة التدريسية <span class="req">*</span></th><th>التخصص <span class="req">*</span></th><th>عام التعيين <span class="req">*</span></th><th>الشعب <span class="req">*</span></th><th>ملاحظات</th><th></th></tr></thead>
             <tbody>
             {% for t in teachers %}
             <tr>
                 <td class="n"></td>
-                <td style="width:130px"><input name="t_file" value="{{ t.file_number|default:'' }}" inputmode="numeric" dir="ltr"></td>
-                <td style="min-width:190px"><input name="t_name" value="{{ t.name|default:'' }}"></td>
+                <td style="min-width:230px"><div class="idbox">
+                    <select name="t_kind"><option value="file" {% if t.id_kind != "civil" %}selected{% endif %}>وظيفي</option><option value="civil" {% if t.id_kind == "civil" %}selected{% endif %}>مدني</option></select>
+                    <input name="t_file" value="{{ t.file_number|default:'' }}" inputmode="numeric" dir="ltr"></div></td>
+                <td style="min-width:190px"><input name="t_name" value="{{ t.name|default:'' }}" list="db-names" autocomplete="off"></td>
                 <td style="min-width:170px"><select name="t_subject">
                     <option value="">— اختر —</option>
                     {% for s in subjects %}<option value="{{ s }}" {% if s == t.subject %}selected{% endif %}>{{ s }}</option>{% endfor %}
                     {% if t.subject and t.subject not in subjects %}<option value="{{ t.subject }}" selected>{{ t.subject }}</option>{% endif %}
                 </select></td>
                 <td style="min-width:140px"><input name="t_spec" value="{{ t.specialization|default:'' }}"></td>
-                <td style="width:90px"><input name="t_year" value="{{ t.appointment_year|default:'' }}" inputmode="numeric" dir="ltr" placeholder="2015"></td>
-                <td style="min-width:150px"><input name="t_sections" value="{{ t.section_names|default:'' }}" placeholder="12/1، 12/2"></td>
-                <td style="width:70px"><input name="t_count" value="{{ t.sections|default:'' }}" inputmode="numeric"></td>
+                <td style="width:86px"><input name="t_year" value="{{ t.appointment_year|default:'' }}" inputmode="numeric" maxlength="4" dir="ltr" placeholder="2015"></td>
+                <td style="min-width:110px"><input name="t_sections" value="{{ t.section_names|default:'' }}" placeholder="1، 2"></td>
+                <td style="min-width:140px"><input name="t_note" value="{{ t.note|default:'' }}"></td>
                 <td><button type="button" class="del" title="حذف">✕</button></td>
             </tr>
             {% endfor %}
@@ -86,18 +109,24 @@
         </table>
         </div>
         <button type="button" class="btn btn-add" data-add="teachers">+ إضافة معلم</button>
+        <datalist id="db-names">{% for d in db_list %}<option value="{{ d.name }}">{{ d.subject }}</option>{% endfor %}</datalist>
+    </div>
+
+    <div class="card">
+        <h2>📝 ملاحظات المدرسة</h2>
+        <textarea name="note" rows="3" placeholder="أي ملاحظة لفريق الفحص (اختياري)">{{ note|default:'' }}</textarea>
     </div>
 
     <div class="card">
         <h2>✍️ من يُدخل البيانات</h2>
-        <div class="who">
-            <label class="f">الاسم<input name="by_name" value="{{ by_name }}" required></label>
-            <label class="f">رقم الهاتف<input name="by_phone" value="{{ by_phone }}" inputmode="tel" dir="ltr" required></label>
+        <div class="grid2">
+            <label class="f"><span>الاسم <b style="color:#dc2626">*</b></span><input name="by_name" value="{{ by_name }}" required></label>
+            <label class="f"><span>رقم الهاتف (ثمانية أرقام) <b style="color:#dc2626">*</b></span><input name="by_phone" value="{{ by_phone }}" inputmode="numeric" maxlength="8" dir="ltr" required></label>
         </div>
     </div>
 
     <div class="sticky-save">
-        <span class="tip">بعد الحفظ تصل البيانات إلى فريق الفحص المشرف على مدرستكم، وتُقارن بسجلات الوزارة.</span>
+        <span class="tip">بعد الحفظ تصل البيانات إلى فريق الفحص المشرف على مدرستكم، وتُقارن بسجلات الوزارة. ويمكنكم العودة لاحقًا لتعديلها.</span>
         <button class="btn btn-main" type="submit">💾 حفظ وإرسال</button>
     </div>
 </form>
@@ -107,6 +136,7 @@
     <a class="btn btn-main" style="display:inline-block;margin-top:8px;text-decoration:none" href="{% url 'school_portal_booking' %}?school={{ school.pk }}">📅 حجز موعد الفحص</a>
 </div>
 {% endif %}
+{{ db_list|json_script:"db-data" }}
 {% endif %}
 {% endblock %}
 
@@ -114,24 +144,47 @@
 {% if school %}
 <script>
 (function () {
+    var DB = JSON.parse(document.getElementById("db-data").textContent || "[]");
+    var byName = {};
+    DB.forEach(function (d) { byName[d.name.trim()] = d; });
+
     function renumber(id) {
-        var rows = document.querySelectorAll("#" + id + " tbody tr"), n = 0;
+        var rows = document.querySelectorAll("#" + id + " tbody tr");
         rows.forEach(function (tr, i) { tr.querySelector(".n").textContent = i + 1; });
-        rows.forEach(function (tr) { var f = tr.querySelector("input"); if (f && f.value.trim()) n++; });
-        if (id === "reps") document.getElementById("rep-count").textContent = n + " ممثل";
-        else {
-            var c = 0;
-            document.querySelectorAll("#teachers tbody tr").forEach(function (tr) {
-                if (tr.querySelector("[name=t_name]").value.trim()) c++;
-            });
-            document.getElementById("t-count").textContent = c + " معلم";
-        }
+        var c = 0;
+        rows.forEach(function (tr) { var f = tr.querySelector(id === "reps" ? "[name=rep_name]" : "[name=t_name]"); if (f.value.trim()) c++; });
+        document.getElementById(id === "reps" ? "rep-count" : "t-count").textContent = c + (id === "reps" ? " ممثل" : " معلم");
     }
     function blank(tr) {
         var c = tr.cloneNode(true);
         c.querySelectorAll("input").forEach(function (i) { i.value = ""; });
         c.querySelectorAll("select").forEach(function (s) { s.selectedIndex = 0; });
         return c;
+    }
+    function setSubject(sel, val) {
+        if (!val) return;
+        var found = Array.prototype.some.call(sel.options, function (o) { return o.value === val; });
+        if (!found) { var o = document.createElement("option"); o.value = o.textContent = val; sel.appendChild(o); }
+        sel.value = val;
+    }
+    function fill(tr, d) {
+        tr.querySelector("[name=t_kind]").value = d.kind || "file";
+        tr.querySelector("[name=t_file]").value = d.number || "";
+        tr.querySelector("[name=t_name]").value = d.name || "";
+        setSubject(tr.querySelector("[name=t_subject]"), d.subject);
+        tr.querySelector("[name=t_spec]").value = d.spec || "";
+        tr.querySelector("[name=t_year]").value = d.year || "";
+        tr.querySelector("[name=t_sections]").value = d.sections || "";
+        tr.classList.remove("filled"); void tr.offsetWidth; tr.classList.add("filled");
+    }
+    function addRow(id) {
+        var body = document.querySelector("#" + id + " tbody");
+        var last = body.rows[body.rows.length - 1];
+        var empty = !Array.prototype.some.call(last.querySelectorAll("input"), function (i) { return i.value.trim(); });
+        if (empty) return last;
+        var row = blank(last);
+        body.appendChild(row);
+        return row;
     }
     document.querySelectorAll("[data-add]").forEach(function (b) {
         b.addEventListener("click", function () {
@@ -142,6 +195,18 @@
             row.querySelector("input").focus();
         });
     });
+    var loadBtn = document.getElementById("load-db");
+    if (loadBtn) loadBtn.addEventListener("click", function () {
+        var have = {};
+        document.querySelectorAll("#teachers [name=t_file]").forEach(function (i) { if (i.value.trim()) have[i.value.trim() + "|" + i.closest("tr").querySelector("[name=t_subject]").value] = 1; });
+        var n = 0;
+        DB.forEach(function (d) {
+            if (have[d.number + "|" + d.subject]) return;
+            fill(addRow("teachers"), d); n++;
+        });
+        renumber("teachers");
+        loadBtn.textContent = n ? "✔ استُدعي " + n + " معلمًا – راجع بياناتهم وأكملها" : "جميع معلمي القاعدة موجودون في الجدول";
+    });
     ["reps", "teachers"].forEach(function (id) {
         var tbl = document.getElementById(id);
         tbl.addEventListener("click", function (e) {
@@ -150,22 +215,27 @@
             if (body.rows.length > 1) tr.remove(); else tr.replaceWith(blank(tr));
             renumber(id);
         });
-        tbl.addEventListener("input", function (e) {
-            if (e.target.name === "t_sections") {
-                var parts = e.target.value.split(/[،,\s]+/).filter(Boolean);
-                e.target.closest("tr").querySelector("[name=t_count]").value = parts.length || "";
+        tbl.addEventListener("input", function () { renumber(id); });
+        tbl.addEventListener("change", function (e) {
+            if (e.target.name === "t_name") {
+                var d = byName[e.target.value.trim()];
+                if (d) fill(e.target.closest("tr"), d);
             }
-            renumber(id);
+            if (e.target.name === "t_sections") {
+                e.target.value = e.target.value.split(/[،,؛;\s]+/).map(function (x) {
+                    return x.replace(/^(12|١٢)\s*[\/\\-]\s*/, "");
+                }).filter(Boolean).join("، ");
+            }
+            if (/^(rep_phone|by_phone|t_year|t_file)$/.test(e.target.name)) {
+                e.target.value = e.target.value.replace(/[٠-٩]/g, function (c) { return "٠١٢٣٤٥٦٧٨٩".indexOf(c); }).replace(/\D/g, "");
+            }
         });
         renumber(id);
     });
-    // قبل الإرسال: ترقيم أسماء الحقول (rep_name_0 …)
     document.getElementById("data-form").addEventListener("submit", function () {
-        [["reps", "rep_"], ["teachers", "t_"]].forEach(function (p) {
+        [["reps"], ["teachers"]].forEach(function (p) {
             document.querySelectorAll("#" + p[0] + " tbody tr").forEach(function (tr, i) {
-                tr.querySelectorAll("input, select").forEach(function (f) {
-                    f.name = f.name.replace(/_\d+$/, "") + "_" + i;
-                });
+                tr.querySelectorAll("input, select").forEach(function (f) { f.name = f.name.replace(/_\d+$/, "") + "_" + i; });
             });
         });
     });

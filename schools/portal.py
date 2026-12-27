@@ -67,7 +67,7 @@ def teacher_count(school):
 
 def subject_options():
     """المواد التي لها استمارة فحص، كما تُكتب في الكشوف."""
-    names = set(FAMILY_LABELS.values())
+    names = set(FAMILY_LABELS.values()) | {"تقنية المعلومات وتكنولوجيا الاتصالات (ICT)"}
     for s in TeacherRoster.objects.values_list("subject", flat=True).distinct():
         s = (s or "").strip()
         if s and family_for_subject(s):
@@ -87,6 +87,34 @@ def portal_home(request):
 
 
 # ---------------------------------------------------------------- 1) بيانات المعلمين والممثلين
+ICT_SUBJECT = "تقنية المعلومات وتكنولوجيا الاتصالات (ICT)"
+PHONE_RE = re.compile(r"^\d{8}$")
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def clean_sections(v):
+    """أسماء الشعب دون رقم الصف: «12/1، 12/2» ← «1، 2»."""
+    out = []
+    for t in re.split(r"[،,؛;\s]+", str(v or "")):
+        t = re.sub(r"^(?:12|١٢)\s*[/\\\-]\s*", "", t.strip())
+        if t and t not in out:
+            out.append(t)
+    return "، ".join(out)[:200]
+
+
+def db_teachers(school):
+    """معلمو المدرسة في قاعدة بيانات الوزارة (SQL) لاستدعائهم في النموذج."""
+    seen, out = set(), []
+    for t in TeacherRoster.objects.filter(school=school, source="db").order_by("name"):
+        key = (t.file_number, t.family)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(dict(name=t.name, number=t.file_number, kind=t.id_kind or "file", subject=t.subject,
+                        spec=t.specialization, year=t.appointment_year, sections=clean_sections(t.section_names)))
+    return out
+
+
 def _reconcile(school, rows):
     """يُدخل كشف المدرسة إلى كشف الفريق ويقارنه ببيانات القاعدة. يعيد ملخصًا نصيًا."""
     from schools.management.commands.import_teacher_roster import Command
@@ -95,81 +123,112 @@ def _reconcile(school, rows):
     out = io.StringIO()
     cmd.stdout = OutputWrapper(out)
     cmd.stderr = OutputWrapper(io.StringIO())
-    items = [(r, r["family"]) for r in rows]
-    cmd._import_school_lists({school: items})
-    # أسماء الشعب (لا يكتبها أمر الاستيراد)
-    for r in rows:
+    cmd._import_school_lists({school: [(r, r["family"]) for r in rows]})
+    for r in rows:  # حقول لا يكتبها أمر الاستيراد
         TeacherRoster.objects.filter(school=school, file_number=r["file_number"], family=r["family"]).update(
-            section_names=r["section_names"]
+            section_names=r["section_names"], id_kind=r.get("id_kind", ""), school_note=r.get("note", "")[:300]
         )
     lines = [l.strip() for l in out.getvalue().splitlines() if l.strip().startswith("الفريق")]
     return lines[0] if lines else ""
 
 
+def _parse_teacher(get, i, this_year):
+    """يقرأ سطر معلم ويتحقق من حقوله. يعيد (السطر الخام، السطر الصالح أو None، الأخطاء)."""
+    raw = dict(id_kind=get(f"t_kind_{i}") or "file", file_number=_digits(get(f"t_file_{i}"))[:30],
+               name=_clean(get(f"t_name_{i}"), 200), subject=_clean(get(f"t_subject_{i}"), 100),
+               specialization=_clean(get(f"t_spec_{i}"), 100), appointment_year=_digits(get(f"t_year_{i}"))[:10],
+               section_names=clean_sections(get(f"t_sections_{i}")), note=_clean(get(f"t_note_{i}"), 300))
+    if not any(raw[k] for k in ("file_number", "name", "subject", "specialization", "appointment_year", "section_names")):
+        return None, None, []
+    n, errs = i + 1, []
+    if raw["id_kind"] not in ("file", "civil"):
+        raw["id_kind"] = "file"
+    if not raw["file_number"].isdigit() or len(raw["file_number"]) < 5:
+        errs.append(f"المعلم {n}: اكتب {'الرقم المدني' if raw['id_kind'] == 'civil' else 'الرقم الوظيفي'} أرقامًا فقط.")
+    if len(raw["name"].split()) < 2:
+        errs.append(f"المعلم {n}: اكتب اسم المعلم.")
+    fam = family_for_subject(raw["subject"])
+    if not fam:
+        errs.append(f"المعلم {n}: اختر المادة التدريسية.")
+    if not raw["specialization"]:
+        errs.append(f"المعلم {n}: اكتب التخصص.")
+    y = raw["appointment_year"]
+    if not (len(y) == 4 and y.isdigit() and 1960 <= int(y) <= this_year):
+        errs.append(f"المعلم {n}: عام التعيين أربعة أرقام (مثل 2015).")
+    if not raw["section_names"]:
+        errs.append(f"المعلم {n}: اكتب الشعب (مثل: 1، 2).")
+    if errs:
+        return raw, None, errs
+    row = dict(raw, family=fam, sections=len(raw["section_names"].split("، ")))
+    return raw, row, []
+
+
 def portal_data(request):
     school = _school_from(request)
-    ctx = _portal_ctx(school=school, subjects=subject_options(), active="data")
+    subjects = subject_options()
+    ctx = _portal_ctx(school=school, subjects=subjects, active="data")
     if not school:
         return render(request, "dashboard/school_portal/data.html", ctx)
+    had_before = school.portal_submissions.exists()
 
     if request.method == "POST":
-        by_name = _clean(request.POST.get("by_name"), 200)
-        by_phone = _digits(request.POST.get("by_phone"))[:30]
+        get = request.POST.get
+        by_name = _clean(get("by_name"), 200)
+        by_phone = _digits(get("by_phone"))[:30]
+        school_email = _clean(get("school_email"), 254).lower()
+        note = str(get("note") or "").strip()[:2000]
         errors = []
-        if not by_name or not by_phone:
-            errors.append("اكتب اسم من يُدخل البيانات ورقم هاتفه.")
+        if not EMAIL_RE.match(school_email):
+            errors.append("اكتب البريد الإلكتروني للمدرسة بشكل صحيح.")
 
         reps = []
         for i in range(MAX_REPS):
-            name = _clean(request.POST.get(f"rep_name_{i}"), 200)
-            if not name:
+            r = dict(name=_clean(get(f"rep_name_{i}"), 200), job_title=_clean(get(f"rep_job_{i}"), 150),
+                     phone=_digits(get(f"rep_phone_{i}"))[:30], email=_clean(get(f"rep_email_{i}"), 254).lower())
+            if not any(r.values()):
                 continue
-            reps.append(dict(name=name, job_title=_clean(request.POST.get(f"rep_job_{i}"), 150),
-                             phone=_digits(request.POST.get(f"rep_phone_{i}"))[:30]))
+            n = len(reps) + 1
+            if len(r["name"].split()) < 3:
+                errors.append(f"الممثل {n}: اكتب الاسم ثلاثيًا على الأقل.")
+            if not r["job_title"]:
+                errors.append(f"الممثل {n}: اكتب الوظيفة.")
+            if not PHONE_RE.match(r["phone"]):
+                errors.append(f"الممثل {n}: رقم الهاتف ثمانية أرقام.")
+            if not EMAIL_RE.match(r["email"]):
+                errors.append(f"الممثل {n}: اكتب البريد الإلكتروني بشكل صحيح.")
+            reps.append(r)
+        if not reps:
+            errors.append("أضف ممثلًا واحدًا على الأقل.")
 
-        rows, seen, raw = [], set(), []
+        this_year = timezone.localdate().year
+        rows, raws, seen = [], [], set()
         for i in range(MAX_TEACHERS):
-            name = _clean(request.POST.get(f"t_name_{i}"), 200)
-            fn = _digits(request.POST.get(f"t_file_{i}"))[:30]
-            subj = _clean(request.POST.get(f"t_subject_{i}"), 100)
-            if not (name or fn):
+            raw, row, errs = _parse_teacher(get, i, this_year)
+            if raw is None:
                 continue
-            raw.append(dict(file_number=fn, name=name, subject=subj,
-                            specialization=_clean(request.POST.get(f"t_spec_{i}"), 100),
-                            appointment_year=_digits(request.POST.get(f"t_year_{i}"))[:10],
-                            section_names=_clean(request.POST.get(f"t_sections_{i}"), 200),
-                            sections=_digits(request.POST.get(f"t_count_{i}"))))
-            if not name or not fn or not subj:
-                errors.append(f"السطر {i + 1}: اكتب الاسم والرقم الوظيفي/المدني والمادة.")
-                continue
-            fam = family_for_subject(subj)
-            if not fam:
-                errors.append(f"السطر {i + 1}: المادة «{subj}» ليست ضمن مواد الفحص.")
-                continue
-            if (fn, fam) in seen:
-                continue
-            seen.add((fn, fam))
-            names = _clean(request.POST.get(f"t_sections_{i}"), 200)
-            count = _digits(request.POST.get(f"t_count_{i}"))
-            count = int(count) if count.isdigit() else len([x for x in re.split(r"[،,\s]+", names) if x])
-            year = _digits(request.POST.get(f"t_year_{i}"))[:10]
-            rows.append(dict(file_number=fn, name=name, subject=subj, family=fam, sections=min(count, 99),
-                             section_names=names, appointment_year=year,
-                             specialization=_clean(request.POST.get(f"t_spec_{i}"), 100)))
-        if not rows:
+            raws.append(raw)
+            errors.extend(errs)
+            if row and (row["file_number"], row["family"]) not in seen:
+                seen.add((row["file_number"], row["family"]))
+                rows.append(row)
+        if not raws:
             errors.append("أضف معلمًا واحدًا على الأقل.")
+        if not by_name or not PHONE_RE.match(by_phone):
+            errors.append("اكتب اسم من يُدخل البيانات ورقم هاتفه (ثمانية أرقام).")
 
         if errors:
-            ctx.update(errors=errors[:8], posted=True, by_name=by_name, by_phone=by_phone,
-                       reps=reps or [{}], teachers=raw or [{}])
+            ctx.update(errors=errors[:12], more_errors=max(len(errors) - 12, 0), by_name=by_name, by_phone=by_phone,
+                       school_email=school_email, note=note, reps=reps or [{}], teachers=raws or [{}],
+                       db_list=db_teachers(school))
             return render(request, "dashboard/school_portal/data.html", ctx)
 
         with transaction.atomic():
+            School.objects.filter(pk=school.pk).update(email=school_email)
             SchoolRepresentative.objects.filter(school=school).delete()
             for n, r in enumerate(reps, 1):
                 SchoolRepresentative.objects.create(school=school, order=n, **r)
             summary = _reconcile(school, rows)
-            SchoolDataSubmission.objects.create(school=school, by_name=by_name, by_phone=by_phone,
+            SchoolDataSubmission.objects.create(school=school, by_name=by_name, by_phone=by_phone, note=note,
                                                 teachers=len(rows), reps=len(reps), summary=summary[:300])
         try:
             from dashboard.audit import log_action
@@ -178,15 +237,19 @@ def portal_data(request):
                        description=f"بيانات {school.name}: {len(rows)} معلمًا، {len(reps)} ممثلًا. هاتف المُدخِل {by_phone}")
         except Exception:  # noqa: BLE001
             pass
-        messages.success(request, f"تم حفظ بيانات {school.name}: {len(rows)} معلمًا و{len(reps)} ممثلًا، ووصلت إلى فريق الفحص.")
+        word = "تم التعديل بنجاح" if had_before else "تم الحفظ بنجاح"
+        messages.success(request, f"✔ {word}: بيانات {school.name} ({len(rows)} معلمًا و{len(reps)} ممثلًا) وصلت إلى فريق الفحص.")
         return redirect(reverse("school_portal_data") + f"?school={school.pk}&saved=1")
 
     last = school.portal_submissions.first()
-    teachers = [dict(file_number=t.file_number, name=t.name, subject=t.subject, specialization=t.specialization,
-                     appointment_year=t.appointment_year, sections=t.sections or "", section_names=t.section_names)
-                for t in _active_rows(school)]
-    reps = [dict(name=r.name, job_title=r.job_title, phone=r.phone) for r in school.representatives.all()]
-    ctx.update(teachers=teachers or [{}], reps=reps or [{}], last=last,
+    teachers = [dict(id_kind=t.id_kind or "file", file_number=t.file_number, name=t.name, subject=t.subject,
+                     specialization=t.specialization, appointment_year=t.appointment_year,
+                     section_names=clean_sections(t.section_names), note=t.school_note)
+                for t in _active_rows(school).filter(in_school_list=True)] if had_before else []
+    reps = [dict(name=r.name, job_title=r.job_title, phone=r.phone, email=r.email) for r in school.representatives.all()]
+    ctx.update(teachers=teachers or [{}], reps=reps or [{}], last=last, had_before=had_before,
+               loaded=bool(teachers), db_list=db_teachers(school),
+               school_email=school.email, note=last.note if last else "",
                by_name=last.by_name if last else "", by_phone=last.by_phone if last else "",
                saved=request.GET.get("saved") == "1")
     return render(request, "dashboard/school_portal/data.html", ctx)
@@ -391,3 +454,160 @@ def portal_admin(request):
             "booking": base + reverse("school_portal_booking"),
         },
     })
+
+
+# ---------------------------------------------------------------- تصدير واستيراد (مدير النظام)
+TEACHER_COLS = ["الفريق", "رمز المدرسة", "المدرسة", "نوع الرقم", "الرقم", "اسم المعلم", "المادة",
+                "التخصص", "عام التعيين", "الشعب", "ملاحظات"]
+REP_COLS = ["الفريق", "رمز المدرسة", "المدرسة", "بريد المدرسة", "الترتيب", "الاسم", "الوظيفة", "الهاتف", "البريد الإلكتروني"]
+KIND_LABEL = {"file": "وظيفي", "civil": "مدني"}
+
+
+def _require_admin(request):
+    from django.core.exceptions import PermissionDenied
+
+    if not request.user.is_authenticated or not request.user.is_superuser:
+        raise PermissionDenied("هذه الصفحة متاحة لمدير النظام فقط")
+
+
+def portal_export(request):
+    import csv
+    from django.http import HttpResponse
+
+    _require_admin(request)
+    kind = request.GET.get("kind", "teachers")
+    buf = io.StringIO()
+    w = csv.writer(buf)
+    if kind == "reps":
+        w.writerow(REP_COLS)
+        for r in SchoolRepresentative.objects.select_related("school").order_by("school__team", "school__name", "order"):
+            s = r.school
+            w.writerow([s.team, s.code, s.name, s.email, r.order, r.name, r.job_title, r.phone, r.email])
+        name = "school_representatives"
+    else:
+        w.writerow(TEACHER_COLS)
+        rows = (TeacherRoster.objects.filter(in_school_list=True, reserve=False).select_related("school")
+                .order_by("school__team", "school__name", "subject", "name"))
+        for t in rows:
+            s = t.school
+            w.writerow([s.team, s.code, s.name, KIND_LABEL.get(t.id_kind or "file", "وظيفي"), t.file_number, t.name,
+                        t.subject, t.specialization, t.appointment_year, clean_sections(t.section_names), t.school_note])
+        name = "school_teachers_grade12"
+    resp = HttpResponse("\ufeff" + buf.getvalue(), content_type="text/csv; charset=utf-8")
+    resp["Content-Disposition"] = f'attachment; filename="{name}_{timezone.localdate():%Y%m%d}.csv"'
+    return resp
+
+
+def _read_table(upload):
+    """صفوف ملف CSV أو Excel كقواميس بأسماء الأعمدة."""
+    import os
+    import tempfile
+
+    from dashboard.marks_register import iter_csv, iter_xlsx
+
+    ext = os.path.splitext(upload.name or "")[1].lower()
+    fd, path = tempfile.mkstemp(suffix=ext or ".csv")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            for chunk in upload.chunks():
+                f.write(chunk)
+        it = iter_xlsx(path) if ext in (".xlsx", ".xlsm") else iter_csv(path)
+        head, out = None, []
+        for r in it:
+            r = [str(x or "").strip() for x in r]
+            if head is None:
+                if any(r):
+                    head = r
+                continue
+            if any(r):
+                out.append({head[i]: (r[i] if i < len(r) else "") for i in range(len(head))})
+        return head or [], out
+    finally:
+        try:
+            os.remove(path)
+        except OSError:
+            pass
+
+
+def portal_import(request):
+    from collections import defaultdict
+
+    _require_admin(request)
+    up = request.FILES.get("file")
+    if request.method != "POST" or not up:
+        messages.error(request, "اختر ملفًا للاستيراد.")
+        return redirect("school_portal_admin")
+    if not (up.name or "").lower().endswith((".csv", ".txt", ".xlsx", ".xlsm")):
+        messages.error(request, "الملف يجب أن يكون CSV أو Excel (xlsx).")
+        return redirect("school_portal_admin")
+    try:
+        head, rows = _read_table(up)
+    except Exception as exc:  # noqa: BLE001
+        messages.error(request, f"تعذرت قراءة الملف: {exc}")
+        return redirect("school_portal_admin")
+    schools = {s.code: s for s in School.objects.all()}
+    groups, missing, bad = defaultdict(list), set(), 0
+
+    if "اسم المعلم" in head:
+        this_year = timezone.localdate().year
+        for r in rows:
+            s = schools.get(_digits(r.get("رمز المدرسة")))
+            if not s:
+                missing.add(r.get("رمز المدرسة") or r.get("المدرسة", ""))
+                continue
+            kind = "civil" if "مدني" in (r.get("نوع الرقم") or "") else "file"
+            vals = {"t_kind_0": kind, "t_file_0": r.get("الرقم"), "t_name_0": r.get("اسم المعلم"),
+                    "t_subject_0": r.get("المادة"), "t_spec_0": r.get("التخصص"), "t_year_0": r.get("عام التعيين"),
+                    "t_sections_0": r.get("الشعب"), "t_note_0": r.get("ملاحظات")}
+            raw, row, errs = _parse_teacher(vals.get, 0, this_year)
+            if row:
+                groups[s].append(row)
+            elif raw:
+                bad += 1
+        with transaction.atomic():
+            for s, items in groups.items():
+                uniq = {(x["file_number"], x["family"]): x for x in items}
+                _reconcile(s, list(uniq.values()))
+                SchoolDataSubmission.objects.create(school=s, by_name=f"استيراد: {request.user.get_username()}"[:200],
+                                                    teachers=len(uniq), reps=s.representatives.count(),
+                                                    summary="استيراد من مدير النظام")
+        what = f"المعلمين لـ {len(groups)} مدرسة ({sum(len(v) for v in groups.values())} سطرًا)"
+    elif "الوظيفة" in head and "الاسم" in head:
+        for r in rows:
+            s = schools.get(_digits(r.get("رمز المدرسة")))
+            if not s:
+                missing.add(r.get("رمز المدرسة") or r.get("المدرسة", ""))
+                continue
+            name = _clean(r.get("الاسم"), 200)
+            if not name:
+                bad += 1
+                continue
+            groups[s].append(dict(name=name, job_title=_clean(r.get("الوظيفة"), 150),
+                                  phone=_digits(r.get("الهاتف"))[:30],
+                                  email=_clean(r.get("البريد الإلكتروني"), 254).lower(),
+                                  school_email=_clean(r.get("بريد المدرسة"), 254).lower()))
+        with transaction.atomic():
+            for s, items in groups.items():
+                SchoolRepresentative.objects.filter(school=s).delete()
+                for n, x in enumerate(items, 1):
+                    se = x.pop("school_email")
+                    if se and EMAIL_RE.match(se):
+                        School.objects.filter(pk=s.pk).update(email=se)
+                    SchoolRepresentative.objects.create(school=s, order=n, **x)
+        what = f"الممثلين لـ {len(groups)} مدرسة"
+    else:
+        messages.error(request, "لم أتعرف على الملف. استخدم ملفًا مُصدَّرًا من هذه الصفحة (أعمدة المعلمين أو الممثلين).")
+        return redirect("school_portal_admin")
+
+    try:
+        from dashboard.audit import log_action
+        log_action("update", target_type="بوابة المدارس", description=f"استيراد {what} من ملف {up.name}"[:1000])
+    except Exception:  # noqa: BLE001
+        pass
+    msg = f"تم استيراد {what}."
+    if bad:
+        msg += f" أسطر ناقصة لم تُستورد: {bad}."
+    if missing:
+        msg += f" رموز مدارس غير موجودة: {len(missing)}."
+    messages.success(request, msg)
+    return redirect("school_portal_admin")

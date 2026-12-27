@@ -93,6 +93,8 @@ path(
     path("manage-accounts/export/", system_admin.accounts_export, name="accounts_export"),
     path("system-admin/", system_admin.admin_home, name="system_admin"),
     path("system-admin/school-portal/", school_portal.portal_admin, name="school_portal_admin"),
+    path("system-admin/school-portal/export/", school_portal.portal_export, name="school_portal_export"),
+    path("system-admin/school-portal/import/", school_portal.portal_import, name="school_portal_import"),
     path("schools/", school_portal.portal_home, name="school_portal"),
     path("schools/data/", school_portal.portal_data, name="school_portal_data"),
     path("schools/booking/", school_portal.portal_booking, name="school_portal_booking"),
