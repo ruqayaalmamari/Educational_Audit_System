@@ -66,6 +66,12 @@ def teacher_count(school):
 
 
 ICT_LABEL = "تقنية المعلومات وتكنولوجيا الاتصالات (ICT)"
+# أسماء المواد كما تظهر للمدارس في قائمة الاختيار
+PORTAL_LABELS = {
+    "social_studies": "الدراسات الاجتماعية (هذا وطني)",
+    "history": "العالم من حولي",
+    "geography": "الجغرافيا والتقنيات الحديثة",
+}
 
 
 def canonical_subject(text):
@@ -74,9 +80,7 @@ def canonical_subject(text):
     fam = family_for_subject(text)
     if not fam:
         return text
-    if "وطني" in text:
-        return "هذا وطني"
-    base = ICT_LABEL if fam == "ict" else FAMILY_LABELS.get(fam, text)
+    base = ICT_LABEL if fam == "ict" else PORTAL_LABELS.get(fam) or FAMILY_LABELS.get(fam, text)
     return base + (" ثنائي" if "ثنائي" in text else "")
 
 

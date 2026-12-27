@@ -28,6 +28,9 @@ _RULES = [
     ("تربيه الاسلاميه", "islamic_education"),
     ("دراسات الاجتماعيه", "social_studies"),
     ("تاريخ", "history"),
+    ("العالم من حولي", "history"),
+    ("دراسات الاعمال", "business_studies"),
+    ("اقتصاد", "economics"),
     ("جغرافيا", "geography"),
     ("فنون", "fine_arts"),
     ("رياضه المدرسيه", "school_sports"),
@@ -51,6 +54,8 @@ FAMILY_LABELS = {
     "school_sports": "الرياضة المدرسية",
     "english_core": "اللغة الإنجليزية",
     "english_elective": "اللغة الإنجليزية (مهارات)",
+    "business_studies": "دراسات الأعمال",
+    "economics": "الاقتصاد",
 }
 
 # مادة الاستمارة ← العائلة
