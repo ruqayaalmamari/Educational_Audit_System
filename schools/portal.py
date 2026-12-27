@@ -193,8 +193,7 @@ def portal_data(request):
 
     if request.method == "POST":
         get = request.POST.get
-        by_name = _clean(get("by_name"), 200)
-        by_phone = _digits(get("by_phone"))[:30]
+        by_name, by_phone = "", ""  # لا حاجة لاسم مدخل البيانات وهاتفه
         school_email = _clean(get("school_email"), 254).lower()
         note = str(get("note") or "").strip()[:2000]
         errors = []
@@ -233,8 +232,6 @@ def portal_data(request):
                 rows.append(row)
         if not raws:
             errors.append("أضف معلمًا واحدًا على الأقل.")
-        if not by_name or not PHONE_RE.match(by_phone):
-            errors.append("اكتب اسم من يُدخل البيانات ورقم هاتفه (ثمانية أرقام).")
 
         if errors:
             ctx.update(errors=errors[:12], more_errors=max(len(errors) - 12, 0), by_name=by_name, by_phone=by_phone,
@@ -253,8 +250,8 @@ def portal_data(request):
         try:
             from dashboard.audit import log_action
             log_action("update", target_type="بوابة المدارس", target_id=school.pk, team=school.team,
-                       username=f"{by_name} (بوابة المدارس)"[:150],
-                       description=f"بيانات {school.name}: {len(rows)} معلمًا، {len(reps)} ممثلًا. هاتف المُدخِل {by_phone}")
+                       username=f"{school.name} (بوابة المدارس)"[:150],
+                       description=f"بيانات {school.name}: {len(rows)} معلمًا، {len(reps)} ممثلًا.")
         except Exception:  # noqa: BLE001
             pass
         word = "تم التعديل بنجاح" if had_before else "تم الحفظ بنجاح"
@@ -315,6 +312,24 @@ def day_load(team, days):
         load[v.visit_date]["schools"].append((v.school, n))
         load[v.visit_date]["teachers"] += n
     return load
+
+
+def team_caps(team, n_days):
+    """سقف اليوم لكل فريق محسوب من حجمه:
+    - المدارس في اليوم = عدد مدارس الفريق ÷ عدد أيام الفحص (مقرّبًا للأعلى).
+    - المعلمون في اليوم = مجموع معلمي الفريق ÷ عدد الأيام مع هامش 10% للتوازن،
+      ولا يقل عن عدد معلمي أكبر مدرسة حتى تجد كل مدرسة يومًا يتسع لها."""
+    import math
+    n_schools = School.objects.filter(team=team).count()
+    counts = list(TeacherRoster.objects.filter(school__team=team, reserve=False, excluded=False)
+                  .values("school").annotate(c=Count("id")).values_list("c", flat=True))
+    total = sum(counts)
+    biggest = max(counts, default=0)
+    d = max(n_days, 1)
+    avg = math.ceil(total / d) if total else 0
+    return dict(schools=n_schools, teachers=total, days=n_days, avg_teachers=avg, biggest=biggest,
+                max_schools=max(1, math.ceil(n_schools / d)),
+                max_teachers=max(math.ceil(total / d * 1.1), biggest, 1))
 
 
 def booking_state(win, today=None):
@@ -460,14 +475,15 @@ def portal_booking(request):
             error = "اختر يومًا متاحًا من الأيام المعروضة."
         if not error:
             with transaction.atomic():
+                caps = team_caps(school.team, len(days))
                 load = day_load(school.team, [day])[day]
                 others = [(s, n) for s, n in load["schools"] if s.pk != school.pk]
                 used_t = sum(n for _, n in others)
-                if len(others) >= win.max_schools:
+                if len(others) >= caps["max_schools"]:
                     error = "اكتمل عدد المدارس في هذا اليوم. اختر يومًا آخر."
-                elif used_t + my_n > win.max_teachers:
+                elif used_t + my_n > caps["max_teachers"]:
                     error = (f"لا يتسع هذا اليوم لعدد معلمي مدرستكم ({my_n}): "
-                             f"المتبقي {max(win.max_teachers - used_t, 0)} معلمًا فقط. اختر يومًا آخر.")
+                             f"المتبقي {max(caps['max_teachers'] - used_t, 0)} معلمًا فقط. اختر يومًا آخر.")
                 else:
                     old_date = visit.visit_date if visit else None
                     v, _ = SchoolVisit.objects.update_or_create(
@@ -492,14 +508,15 @@ def portal_booking(request):
                     messages.info(request, "📧 أُرسل تنبيه بالموعد إلى بريد المدرسة وبريد ممثليها: " + "، ".join(to))
         return redirect(reverse("school_portal_booking") + f"?school={school.pk}")
 
+    caps = team_caps(school.team, len(days))
     load = day_load(school.team, days)
     cells = []
     for d in days:
         l = load[d]
         others = [s for s, _ in l["schools"] if s.pk != school.pk]
         used_t = sum(n for s, n in l["schools"] if s.pk != school.pk)
-        left_s = win.max_schools - len(others)
-        left_t = win.max_teachers - used_t
+        left_s = caps["max_schools"] - len(others)
+        left_t = caps["max_teachers"] - used_t
         mine = (d == current)
         if mine:
             status = "mine"
@@ -522,12 +539,11 @@ def portal_booking(request):
         if not weeks or weeks[-1]["start"] != key:
             weeks.append({"start": key, "cells": []})
         weeks[-1]["cells"].append(c)
-    ctx.update(weeks=weeks, current=current, my_n=my_n, has_data=has_data,
+    ctx.update(weeks=weeks, current=current, my_n=my_n, has_data=has_data, caps=caps,
                booked_at=visit.booked_at if (visit and current) else None, booked_by=visit.booked_by if visit else "",
                current_name=WEEKDAY_NAMES[current.weekday()] if current else "",
                old_visit=visit.visit_date if (visit and not current) else None,
-               by_name=(visit.booked_by if visit else "") or (school.portal_submissions.first().by_name if school.portal_submissions.exists() else ""),
-               by_phone=(visit.booked_phone if visit else "") or (school.portal_submissions.first().by_phone if school.portal_submissions.exists() else ""))
+               by_name=visit.booked_by if visit else "", by_phone=visit.booked_phone if visit else "")
     return render(request, "dashboard/school_portal/booking.html", ctx)
 
 
@@ -549,10 +565,6 @@ def portal_admin(request):
         win.start_date, win.end_date = _date("start_date"), _date("end_date")
         win.weekdays = sorted({int(x) for x in request.POST.getlist("weekdays") if x.isdigit() and int(x) in WEEKDAY_NAMES})
         win.closed_dates = request.POST.get("closed_dates", "")[:2000]
-        for k in ("max_schools", "max_teachers"):
-            v = _digits(request.POST.get(k))
-            if v.isdigit() and 0 < int(v) < 1000:
-                setattr(win, k, int(v))
         win.note = _clean(request.POST.get("note"), 300)
         win.is_open = request.POST.get("is_open") == "1"
         if win.start_date and win.end_date and win.end_date < win.start_date:
@@ -562,7 +574,7 @@ def portal_admin(request):
             try:
                 from dashboard.audit import log_action
                 log_action("update", target_type="فترة حجز المواعيد",
-                           description=f"{win.start_date} → {win.end_date} · {win.max_schools} مدارس · {win.max_teachers} معلمًا · {'مفتوح' if win.is_open else 'مغلق'}")
+                           description=f"{win.start_date} → {win.end_date} · {len(_days(win))} يومًا · {'مفتوح' if win.is_open else 'مغلق'}")
             except Exception:  # noqa: BLE001
                 pass
             messages.success(request, "تم حفظ إعدادات الحجز.")
@@ -576,6 +588,7 @@ def portal_admin(request):
         schools = list(School.objects.filter(team=t).order_by("name"))
         teams.append(dict(
             id=t, name=tname, total=len(schools), booked=len(booked), plan_url=reverse("visit_plan", args=[t]),
+            caps=team_caps(t, len(days)),
             days=[dict(day=d, name=WEEKDAY_NAMES[d.weekday()], schools=load[d]["schools"], teachers=load[d]["teachers"])
                   for d in days if load[d]["schools"]],
             missing=[s for s in schools if s.pk not in booked],

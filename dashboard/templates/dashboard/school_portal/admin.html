@@ -59,13 +59,17 @@
                         {% for d, n in weekday_choices %}<label><input type="checkbox" name="weekdays" value="{{ d }}" {% if d in win.weekdays %}checked{% endif %}> {{ n }}</label>{% endfor %}
                     </div>
                 </div>
-                <label>أقصى عدد مدارس في اليوم (لكل فريق)<input type="number" min="1" name="max_schools" value="{{ win.max_schools }}"></label>
-                <label>أقصى عدد معلمين في اليوم (لكل فريق)<input type="number" min="1" name="max_teachers" value="{{ win.max_teachers }}"></label>
                 <label class="full">أيام مستثناة (إجازات) – تاريخ في كل سطر بصيغة 2027-01-14
                     <textarea name="closed_dates" rows="3" dir="ltr">{{ win.closed_dates }}</textarea></label>
                 <label class="full">ملاحظة تظهر للمدارس في صفحة الحجز<input name="note" value="{{ win.note }}" maxlength="300"></label>
             </div>
             <p class="tip" style="margin:12px 0">أيام الحجز في الفترة الحالية: <strong>{{ days_count }}</strong> يومًا لكل فريق. الحجز يكتب الموعد مباشرة في خطة زيارات الفريق.</p>
+            <h3 style="margin:4px 0 6px;font-size:15px">⚖️ سقف اليوم لكل فريق (يُحسب تلقائيًا)</h3>
+            <table class="bk">
+                <tr><th>الفريق</th><th>المدارس</th><th>المعلمون</th><th>مدارس/يوم</th><th>معلمون/يوم</th></tr>
+                {% for t in teams %}<tr><td>{{ t.name }}</td><td>{{ t.caps.schools }}</td><td>{{ t.caps.teachers }}</td><td><strong>{{ t.caps.max_schools }}</strong></td><td><strong>{{ t.caps.max_teachers }}</strong> <span class="muted" style="font-size:12px">(المتوسط {{ t.caps.avg_teachers }})</span></td></tr>{% endfor %}
+            </table>
+            <p class="tip" style="margin:6px 0 12px">مدارس اليوم = مدارس الفريق ÷ أيام الفحص (مقرّبًا للأعلى). معلمو اليوم = معلمو الفريق ÷ الأيام مع هامش 10% للتوازن، ولا يقل عن معلمي أكبر مدرسة في الفريق. يتحدث السقف تلقائيًا عند تغيير الفترة أو أيام العمل أو وصول بيانات المدارس.</p>
             <button class="btn btn-primary" type="submit">💾 حفظ الإعدادات</button>
         </form>
 
@@ -124,7 +128,7 @@
     <div class="panel">
         <div class="team-h">
             <h2 style="margin:0">{{ t.name }} – الحجوزات</h2>
-            <span class="tip">حجزت {{ t.booked }} من {{ t.total }} مدرسة · <a href="{{ t.plan_url }}" style="color:#0e7490;font-weight:bold">✏️ تعديل المواعيد في خطة الفريق</a></span>
+            <span class="tip">حجزت {{ t.booked }} من {{ t.total }} مدرسة · السقف {{ t.caps.max_schools }} مدارس و{{ t.caps.max_teachers }} معلمًا في اليوم · <a href="{{ t.plan_url }}" style="color:#0e7490;font-weight:bold">✏️ تعديل المواعيد في خطة الفريق</a></span>
         </div>
         {% if t.days %}
         <table class="bk">
@@ -132,7 +136,7 @@
             {% for d in t.days %}
             <tr><td>{{ d.name }} {{ d.day|date:"d/m/Y" }}</td>
                 <td>{% for s, n in d.schools %}{{ s.name }} ({{ n }}){% if not forloop.last %}، {% endif %}{% endfor %}</td>
-                <td>{{ d.teachers }} / {{ win.max_teachers }}</td></tr>
+                <td>{{ d.teachers }} / {{ t.caps.max_teachers }}</td></tr>
             {% endfor %}
         </table>
         {% else %}<p class="tip">لا حجوزات ضمن الفترة.</p>{% endif %}

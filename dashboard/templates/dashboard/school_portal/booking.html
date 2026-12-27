@@ -50,6 +50,7 @@
         {% if window.start_date %}<span>فترة الفحص: {{ window.start_date|date:"d/m/Y" }} – {{ window.end_date|date:"d/m/Y" }}</span>{% endif %}
         {% if weekday_names %}<span>أيام العمل: {{ weekday_names }}</span>{% endif %}
         <span>عدد معلمي الثاني عشر في مدرستكم: {{ my_n }}</span>
+        {% if caps %}<span>سقف اليوم لفريقكم: {{ caps.max_schools }} مدارس و{{ caps.max_teachers }} معلمًا</span>{% endif %}
     </div>
     {% if window.note %}<p class="tip" style="margin-top:10px">📌 {{ window.note }}</p>{% endif %}
     {% if not has_data %}

@@ -32,7 +32,7 @@
 {% include "dashboard/school_portal/_school_pick.html" %}
 
 {% if school %}
-<div class="lastmod">🕒 {% if last %}آخر تعديل: <strong>{{ last.submitted_at|date:"d/m/Y" }}</strong> الساعة <strong>{{ last.submitted_at|date:"H:i" }}</strong> – بواسطة {{ last.by_name }}{% else %}لم تُحفظ بيانات المدرسة من البوابة بعد.{% endif %}</div>
+<div class="lastmod">🕒 {% if last %}آخر تعديل: <strong>{{ last.submitted_at|date:"d/m/Y" }}</strong> الساعة <strong>{{ last.submitted_at|date:"H:i" }}</strong>{% if last.by_name %} – بواسطة {{ last.by_name }}{% endif %}{% else %}لم تُحفظ بيانات المدرسة من البوابة بعد.{% endif %}</div>
 {% if errors %}
 <div class="msg msg-err">لم تُحفظ البيانات. صحّح ما يلي ثم احفظ مرة أخرى:
     <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}{% if more_errors %}<li>و{{ more_errors }} ملاحظات أخرى.</li>{% endif %}</ul>
@@ -109,14 +109,6 @@
     <div class="card">
         <h2>📝 ملاحظات المدرسة</h2>
         <textarea name="note" rows="3" placeholder="أي ملاحظة لفريق الفحص (اختياري)">{{ note|default:'' }}</textarea>
-    </div>
-
-    <div class="card">
-        <h2>✍️ من يُدخل البيانات</h2>
-        <div class="grid2">
-            <label class="f"><span>الاسم <b style="color:#dc2626">*</b></span><input name="by_name" value="{{ by_name }}" required></label>
-            <label class="f"><span>رقم الهاتف (ثمانية أرقام) <b style="color:#dc2626">*</b></span><input name="by_phone" value="{{ by_phone }}" inputmode="numeric" maxlength="8" dir="ltr" required></label>
-        </div>
     </div>
 
     <div class="sticky-save">
