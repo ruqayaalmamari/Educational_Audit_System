@@ -57,6 +57,7 @@
 {% if current %}
 <div class="mine-box">
     <strong>✔ موعدكم المحجوز: {{ current_name }} {{ current|date:"d/m/Y" }}</strong>
+    {% if booked_at %}<p class="tip" style="margin-top:6px">🕒 آخر تعديل للحجز: {{ booked_at|date:"d/m/Y" }} الساعة {{ booked_at|date:"H:i" }}{% if booked_by %} – بواسطة {{ booked_by }}{% endif %}</p>{% endif %}
     <p class="tip" style="margin-top:6px">{% if state == "open" %}يمكنكم تغييره باختيار يوم آخر متاح أدناه.{% endif %}</p>
 </div>
 {% endif %}

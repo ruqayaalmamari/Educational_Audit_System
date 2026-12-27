@@ -414,6 +414,7 @@ def portal_booking(request):
             weeks.append({"start": key, "cells": []})
         weeks[-1]["cells"].append(c)
     ctx.update(weeks=weeks, current=current, my_n=my_n,
+               booked_at=visit.booked_at if (visit and current) else None, booked_by=visit.booked_by if visit else "",
                current_name=WEEKDAY_NAMES[current.weekday()] if current else "",
                old_visit=visit.visit_date if (visit and not current) else None,
                by_name=(visit.booked_by if visit else "") or (school.portal_submissions.first().by_name if school.portal_submissions.exists() else ""),

@@ -19,6 +19,7 @@
     .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
     .count { background: #e0f5f6; color: #0e5e72; border-radius: 999px; padding: 3px 12px; font-weight: bold; font-size: 13.5px; }
     .tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+    .lastmod { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 9px 14px; font-size: 14px; color: #334155; }
     .loaded { background: #eff6ff; color: #1e40af; border-radius: 12px; padding: 10px 14px; font-weight: bold; }
     .sticky-save { position: sticky; bottom: 10px; z-index: 5; display: flex; gap: 12px; align-items: center; justify-content: space-between;
                    background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; box-shadow: 0 10px 24px rgba(10,39,64,.14); }
@@ -31,6 +32,7 @@
 {% include "dashboard/school_portal/_school_pick.html" %}
 
 {% if school %}
+<div class="lastmod">🕒 {% if last %}آخر تعديل: <strong>{{ last.submitted_at|date:"d/m/Y" }}</strong> الساعة <strong>{{ last.submitted_at|date:"H:i" }}</strong> – بواسطة {{ last.by_name }}{% else %}لم تُحفظ بيانات المدرسة من البوابة بعد.{% endif %}</div>
 {% if errors %}
 <div class="msg msg-err">لم تُحفظ البيانات. صحّح ما يلي ثم احفظ مرة أخرى:
     <ul>{% for e in errors %}<li>{{ e }}</li>{% endfor %}{% if more_errors %}<li>و{{ more_errors }} ملاحظات أخرى.</li>{% endif %}</ul>
