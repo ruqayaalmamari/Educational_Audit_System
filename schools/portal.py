@@ -340,6 +340,7 @@ def portal_booking(request):
     today = timezone.localdate()
     days = _days(win)
     my_n = teacher_count(school)
+    has_data = my_n > 0 and school.portal_submissions.exists() and school.representatives.exists()
     visit = SchoolVisit.objects.filter(school=school).first()
     current = visit.visit_date if (visit and visit.visit_date in days) else None
 
@@ -353,8 +354,8 @@ def portal_booking(request):
         error = ""
         if not by_name or not by_phone:
             error = "اكتب اسم من يحجز ورقم هاتفه."
-        elif my_n == 0:
-            error = "أدخل بيانات معلمي الصف الثاني عشر أولًا من صفحة «بيانات المعلمين والممثلين»."
+        elif not has_data:
+            error = "أكمل بيانات الممثلين ومعلمي الصف الثاني عشر واحفظها أولًا من صفحة «بيانات المعلمين والممثلين»، ثم احجز."
         elif day not in days or day <= today:
             error = "اختر يومًا متاحًا من الأيام المعروضة."
         if not error:
@@ -405,15 +406,18 @@ def portal_booking(request):
             status = "small"
         else:
             status = "free"
+        if status == "free" and not has_data:
+            status = "nodata"
         cells.append(dict(day=d, name=WEEKDAY_NAMES[d.weekday()], status=status,
-                          left_s=max(left_s, 0), left_t=max(left_t, 0)))
+                          left_s=max(left_s, 0), left_t=max(left_t, 0),
+                          booked=[(sc.name, n) for sc, n in l["schools"] if sc.pk != school.pk]))
     weeks = []
     for c in cells:
         key = c["day"] - datetime.timedelta(days=(c["day"].weekday() + 1) % 7)  # بداية الأسبوع (الأحد)
         if not weeks or weeks[-1]["start"] != key:
             weeks.append({"start": key, "cells": []})
         weeks[-1]["cells"].append(c)
-    ctx.update(weeks=weeks, current=current, my_n=my_n,
+    ctx.update(weeks=weeks, current=current, my_n=my_n, has_data=has_data,
                booked_at=visit.booked_at if (visit and current) else None, booked_by=visit.booked_by if visit else "",
                current_name=WEEKDAY_NAMES[current.weekday()] if current else "",
                old_visit=visit.visit_date if (visit and not current) else None,

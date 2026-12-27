@@ -9,7 +9,7 @@
     .week { margin-top: 12px; }
     .week h3 { margin: 0 0 8px; font-size: 14px; color: var(--muted); }
     .days { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
-    .day { position: relative; border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; background: #fff; display: grid; gap: 3px; text-align: right; font-family: inherit; color: var(--ink); }
+    .day { position: relative; border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px; background: #fff; display: grid; align-content: start; gap: 3px; text-align: right; font-family: inherit; color: var(--ink); }
     .day input { position: absolute; opacity: 0; pointer-events: none; }
     .day .d { font-weight: bold; font-size: 15.5px; }
     .day .s { font-size: 12.5px; color: var(--muted); }
@@ -23,6 +23,9 @@
     .mine .tag { background: #22c55e; color: #fff; }
     .full .tag, .past .tag { background: #e2e8f0; color: #64748b; }
     .small .tag { background: #fef3c7; color: #92400e; }
+    .nodata .tag { background: #e0f5f6; color: #0e5e72; }
+    .bk-list { list-style: none; margin: 6px 0 0; padding: 6px 0 0; border-top: 1px dashed #cbd5e1; display: grid; gap: 3px; font-size: 12.5px; color: #475569; }
+    .bk-list b { color: #0e5e72; font-weight: bold; white-space: nowrap; }
     .who { display: grid; grid-template-columns: 1fr 1fr auto; gap: 12px; align-items: end; }
     .closed { text-align: center; padding: 26px; }
     .closed strong { font-size: 18px; }
@@ -48,9 +51,9 @@
         <span>عدد معلمي الثاني عشر في مدرستكم: {{ my_n }}</span>
     </div>
     {% if window.note %}<p class="tip" style="margin-top:10px">📌 {{ window.note }}</p>{% endif %}
-    {% if my_n == 0 %}
-    <p class="msg msg-err" style="margin-top:12px">لم تُدخَل بيانات معلمي الصف الثاني عشر بعد. أدخلها أولًا من صفحة
-        <a href="{% url 'school_portal_data' %}?school={{ school.pk }}">بيانات المعلمين والممثلين</a>، ثم عد للحجز.</p>
+    {% if not has_data %}
+    <div class="msg msg-err" style="margin-top:12px">⚠ الحجز يتطلب أولًا تعبئة بيانات ممثلي المدرسة ومعلمي الصف الثاني عشر وحفظها.
+        <a class="btn btn-main" style="display:inline-block;margin-top:8px;text-decoration:none" href="{% url 'school_portal_data' %}?school={{ school.pk }}">👩‍🏫 تعبئة البيانات الآن</a></div>
     {% endif %}
 </div>
 
@@ -62,7 +65,7 @@
 </div>
 {% endif %}
 
-{% if state == "open" and my_n %}
+{% if state == "open" %}
 <form method="post" class="card">
     {% csrf_token %}
     <input type="hidden" name="school" value="{{ school.pk }}">
@@ -80,7 +83,9 @@
                 {% elif c.status == "free" %}<span class="tag">متاح</span><span class="s">مدارس متبقية: {{ c.left_s }} · معلمون: {{ c.left_t }}</span>
                 {% elif c.status == "full" %}<span class="tag">مكتمل</span>
                 {% elif c.status == "small" %}<span class="tag">لا يتسع</span><span class="s">المتبقي {{ c.left_t }} معلمًا</span>
+                {% elif c.status == "nodata" %}<span class="tag">متاح</span><span class="s">مدارس متبقية: {{ c.left_s }} · معلمون: {{ c.left_t }}</span>
                 {% else %}<span class="tag">انتهى</span>{% endif %}
+                {% if c.booked %}<ul class="bk-list">{% for n, t in c.booked %}<li>🏫 {{ n }} <b>({{ t }} معلم)</b></li>{% endfor %}</ul>{% endif %}
             </label>
             {% endfor %}
         </div>
@@ -88,11 +93,13 @@
     {% empty %}
     <p class="tip">لا توجد أيام ضمن الفترة المحددة.</p>
     {% endfor %}
+    {% if has_data %}
     <div class="who" style="margin-top:16px">
         <label class="f">اسم من يحجز<input name="by_name" value="{{ by_name }}" required></label>
         <label class="f">رقم الهاتف<input name="by_phone" value="{{ by_phone }}" inputmode="tel" dir="ltr" required></label>
         <button class="btn btn-main" type="submit">{% if current %}تغيير الموعد{% else %}تأكيد الحجز{% endif %}</button>
     </div>
+    {% endif %}
 </form>
 {% endif %}
 {% endif %}
