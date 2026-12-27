@@ -100,6 +100,26 @@
         </div>
     </div>
 
+    <div class="panel">
+        <h2 style="margin-top:0">🔔 تغييرات المواعيد وتنبيه المدارس</h2>
+        <p class="tip">عند كل حجز أو تغيير موعد يُرسل النظام تلقائيًا تنبيهًا إلى بريد المدرسة وبريد ممثليها. ولإبلاغ الممثلين على هواتفهم اضغط زر واتساب بجانب اسم الممثل، فتُفتح رسالة جاهزة بالتفاصيل لإرسالها.</p>
+        {% if changes %}
+        <table class="bk">
+            <tr><th>الوقت</th><th>المدرسة</th><th>الموعد</th><th>بواسطة</th><th>البريد</th><th>إبلاغ الممثلين (واتساب)</th></tr>
+            {% for c in changes %}
+            <tr>
+                <td>{{ c.ch.at|date:"d/m H:i" }}</td>
+                <td>{{ c.ch.school.name }}<br><span class="muted" style="font-size:12px">{{ c.ch.school.get_team_display }}</span></td>
+                <td>{% if c.old %}<span class="muted" style="text-decoration:line-through">{{ c.old }}</span><br>{% endif %}<strong>{{ c.new }}</strong></td>
+                <td>{{ c.ch.by_name }}<br><span class="muted" style="font-size:12px">{{ c.ch.by_phone }}{% if c.ch.ip %} · {{ c.ch.ip }}{% endif %}</span></td>
+                <td style="font-size:12px">{% if c.ch.email_status == "sent" %}✔ أُرسل{% elif c.ch.email_status == "failed" %}<span style="color:#b42318">✖ تعذّر الإرسال</span>{% elif c.ch.email_status == "off" %}<span style="color:#b54708">البريد غير مفعّل</span>{% elif c.ch.email_status == "noaddr" %}<span style="color:#b54708">لا يوجد بريد</span>{% else %}جارٍ…{% endif %}</td>
+                <td>{% for w in c.wa %}<a class="mini" style="display:inline-block;margin:2px;text-decoration:none" href="{{ w.url }}" target="_blank" rel="noopener">💬 {{ w.name }}</a>{% empty %}<span class="muted">لا أرقام</span>{% endfor %}</td>
+            </tr>
+            {% endfor %}
+        </table>
+        {% else %}<p class="tip">لا توجد حجوزات أو تغييرات بعد.</p>{% endif %}
+    </div>
+
     {% for t in teams %}
     <div class="panel">
         <div class="team-h">

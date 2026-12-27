@@ -99,6 +99,7 @@
         <label class="f">اسم من يحجز<input name="by_name" value="{{ by_name }}" required></label>
         <label class="f">رقم الهاتف<input name="by_phone" value="{{ by_phone }}" inputmode="tel" dir="ltr" required></label>
         <button class="btn btn-main" type="submit">{% if current %}تغيير الموعد{% else %}تأكيد الحجز{% endif %}</button>
+        <p class="tip" style="margin-top:8px">🔔 عند الحجز أو تغيير الموعد يصل تنبيه تلقائي إلى بريد المدرسة وبريد ممثليها، ويُبلَّغ الممثلون على هواتفهم.</p>
     </div>
     {% endif %}
 </form>

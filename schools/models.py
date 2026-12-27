@@ -327,3 +327,25 @@ class SchoolDataSubmission(models.Model):
 
     def __str__(self):
         return f"{self.school} – {self.submitted_at:%Y-%m-%d %H:%M}"
+
+
+class BookingChange(models.Model):
+    """سجل كل حجز أو تغيير لموعد الفحص من بوابة المدارس، مع حالة تنبيه المدرسة."""
+
+    school = models.ForeignKey(School, verbose_name="المدرسة", on_delete=models.CASCADE, related_name="booking_changes")
+    at = models.DateTimeField("الوقت", auto_now_add=True)
+    old_date = models.DateField("الموعد السابق", null=True, blank=True)
+    new_date = models.DateField("الموعد الجديد")
+    by_name = models.CharField("اسم من حجز", max_length=200, blank=True)
+    by_phone = models.CharField("هاتف من حجز", max_length=30, blank=True)
+    ip = models.CharField("عنوان الجهاز", max_length=64, blank=True)
+    emailed_to = models.TextField("أُرسل التنبيه إلى", blank=True)
+    email_status = models.CharField("حالة البريد", max_length=20, default="pending")  # pending/sent/failed/off
+
+    class Meta:
+        verbose_name = "تغيير موعد فحص"
+        verbose_name_plural = "تغييرات مواعيد الفحص"
+        ordering = ["-at"]
+
+    def __str__(self):
+        return f"{self.school} – {self.new_date}"

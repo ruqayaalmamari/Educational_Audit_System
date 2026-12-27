@@ -25,7 +25,7 @@ from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import BookingWindow, School, SchoolDataSubmission, SchoolRepresentative, SchoolVisit, TeacherRoster
+from .models import BookingChange, BookingWindow, School, SchoolDataSubmission, SchoolRepresentative, SchoolVisit, TeacherRoster
 from .roster import FAMILY_LABELS, family_for_subject
 
 WEEKDAY_NAMES = {6: "الأحد", 0: "الاثنين", 1: "الثلاثاء", 2: "الأربعاء", 3: "الخميس", 4: "الجمعة", 5: "السبت"}
@@ -328,6 +328,91 @@ def booking_state(win, today=None):
     return "open", ""
 
 
+# ---------------- تنبيه المدرسة عند حجز أو تغيير الموعد ----------------
+def _fmt_day(d):
+    return f"{WEEKDAY_NAMES[d.weekday()]} {d:%d/%m/%Y}" if d else "—"
+
+
+def change_message(ch):
+    school = ch.school
+    lines = [
+        f"تنبيه من نظام الفحص والتدقيق – بوابة المدارس",
+        f"",
+        f"المدرسة: {school.name}" + (f" (رمز {school.code})" if school.code else ""),
+        f"الفريق المشرف: {school.get_team_display()}",
+    ]
+    if ch.old_date:
+        lines += [f"تم تغيير موعد الفحص من: {_fmt_day(ch.old_date)}", f"إلى: {_fmt_day(ch.new_date)}"]
+    else:
+        lines += [f"تم حجز موعد الفحص يوم: {_fmt_day(ch.new_date)}"]
+    lines += [
+        f"بواسطة: {ch.by_name} – هاتف {ch.by_phone}",
+        f"وقت العملية: {timezone.localtime(ch.at):%d/%m/%Y %H:%M}",
+        "",
+        "إذا لم تقم المدرسة بهذا الإجراء فيُرجى التواصل فورًا مع فريق الفحص والتدقيق.",
+    ]
+    return "\n".join(lines)
+
+
+def _recipients(school):
+    out = []
+    for e in [school.email] + [r.email for r in school.representatives.all()]:
+        e = (e or "").strip()
+        if e and e.lower() not in [x.lower() for x in out]:
+            out.append(e)
+    return out
+
+
+def _send_change_email(ch_id):
+    """يُرسل في خيط منفصل حتى لا تنتظر صفحة الحجز خادم البريد."""
+    from django.db import close_old_connections
+    close_old_connections()
+    try:
+        ch = BookingChange.objects.select_related("school").get(pk=ch_id)
+        to = _recipients(ch.school)
+        from dashboard.school_send import email_configured
+        if not to or not email_configured():
+            ch.email_status = "off" if to else "noaddr"
+            ch.emailed_to = ", ".join(to)
+            ch.save(update_fields=["email_status", "emailed_to"])
+            return
+        from django.core.mail import EmailMessage
+        subject = ("تغيير موعد الفحص" if ch.old_date else "حجز موعد الفحص") + f" – {ch.school.name}"
+        EmailMessage(subject, change_message(ch), None, to).send()
+        ch.email_status, ch.emailed_to = "sent", ", ".join(to)
+        ch.save(update_fields=["email_status", "emailed_to"])
+    except Exception:  # noqa: BLE001
+        try:
+            BookingChange.objects.filter(pk=ch_id).update(email_status="failed")
+        except Exception:  # noqa: BLE001
+            pass
+    finally:
+        close_old_connections()
+
+
+def notify_change(request, school, old_date, new_date, by_name, by_phone):
+    ip = (request.META.get("HTTP_CF_CONNECTING_IP") or request.META.get("HTTP_X_FORWARDED_FOR", "").split(",")[0]
+          or request.META.get("REMOTE_ADDR", ""))[:64]
+    ch = BookingChange.objects.create(school=school, old_date=old_date, new_date=new_date,
+                                      by_name=by_name, by_phone=by_phone, ip=ip)
+    import threading
+    threading.Thread(target=_send_change_email, args=(ch.pk,), daemon=True).start()
+    return _recipients(school)
+
+
+def wa_links(ch):
+    """روابط واتساب جاهزة لكل ممثل (تُفتح بضغطة من صفحة الإعدادات)."""
+    from urllib.parse import quote
+    from dashboard.school_send import wa_number
+    text = quote(change_message(ch))
+    out = []
+    for r in ch.school.representatives.all():
+        n = wa_number(r.phone)
+        if n:
+            out.append(dict(name=r.name, phone=r.phone, url=f"https://wa.me/{n}?text={text}"))
+    return out
+
+
 def portal_booking(request):
     win = BookingWindow.current()
     school = _school_from(request)
@@ -369,6 +454,7 @@ def portal_booking(request):
                     error = (f"لا يتسع هذا اليوم لعدد معلمي مدرستكم ({my_n}): "
                              f"المتبقي {max(win.max_teachers - used_t, 0)} معلمًا فقط. اختر يومًا آخر.")
                 else:
+                    old_date = visit.visit_date if visit else None
                     v, _ = SchoolVisit.objects.update_or_create(
                         school=school,
                         defaults=dict(team=school.team, visit_date=day, booked_at=timezone.now(),
@@ -385,6 +471,10 @@ def portal_booking(request):
             except Exception:  # noqa: BLE001
                 pass
             messages.success(request, f"تم حجز موعد الفحص لمدرسة {school.name} يوم {WEEKDAY_NAMES[day.weekday()]} {day:%d/%m/%Y}.")
+            if old_date != day:
+                to = notify_change(request, school, old_date, day, by_name, by_phone)
+                if to:
+                    messages.info(request, "📧 أُرسل تنبيه بالموعد إلى بريد المدرسة وبريد ممثليها: " + "، ".join(to))
         return redirect(reverse("school_portal_booking") + f"?school={school.pk}")
 
     load = day_load(school.team, days)
@@ -481,12 +571,15 @@ def portal_admin(request):
     for s in subs:
         last = s.portal_submissions.first()
         last_subs.append(dict(school=s, last=last, count=s.n))
+    changes = []
+    for ch in BookingChange.objects.select_related("school").prefetch_related("school__representatives")[:40]:
+        changes.append(dict(ch=ch, wa=wa_links(ch), old=_fmt_day(ch.old_date) if ch.old_date else "", new=_fmt_day(ch.new_date)))
     host = request.get_host()
     local = host.split(":")[0] in ("127.0.0.1", "localhost")
     base = ("http://" if local else "https://") + host  # النفق الآمن يمرّر الطلب بـ http داخليًا
     return render(request, "dashboard/school_portal/admin.html", {
         "win": win, "weekday_choices": [(d, WEEKDAY_NAMES[d]) for d in [6, 0, 1, 2, 3, 4, 5]],
-        "days_count": len(days), "teams": teams, "subs": last_subs,
+        "days_count": len(days), "teams": teams, "subs": last_subs, "changes": changes,
         "total_schools": School.objects.count(),
         "links": {
             "home": base + reverse("school_portal"),
