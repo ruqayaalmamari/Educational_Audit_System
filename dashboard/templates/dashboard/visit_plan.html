@@ -84,6 +84,31 @@
         .vp-cal-hd { text-align: center; font-size: 13px; font-weight: bold; color: #64748b; padding: 2px 0; }
         .vp-cell { background: #eef1f4; border: 1px solid #dfe5eb; border-radius: 12px; padding: 8px; min-height: 96px; display: flex; flex-direction: column; gap: 5px; scroll-margin-top: 90px; }
         .vp-cell.empty { background: #f5f7f9; border-style: dashed; min-height: 0; }
+        .vp-cell.inwin { background: #eaf7f3; border-color: #9fd8c7; }
+        .vp-cell.empty.inwin { min-height: 96px; border-style: dashed; }
+        .vp-cell.drop-on { outline: 3px dashed #0f7f86; outline-offset: -3px; background: #dff3f5; }
+        .vp-chip[draggable="true"] { cursor: grab; }
+        .vp-chip.dragging { opacity: .45; }
+        .vp-win { background: #fff; border: 1px solid #dfe5eb; border-radius: 14px; padding: 14px 16px; margin: 12px 0; }
+        .vp-win-h { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .vp-win-h h2 { margin: 0; font-size: 17px; color: #0a2740; margin-inline-end: 6px; }
+        .vp-win-chip { background: #eef6f8; color: #0e5e72; border-radius: 999px; padding: 4px 12px; font-size: 13px; }
+        .vp-win-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 10px; }
+        .vp-win-f { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-end; }
+        .vp-win-f label { display: flex; flex-direction: column; font-size: 12.5px; font-weight: bold; color: #475569; gap: 3px; }
+        .vp-win-f input { font: inherit; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 8px; }
+        .vp-wbtn { font: inherit; font-size: 13.5px; font-weight: bold; border: 1px solid #0f7f86; color: #0f7f86; background: #fff; border-radius: 9px; padding: 7px 14px; cursor: pointer; text-decoration: none; }
+        .vp-wbtn-main { background: #0f7f86; color: #fff; }
+        .vp-win-tip { font-size: 12.5px; color: #64748b; margin: 8px 0 0; }
+        .vp-prop { margin-top: 12px; border-top: 1px dashed #cbd5e1; padding-top: 10px; }
+        .vp-prop h3 { margin: 0; font-size: 15px; color: #0a2740; }
+        .vp-prop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; margin-top: 8px; }
+        .vp-prop-d { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 8px; }
+        .vp-prop-dh { display: flex; justify-content: space-between; gap: 6px; font-size: 13px; margin-bottom: 4px; }
+        .vp-prop-dh span { color: #0f7f86; font-weight: bold; font-size: 12px; }
+        .vp-prop-s { font-size: 12.5px; padding: 3px 6px; border-radius: 6px; background: #fff; border: 1px solid #e2e8f0; margin-top: 3px; }
+        .vp-prop-s.k-booked { border-color: #9fd8c7; } .vp-prop-s.k-done { border-color: #bbf7d0; color: #166534; }
+        .vp-prop-s small { color: #64748b; }
         .vp-cell.today { border: 2px solid #0f7f86; box-shadow: 0 6px 16px rgba(15,127,134,.15); }
         .vp-cell-h { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: #64748b; }
         .vp-cell-h b { font-size: 15px; color: #0a2740; }
@@ -212,6 +237,50 @@
     <p class="vp-ro">👁 عرض فقط — إضافة المدارس وتعديلها وحذفها من صلاحيات المقرر ورئيس الفريق والمشرف العام.</p>
     {% endif %}
 
+    <section class="vp-win" id="win">
+        <div class="vp-win-h">
+            <h2>🗓️ فترة الفحص والتدقيق</h2>
+            {% if winfo.days %}
+            <span class="vp-win-chip">من <b>{{ winfo.win.start_date|date:"d/m/Y" }}</b> إلى <b>{{ winfo.win.end_date|date:"d/m/Y" }}</b></span>
+            <span class="vp-win-chip"><b>{{ winfo.days|length }}</b> أيام عمل{% if winfo.future|length != winfo.days|length %} (متبقٍّ {{ winfo.future|length }}){% endif %}</span>
+            <span class="vp-win-chip">سقف اليوم: <b>{{ winfo.caps.max_schools }}</b> مدارس و<b>{{ winfo.caps.max_teachers }}</b> معلمًا</span>
+            {% else %}<span class="vp-win-chip">لم تُحدَّد فترة الفحص بعد.</span>{% endif %}
+        </div>
+        <div class="vp-win-row">
+            {% if can_set_window %}
+            <form method="post" class="vp-win-f">{% csrf_token %}<input type="hidden" name="action" value="window">
+                <label>بداية الفحص<input type="date" name="start_date" value="{{ winfo.win.start_date|date:'Y-m-d' }}" required></label>
+                <label>عدد أيام العمل<input type="number" name="n_days" min="1" max="60" value="{{ winfo.days|length|default:10 }}" style="width:80px"></label>
+                <button type="submit" class="vp-wbtn">💾 حفظ الفترة</button>
+            </form>
+            {% endif %}
+            {% if can_edit and winfo.future %}
+            <a class="vp-wbtn vp-wbtn-main" href="?propose=1#prop">⚖️ اقتراح توزيع متوازن للمدارس</a>
+            {% endif %}
+        </div>
+        <p class="vp-win-tip">الفترة واحدة لجميع الفرق، وتُحتسب أيام العمل (الأحد – الخميس) دون العطل المستثناة.{% if can_edit %} لنقل مدرسة إلى يوم آخر اسحب بطاقتها في التقويم الأسبوعي وأفلتها في اليوم المطلوب.{% endif %}</p>
+
+        {% if proposal %}
+        <div class="vp-prop" id="prop">
+            <h3>⚖️ التوزيع المقترح ({{ proposal.changed }} مدرسة ستُنقل)</h3>
+            <p class="vp-win-tip">الأكثر معلمين أولًا، وكل مدرسة على اليوم الأقل معلمين ما دام لم يبلغ سقف المدارس. تبقى في مكانها المدارس المنجزة والمدارس التي حجزت موعدها بنفسها.</p>
+            <div class="vp-prop-grid">
+                {% for d in proposal.days %}
+                <div class="vp-prop-d">
+                    <div class="vp-prop-dh"><b>{{ d.weekday }} {{ d.date|date:"j/n" }}</b><span>{{ d.n }} مدارس · {{ d.t }} معلمًا</span></div>
+                    {% for sc, n, kind in d.schools %}<div class="vp-prop-s k-{{ kind }}">{{ sc.name }} <small>({{ n }}){% if kind == "booked" %} · حجزتها المدرسة{% elif kind == "done" %} · منجزة{% endif %}</small></div>{% empty %}<div class="vp-prop-s" style="color:#94a3b8">—</div>{% endfor %}
+                </div>
+                {% endfor %}
+            </div>
+            <form method="post" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap" onsubmit="return confirm('تطبيق التوزيع المقترح على خطة الفريق؟ تُرسَل تنبيهات للمدارس التي تغيّر موعدها القادم.');">
+                {% csrf_token %}<input type="hidden" name="action" value="apply_plan">
+                <button type="submit" class="vp-wbtn vp-wbtn-main">✔ تطبيق التوزيع على الخطة</button>
+                <a class="vp-wbtn" href="{{ request.path }}">إلغاء</a>
+            </form>
+        </div>
+        {% endif %}
+    </section>
+
     <div class="vp-tools">
         <a class="vp-stu" href="{% url 'school_students' team_id %}">👨‍🎓 طلبة المدارس{% if students_total %} <b>{{ students_total }}</b>{% endif %}</a>
         {% if summary.has_plan %}<a class="vp-stu vp-xls" href="?export=xlsx" title="تصدير الخطة بجميع أيامها إلى ملف Excel">📥 تصدير الخطة (Excel)</a>{% endif %}
@@ -252,13 +321,13 @@
             {% for w in week_cols %}<div class="vp-cal-hd">{{ w }}</div>{% endfor %}
             {% for wk in weeks %}{% for c in wk.cells %}{% with d=c.day %}
             {% if d %}
-            <div class="vp-cell{% if d.is_today %} today{% elif d.is_past %} past{% endif %}" id="c{{ d.date|date:'md' }}">
+            <div class="vp-cell{% if d.is_today %} today{% elif d.is_past %} past{% endif %}{% if d.date in win_days %} inwin{% endif %}" id="c{{ d.date|date:'md' }}" data-date="{{ d.date|date:'Y-m-d' }}">
                 <div class="vp-cell-h"><span class="wd">{{ d.weekday }}</span><b>{{ d.date|date:"j/n" }}</b>{% if d.is_today %}<em>اليوم</em>{% endif %}<span class="cnt" title="المنجز من مدارس اليوم">{{ d.done }}/{{ d.items|length }}</span></div>
                 {% if d.locations %}<div class="vp-loc" title="{{ d.locations|join:' · ' }}">📍 {{ d.locations|join:" · " }}</div>{% endif %}
-                {% for i in d.items %}<button type="button" class="vp-chip s-{{ i.status }}" data-v="{{ i.visit.id }}" title="{{ i.school.name }} – {{ i.status_label }}">{% if i.status == 'done' %}✔{% elif i.status == 'today' %}⏳{% elif i.status == 'late' %}⚠{% endif %}<span>{{ i.school.name }}</span></button>{% endfor %}
+                {% for i in d.items %}<button type="button" class="vp-chip s-{{ i.status }}" data-v="{{ i.visit.id }}"{% if can_edit and i.status != 'done' %} draggable="true"{% endif %} title="{{ i.school.name }} – {{ i.status_label }}">{% if i.status == 'done' %}✔{% elif i.status == 'today' %}⏳{% elif i.status == 'late' %}⚠{% endif %}<span>{{ i.school.name }}</span></button>{% endfor %}
             </div>
             {% else %}
-            <div class="vp-cell empty"><div class="vp-cell-h"><b>{{ c.date|date:"j/n" }}</b></div></div>
+            <div class="vp-cell empty{% if c.date in win_days %} inwin{% endif %}" data-date="{{ c.date|date:'Y-m-d' }}"><div class="vp-cell-h"><b>{{ c.date|date:"j/n" }}</b>{% if c.date in win_days %}<span class="cnt" style="color:#64748b">0</span>{% endif %}</div></div>
             {% endif %}
             {% endwith %}{% endfor %}{% endfor %}
         </div>
@@ -377,6 +446,29 @@
     });
     var m = /^#v(\d+)$/.exec(location.hash);
     if (m) openVisit(m[1]);
+
+    // سحب بطاقة المدرسة إلى يوم آخر
+    {% if can_edit %}
+    var csrf = (document.querySelector("input[name=csrfmiddlewaretoken]") || {}).value || "";
+    var dragId = null;
+    document.querySelectorAll('.vp-chip[draggable="true"]').forEach(function (c) {
+        c.addEventListener("dragstart", function (e) { dragId = c.getAttribute("data-v"); c.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", dragId); });
+        c.addEventListener("dragend", function () { c.classList.remove("dragging"); document.querySelectorAll(".drop-on").forEach(function (x) { x.classList.remove("drop-on"); }); });
+    });
+    document.querySelectorAll(".vp-cell[data-date]").forEach(function (cell) {
+        cell.addEventListener("dragover", function (e) { if (dragId) { e.preventDefault(); cell.classList.add("drop-on"); } });
+        cell.addEventListener("dragleave", function () { cell.classList.remove("drop-on"); });
+        cell.addEventListener("drop", function (e) {
+            e.preventDefault(); cell.classList.remove("drop-on");
+            var id = dragId; dragId = null; if (!id) return;
+            var fd = new FormData(); fd.append("action", "move"); fd.append("visit_id", id); fd.append("visit_date", cell.getAttribute("data-date"));
+            fetch(location.pathname, { method: "POST", body: fd, headers: { "X-CSRFToken": csrf }, credentials: "same-origin" })
+                .then(function (r) { return r.json(); })
+                .then(function (j) { if (j.ok) location.reload(); else alert(j.error || "تعذّر النقل"); })
+                .catch(function () { alert("تعذّر النقل. حاول مرة أخرى."); });
+        });
+    });
+    {% endif %}
 })();
 </script>
 </body>

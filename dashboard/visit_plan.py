@@ -104,6 +104,72 @@ def today_school_ids(team_id, today=None):
     return set(SchoolVisit.objects.filter(team=team_id, visit_date=today).values_list("school_id", flat=True))
 
 
+def can_set_window(user):
+    """تحديد فترة الفحص (للجميع): مدير النظام والمشرف العام."""
+    if user.is_superuser:
+        return True
+    m = _member(user)
+    return bool(m and m.role == "supervisor")
+
+
+def window_info(team_id, today=None):
+    """فترة الفحص المحددة في بوابة المدارس وأيامها وسقف اليوم لهذا الفريق."""
+    from schools.models import BookingWindow
+    from schools.portal import _days, team_caps
+
+    today = today or timezone.localdate()
+    win = BookingWindow.current()
+    days = _days(win)
+    return {"win": win, "days": days, "future": [d for d in days if d > today],
+            "caps": team_caps(team_id, len(days)) if days else None}
+
+
+def propose_distribution(team_id, today=None):
+    """توزيع متوازن مقترح لمدارس الفريق على أيام الفترة القادمة.
+    - تبقى في مكانها: المدارس المنجزة (لها استمارات)، والمدارس التي حجزت موعدها بنفسها داخل الفترة.
+    - تُوزَّع البقية: الأكثر معلمين أولًا، كلٌّ على اليوم الأقل معلمين ما دام لم يبلغ سقف المدارس."""
+    from django.db.models import Count
+
+    from forms_library.models import PhysicsAudit
+    from schools.models import School, SchoolVisit, TeacherRoster
+
+    info = window_info(team_id, today)
+    days = info["future"]
+    if not days:
+        return info, [], {}
+    cap = info["caps"]["max_schools"]
+    counts = dict(TeacherRoster.objects.filter(school__team=team_id, reserve=False, excluded=False)
+                  .values_list("school").annotate(n=Count("id")))
+    done = set(PhysicsAudit.objects.filter(team=team_id).exclude(school=None).values_list("school_id", flat=True))
+    visits = {v.school_id: v for v in SchoolVisit.objects.filter(team=team_id)}
+    load = {d: {"n": 0, "t": 0, "schools": []} for d in days}
+    moves = []
+    for school in School.objects.filter(team=team_id).order_by("name"):
+        v = visits.get(school.pk)
+        n = counts.get(school.pk, 0)
+        if school.pk in done:
+            if v and v.visit_date in load:
+                load[v.visit_date]["n"] += 1
+                load[v.visit_date]["t"] += n
+                load[v.visit_date]["schools"].append((school, n, "done"))
+            continue
+        if v and v.booked_at and v.visit_date in load:  # حجزتها المدرسة بنفسها
+            load[v.visit_date]["n"] += 1
+            load[v.visit_date]["t"] += n
+            load[v.visit_date]["schools"].append((school, n, "booked"))
+            continue
+        moves.append({"school": school, "n": n, "old": v.visit_date if v else None})
+    moves.sort(key=lambda m: (-m["n"], m["school"].name))
+    for m in moves:
+        free = [d for d in days if load[d]["n"] < cap] or days
+        d = min(free, key=lambda x: (load[x]["t"], load[x]["n"], x))
+        m["new"] = d
+        load[d]["n"] += 1
+        load[d]["t"] += m["n"]
+        load[d]["schools"].append((m["school"], m["n"], "new"))
+    return info, moves, load
+
+
 @login_required(login_url="/login/")
 def visit_plan(request, team_id):
     from schools.models import SchoolVisit
@@ -159,7 +225,17 @@ def visit_plan(request, team_id):
             i["tcov"] = tcov.get(i["school"].id)
             i["students"] = scount.get(i["school"].id, 0)
             i["students_new"] = ncount.get(i["school"].id, 0)
-    weeks, week_cols = _calendar_weeks(days)
+    winfo = window_info(team_id, today)
+    proposal = None
+    if can_edit and request.GET.get("propose") == "1":
+        _, moves, pload = propose_distribution(team_id, today)
+        proposal = {
+            "moves": moves,
+            "changed": sum(1 for m in moves if m["old"] != m["new"]),
+            "days": [{"date": d, "weekday": WEEKDAYS[d.weekday()], "n": pload[d]["n"], "t": pload[d]["t"],
+                      "schools": pload[d]["schools"]} for d in winfo["future"]],
+        }
+    weeks, week_cols = _calendar_weeks(days, extra=winfo["days"])
     if request.GET.get("export") == "xlsx":
         from .visit_plan_export import export_plan_xlsx
 
@@ -180,6 +256,10 @@ def visit_plan(request, team_id):
         },
         "summary": summary,
         "can_edit": can_edit,
+        "can_set_window": can_set_window(request.user),
+        "winfo": winfo,
+        "win_days": set(winfo["days"]),
+        "proposal": proposal,
         "today": today,
         "free_schools": _free_schools(team_id) if can_edit else [],
         "type_choices": ["حكومي", "خاص"],
@@ -216,11 +296,11 @@ def _school_subjects(team_id, school_ids):
     return res
 
 
-def _calendar_weeks(days):
+def _calendar_weeks(days, extra=()):
     """تجميع أيام الخطة في أسابيع (الأحد–الخميس، وتُضاف الجمعة/السبت إن وُجدت فيها زيارات) للعرض التقويمي."""
     from datetime import timedelta
 
-    if not days:
+    if not days and not extra:
         return [], []
     # ترتيب أيام الأسبوع العماني: الأحد أولًا (weekday: الأحد=6)
     order = [6, 0, 1, 2, 3, 4, 5]
@@ -228,8 +308,7 @@ def _calendar_weeks(days):
     cols = [w for w in order if w in (6, 0, 1, 2, 3) or w in used]
     by_date = {d["date"]: d for d in days}
     weeks = {}
-    for d in days:
-        dt = d["date"]
+    for dt in [d["date"] for d in days] + list(extra):
         start = dt - timedelta(days=(dt.weekday() + 1) % 7)  # الأحد بداية الأسبوع
         weeks.setdefault(start, None)
     out = []
@@ -266,6 +345,13 @@ def _handle_post(request, team_id):
 
     action = request.POST.get("action", "update")
     back = request.path
+
+    if action == "window":
+        return _set_window(request, team_id, back)
+    if action == "apply_plan":
+        return _apply_plan(request, team_id, back)
+    if action == "move":
+        return _move_visit(request, team_id)
 
     if action == "add":
         visit_date = _parse_date(request.POST.get("visit_date"))
@@ -370,3 +456,104 @@ def _handle_post(request, team_id):
         except Exception:  # noqa: BLE001
             pass
     return redirect(back + f"#v{visit.pk}")
+
+
+# ---------------------------------------------------------------- فترة الفحص والتوزيع والسحب
+def _set_window(request, team_id, back):
+    """بداية الفحص + عدد أيام العمل ← نهاية الفترة (تُتخطّى العطل والأيام غير المحددة)."""
+    from datetime import timedelta
+
+    from schools.models import BookingWindow
+
+    from .audit import log_action
+
+    if not can_set_window(request.user):
+        raise PermissionDenied("تحديد فترة الفحص لمدير النظام والمشرف العام")
+    win = BookingWindow.current()
+    start = _parse_date(request.POST.get("start_date"))
+    try:
+        n = max(1, min(60, int(request.POST.get("n_days", "10"))))
+    except ValueError:
+        n = 10
+    if not start:
+        messages.error(request, "اختر تاريخ بداية الفحص.")
+        return redirect(back)
+    if not win.weekdays:
+        win.weekdays = [6, 0, 1, 2, 3]  # الأحد – الخميس
+    closed, wd = win.closed_set(), set(win.weekdays)
+    d, got, end = start, 0, start
+    while got < n and d < start + timedelta(days=400):
+        if d.weekday() in wd and d not in closed:
+            got += 1
+            end = d
+        d += timedelta(days=1)
+    win.start_date, win.end_date = start, end
+    win.save()
+    log_action("update", target_type="فترة الفحص", description=f"{start} → {end} ({n} أيام عمل)", team=team_id)
+    messages.success(request, f"فترة الفحص: من {start:%d/%m/%Y} إلى {end:%d/%m/%Y} ({n} أيام عمل) لجميع الفرق.")
+    return redirect(back)
+
+
+def _apply_plan(request, team_id, back):
+    from django.db import transaction
+
+    from schools.models import SchoolVisit
+
+    from .audit import log_action
+
+    _, moves, _ = propose_distribution(team_id)
+    changed = 0
+    notified = []
+    with transaction.atomic():
+        for m in moves:
+            if m["old"] == m["new"]:
+                continue
+            order = SchoolVisit.objects.filter(team=team_id, visit_date=m["new"]).count() + 1
+            SchoolVisit.objects.update_or_create(school=m["school"], defaults={"team": team_id, "visit_date": m["new"], "order": order})
+            changed += 1
+            if m["old"] and m["old"] > timezone.localdate():
+                notified.append(m)
+    # تنبيه المدارس التي كان لها موعد قادم فتغيّر
+    try:
+        from schools.portal import notify_change, staff_name
+        for m in notified:
+            notify_change(request, m["school"], m["old"], m["new"], staff_name(request.user), "")
+    except Exception:  # noqa: BLE001
+        pass
+    log_action("update", target_type="خطة الزيارات", description=f"توزيع متوازن: نُقلت {changed} مدرسة", team=team_id)
+    messages.success(request, f"⚖️ طُبّق التوزيع المتوازن: {changed} مدرسة وُزّعت على أيام الفحص."
+                     + (f" وأُرسل تنبيه لـ{len(notified)} مدرسة تغيّر موعدها القادم." if notified else ""))
+    return redirect(back)
+
+
+def _move_visit(request, team_id):
+    """سحب بطاقة المدرسة إلى يوم آخر في التقويم."""
+    from django.http import JsonResponse
+
+    from schools.models import SchoolVisit
+
+    from .audit import log_action
+
+    visit = get_object_or_404(SchoolVisit.objects.select_related("school"), pk=request.POST.get("visit_id"), team=team_id)
+    new_date = _parse_date(request.POST.get("visit_date"))
+    if not new_date:
+        return JsonResponse({"ok": False, "error": "تاريخ غير صحيح."}, status=400)
+    old = visit.visit_date
+    if old == new_date:
+        return JsonResponse({"ok": True, "same": True})
+    visit.visit_date = new_date
+    visit.order = SchoolVisit.objects.filter(team=team_id, visit_date=new_date).count() + 1
+    visit.save(update_fields=["visit_date", "order", "updated_at"])
+    log_action("update", target_type="خطة الزيارات", target_id=visit.pk,
+               description=f"{visit.school.name}: {old} ← {new_date} (سحب)", team=team_id)
+    to = []
+    try:
+        from schools.portal import notify_change, staff_name
+        to = notify_change(request, visit.school, old, new_date, staff_name(request.user), "")
+    except Exception:  # noqa: BLE001
+        pass
+    msg = f"نُقلت «{visit.school.name}» إلى {WEEKDAYS[new_date.weekday()]} {new_date:%d/%m/%Y}."
+    if to:
+        msg += " 📧 أُرسل تنبيه إلى بريد المدرسة وممثليها."
+    messages.success(request, msg)
+    return JsonResponse({"ok": True})
