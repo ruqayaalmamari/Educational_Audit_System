@@ -1,13 +1,29 @@
 {% comment %} اختيار المدرسة. المتغيرات: schools, school, target (اسم الرابط) {% endcomment %}
 <form class="card" method="get">
     <h2>🏫 اختر مدرستك</h2>
-    <div class="pick">
+    <div class="pick{% if school %} has-school{% endif %}{% if show_email and school %} has-email{% endif %}">
         <label class="f">اسم المدرسة
             <input list="school-list" id="school-search" placeholder="اكتب جزءًا من اسم المدرسة أو رمزها…" autocomplete="off"
                    value="{% if school %}{{ school.name }}{% endif %}">
         </label>
+        {% if school %}
+        <label class="f">رمز المدرسة
+            <input value="{{ school.code }}" readonly tabindex="-1" class="ro" dir="ltr">
+        </label>
+        {% endif %}
+        {% if show_email and school %}
+        <label class="f"><span>البريد الإلكتروني للمدرسة <b style="color:#dc2626">*</b></span>
+            <input type="email" name="school_email" form="data-form" value="{{ school_email|default:'' }}" dir="ltr" required placeholder="school@moe.om">
+        </label>
+        {% endif %}
         <button class="btn btn-main" type="submit">عرض</button>
     </div>
+    <style>
+        .pick.has-school { grid-template-columns: minmax(0, 2fr) 110px auto; }
+        .pick.has-email { grid-template-columns: minmax(0, 2fr) 110px minmax(0, 1.2fr) auto; }
+        .pick .ro { background: #f1f5f9; color: #0e5e72; font-weight: bold; text-align: center; }
+        @media (max-width: 760px) { .pick.has-school, .pick.has-email { grid-template-columns: 1fr; } }
+    </style>
     <input type="hidden" name="school" id="school-id" value="{% if school %}{{ school.pk }}{% endif %}">
     <datalist id="school-list">
         {% for s in schools %}<option value="{{ s.name }}" data-id="{{ s.id }}">{{ s.code }}</option>{% endfor %}

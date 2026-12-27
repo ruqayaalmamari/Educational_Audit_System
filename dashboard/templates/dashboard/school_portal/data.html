@@ -44,14 +44,6 @@
     <input type="hidden" name="school" value="{{ school.pk }}">
 
     <div class="card">
-        <h2>🏫 بيانات المدرسة</h2>
-        <div class="grid2">
-            <label class="f"><span>البريد الإلكتروني للمدرسة <b style="color:#dc2626">*</b></span>
-                <input type="email" name="school_email" value="{{ school_email|default:'' }}" dir="ltr" required placeholder="school@moe.om"></label>
-        </div>
-    </div>
-
-    <div class="card">
         <div class="bar"><h2>👥 ممثلو المدرسة</h2><span class="count" id="rep-count"></span></div>
         <p class="tip">من يتابع مع فريق الفحص والتدقيق. جميع الخانات إلزامية: الاسم ثلاثيًا، والهاتف ثمانية أرقام.</p>
         <div class="tbl-wrap">

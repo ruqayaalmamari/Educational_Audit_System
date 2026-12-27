@@ -166,7 +166,7 @@ def _parse_teacher(get, i, this_year):
 def portal_data(request):
     school = _school_from(request)
     subjects = subject_options()
-    ctx = _portal_ctx(school=school, subjects=subjects, active="data")
+    ctx = _portal_ctx(school=school, subjects=subjects, active="data", show_email=True)
     if not school:
         return render(request, "dashboard/school_portal/data.html", ctx)
     had_before = school.portal_submissions.exists()
