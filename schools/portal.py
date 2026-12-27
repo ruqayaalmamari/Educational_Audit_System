@@ -65,13 +65,27 @@ def teacher_count(school):
     return _active_rows(school).filter(excluded=False).count()
 
 
+ICT_LABEL = "تقنية المعلومات وتكنولوجيا الاتصالات (ICT)"
+
+
+def canonical_subject(text):
+    """اسم موحّد للمادة: يُحذف «أحادي»، وتبقى «ثنائي» مادة مستقلة، وتُوحَّد الصيغ المتعددة."""
+    text = re.sub(r"\s+", " ", str(text or "")).strip()
+    fam = family_for_subject(text)
+    if not fam:
+        return text
+    if "وطني" in text:
+        return "هذا وطني"
+    base = ICT_LABEL if fam == "ict" else FAMILY_LABELS.get(fam, text)
+    return base + (" ثنائي" if "ثنائي" in text else "")
+
+
 def subject_options():
-    """المواد التي لها استمارة فحص، كما تُكتب في الكشوف."""
-    names = set(FAMILY_LABELS.values()) | {"تقنية المعلومات وتكنولوجيا الاتصالات (ICT)"}
+    """المواد التي لها استمارة فحص، بأسماء موحّدة دون تكرار."""
+    names = {canonical_subject(n) for n in FAMILY_LABELS.values()} | {ICT_LABEL}
     for s in TeacherRoster.objects.values_list("subject", flat=True).distinct():
-        s = (s or "").strip()
         if s and family_for_subject(s):
-            names.add(s)
+            names.add(canonical_subject(s))
     return sorted(n for n in names if family_for_subject(n))
 
 
@@ -110,7 +124,7 @@ def db_teachers(school):
         if key in seen:
             continue
         seen.add(key)
-        out.append(dict(name=t.name, number=t.file_number, kind=t.id_kind or "file", subject=t.subject,
+        out.append(dict(name=t.name, number=t.file_number, kind=t.id_kind or "file", subject=canonical_subject(t.subject),
                         spec=t.specialization, year=t.appointment_year, sections=clean_sections(t.section_names)))
     return out
 
@@ -123,6 +137,12 @@ def _reconcile(school, rows):
     out = io.StringIO()
     cmd.stdout = OutputWrapper(out)
     cmd.stderr = OutputWrapper(io.StringIO())
+    # الصيغة الموحّدة للمادة لا تُعدّ اختلافًا عن القاعدة («الفيزياء» = «الفيزياء أحادي»)
+    db_subj = {(t.file_number, t.family): t.subject for t in TeacherRoster.objects.filter(school=school, source="db")}
+    for r in rows:
+        orig = db_subj.get((r["file_number"], r["family"]))
+        if orig and canonical_subject(orig) == canonical_subject(r["subject"]):
+            r["subject"] = orig
     cmd._import_school_lists({school: [(r, r["family"]) for r in rows]})
     for r in rows:  # حقول لا يكتبها أمر الاستيراد
         TeacherRoster.objects.filter(school=school, file_number=r["file_number"], family=r["family"]).update(
@@ -242,7 +262,7 @@ def portal_data(request):
         return redirect(reverse("school_portal_data") + f"?school={school.pk}&saved=1")
 
     last = school.portal_submissions.first()
-    teachers = [dict(id_kind=t.id_kind or "file", file_number=t.file_number, name=t.name, subject=t.subject,
+    teachers = [dict(id_kind=t.id_kind or "file", file_number=t.file_number, name=t.name, subject=canonical_subject(t.subject),
                      specialization=t.specialization, appointment_year=t.appointment_year,
                      section_names=clean_sections(t.section_names), note=t.school_note)
                 for t in _active_rows(school).filter(in_school_list=True)] if had_before else []
@@ -491,7 +511,7 @@ def portal_export(request):
         for t in rows:
             s = t.school
             w.writerow([s.team, s.code, s.name, KIND_LABEL.get(t.id_kind or "file", "وظيفي"), t.file_number, t.name,
-                        t.subject, t.specialization, t.appointment_year, clean_sections(t.section_names), t.school_note])
+                        canonical_subject(t.subject), t.specialization, t.appointment_year, clean_sections(t.section_names), t.school_note])
         name = "school_teachers_grade12"
     resp = HttpResponse("\ufeff" + buf.getvalue(), content_type="text/csv; charset=utf-8")
     resp["Content-Disposition"] = f'attachment; filename="{name}_{timezone.localdate():%Y%m%d}.csv"'
