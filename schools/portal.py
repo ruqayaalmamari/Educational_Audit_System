@@ -477,7 +477,9 @@ def portal_admin(request):
     for s in subs:
         last = s.portal_submissions.first()
         last_subs.append(dict(school=s, last=last, count=s.n))
-    base = request.build_absolute_uri("/")[:-1]
+    host = request.get_host()
+    local = host.split(":")[0] in ("127.0.0.1", "localhost")
+    base = ("http://" if local else "https://") + host  # النفق الآمن يمرّر الطلب بـ http داخليًا
     return render(request, "dashboard/school_portal/admin.html", {
         "win": win, "weekday_choices": [(d, WEEKDAY_NAMES[d]) for d in [6, 0, 1, 2, 3, 4, 5]],
         "days_count": len(days), "teams": teams, "subs": last_subs,
