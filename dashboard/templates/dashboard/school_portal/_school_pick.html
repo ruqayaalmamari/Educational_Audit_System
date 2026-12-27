@@ -3,8 +3,16 @@
     <h2>🏫 اختر مدرستك</h2>
     <div class="pick{% if school %} has-school{% endif %}{% if show_email and school %} has-email{% endif %}">
         <label class="f">اسم المدرسة
-            <input list="school-list" id="school-search" placeholder="اكتب جزءًا من اسم المدرسة أو رمزها…" autocomplete="off"
-                   value="{% if school %}{{ school.name }}{% endif %}">
+            <span class="sp-wrap">
+                <input id="school-search" placeholder="اختر من القائمة أو اكتب جزءًا من الاسم أو الرمز…" autocomplete="off"
+                       role="combobox" aria-expanded="false" aria-controls="school-dd"
+                       value="{% if school %}{{ school.name }}{% endif %}">
+                <span class="sp-arrow" aria-hidden="true">▾</span>
+                <div class="sp-dd" id="school-dd" role="listbox" hidden>
+                    {% for s in schools %}<div class="sp-opt{% if school and s.id == school.pk %} sel{% endif %}" role="option" data-id="{{ s.id }}" data-q="{{ s.name }} {{ s.code }}"><span>{{ s.name }}</span><small>{{ s.code }}</small></div>{% endfor %}
+                    <div class="sp-none" hidden>لا توجد مدرسة بهذا الاسم.</div>
+                </div>
+            </span>
         </label>
         {% if school %}
         <label class="f">رمز المدرسة
@@ -24,26 +32,66 @@
     <style>
         .pick.has-school { grid-template-columns: minmax(0, 2fr) 100px 130px auto; }
         .pick.has-email { grid-template-columns: minmax(0, 2fr) 100px 130px minmax(0, 1.2fr) auto; }
+        .sp-wrap { position: relative; display: block; }
+        .sp-wrap input { padding-inline-start: 30px; cursor: pointer; }
+        .sp-arrow { position: absolute; left: 10px; top: 50%; transform: translateY(-50%); color: #0e7490; pointer-events: none; font-size: 14px; }
+        .sp-dd { position: absolute; z-index: 50; top: calc(100% + 4px); right: 0; left: 0; background: #fff; border: 1px solid #a5d8e2;
+                 border-radius: 10px; box-shadow: 0 10px 24px rgba(15, 80, 100, .15); max-height: 410px; overflow-y: auto; }
+        .sp-opt { display: flex; justify-content: space-between; gap: 10px; align-items: center; padding: 0 12px; height: 41px;
+                  cursor: pointer; border-bottom: 1px solid #eef6f8; font-size: 14px; }
+        .sp-opt small { color: #64748b; direction: ltr; }
+        .sp-opt:hover, .sp-opt.act { background: #e6f6f9; }
+        .sp-opt.sel { font-weight: bold; color: #0e5e72; background: #f0fafb; }
+        .sp-none { padding: 10px 12px; color: #b91c1c; font-size: 13px; }
         .pick .ro { background: #f1f5f9; color: #0e5e72; font-weight: bold; text-align: center; }
         @media (max-width: 760px) { .pick.has-school, .pick.has-email { grid-template-columns: 1fr; } }
     </style>
     <input type="hidden" name="school" id="school-id" value="{% if school %}{{ school.pk }}{% endif %}">
-    <datalist id="school-list">
-        {% for s in schools %}<option value="{{ s.name }}" data-id="{{ s.id }}">{{ s.code }}</option>{% endfor %}
-    </datalist>
     <p class="tip" id="pick-err" hidden style="color:#b91c1c;margin-top:8px">لم أجد هذه المدرسة. اخترها من القائمة.</p>
 </form>
 <script>
 (function () {
     var inp = document.getElementById("school-search"), hid = document.getElementById("school-id"),
-        err = document.getElementById("pick-err"), opts = document.querySelectorAll("#school-list option");
-    function sync() {
-        var v = inp.value.trim(), id = "";
-        opts.forEach(function (o) { if (o.value === v || o.textContent.trim() === v) id = o.dataset.id; });
-        hid.value = id;
-        return id;
+        err = document.getElementById("pick-err"), dd = document.getElementById("school-dd"),
+        opts = Array.prototype.slice.call(dd.querySelectorAll(".sp-opt")), none = dd.querySelector(".sp-none"),
+        chosen = inp.value, act = -1;
+    function norm(t) { return (t || "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").toLowerCase(); }
+    function visible() { return opts.filter(function (o) { return !o.hidden; }); }
+    function filter(q) {
+        q = norm(q.trim()); var n = 0;
+        opts.forEach(function (o) { var show = !q || norm(o.dataset.q).indexOf(q) >= 0; o.hidden = !show; if (show) n++; });
+        none.hidden = n > 0; setAct(-1);
     }
-    inp.addEventListener("change", function () { if (sync()) inp.form.submit(); });
-    inp.form.addEventListener("submit", function (e) { if (!sync()) { e.preventDefault(); err.hidden = false; } });
+    function setAct(i) {
+        var v = visible(); opts.forEach(function (o) { o.classList.remove("act"); });
+        act = i; if (i >= 0 && v[i]) { v[i].classList.add("act"); v[i].scrollIntoView({ block: "nearest" }); }
+    }
+    function open() {
+        dd.hidden = false; inp.setAttribute("aria-expanded", "true");
+        var sel = dd.querySelector(".sp-opt.sel"); if (sel && !sel.hidden) sel.scrollIntoView({ block: "center" });
+    }
+    function close() { dd.hidden = true; inp.setAttribute("aria-expanded", "false"); }
+    function pick(o) { inp.value = o.querySelector("span").textContent; hid.value = o.dataset.id; close(); inp.form.submit(); }
+    // عند الفتح تظهر كل المدارس حتى لو كانت هناك مدرسة مختارة
+    inp.addEventListener("focus", function () { filter(""); open(); inp.select(); });
+    inp.addEventListener("click", function () { if (dd.hidden) { filter(""); open(); } });
+    inp.addEventListener("input", function () { hid.value = ""; err.hidden = true; filter(inp.value); open(); });
+    inp.addEventListener("keydown", function (e) {
+        var v = visible();
+        if (e.key === "ArrowDown") { e.preventDefault(); if (dd.hidden) open(); setAct(Math.min(act + 1, v.length - 1)); }
+        else if (e.key === "ArrowUp") { e.preventDefault(); setAct(Math.max(act - 1, 0)); }
+        else if (e.key === "Enter") { if (!dd.hidden && (v[act] || v.length === 1)) { e.preventDefault(); pick(v[act] || v[0]); } }
+        else if (e.key === "Escape") { close(); inp.value = chosen; }
+    });
+    opts.forEach(function (o) { o.addEventListener("mousedown", function (e) { e.preventDefault(); pick(o); }); });
+    document.addEventListener("mousedown", function (e) {
+        if (!inp.parentNode.contains(e.target)) { close(); if (!hid.value) inp.value = chosen; }
+    });
+    inp.form.addEventListener("submit", function (e) {
+        if (!hid.value) {
+            var v = visible(); if (inp.value.trim() && v.length === 1) { hid.value = v[0].dataset.id; return; }
+            e.preventDefault(); err.hidden = false;
+        }
+    });
 })();
 </script>
