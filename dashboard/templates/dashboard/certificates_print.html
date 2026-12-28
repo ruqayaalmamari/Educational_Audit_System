@@ -50,6 +50,10 @@
     .sign .sig-name { font-size: 16px; color: #0f7f86; }
     .sign .sig-space { height: 20mm; }  /* مكان توقيع المدير وختم المديرية */
     .sign .issued { width: auto; font-size: 12px; color: #8a6a1c; line-height: 1.6; }
+    .school .star { font-family: "Segoe UI Symbol", "DejaVu Sans", sans-serif; font-size: 0.72em; vertical-align: 0.12em;
+                    background: linear-gradient(160deg, #fff1b8 0%, #e2b847 40%, #b8862b 75%, #8a6116 100%);
+                    -webkit-background-clip: text; background-clip: text; color: transparent;
+                    filter: drop-shadow(0 0.3mm 0.3mm rgba(120,85,20,.35)); }
     .gold-seal { width: 28mm; height: 28mm; object-fit: contain; filter: drop-shadow(0 1.2mm 1.4mm rgba(120,85,20,.35)); }
     @media print { body { background: none; } .bar { display: none; } .cert { margin: 0; box-shadow: none; } }
 </style>
@@ -70,7 +74,7 @@
         <div class="title">شهادة شكر وتقدير</div>
         <span class="ribbon">🏅 التميّز في عملية الفحص والتدقيق للصف الثاني عشر</span>
         <p class="lead">تتقدّم دائرة التقويم التربوي بالمديرية العامة للتعليم لمحافظة مسقط بخالص الشكر والتقدير إلى</p>
-        <div class="school">{% if s.school.name|slice:":5" != "مدرسة" %}مدرسة {% endif %}{{ s.school.name }}</div>
+        <div class="school"><span class="star">★</span> {% if s.school.name|slice:":5" != "مدرسة" %}مدرسة {% endif %}{{ s.school.name }} <span class="star">★</span></div>
         <p class="body">
             بجميع منتسبيها من إداريين ومعلمين، تقديرًا لتميّزها في عملية الفحص والتدقيق للصف الثاني عشر،
             إذ لم تُسجَّل عليها <b>أي ملحوظة فنية</b> ولا <b>أي حالة تعديل درجة</b>،
