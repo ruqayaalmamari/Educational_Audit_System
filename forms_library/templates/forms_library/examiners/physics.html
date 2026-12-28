@@ -1136,6 +1136,7 @@ option {
         <select id="school"
                 name="school"
                 required
+                data-school-combo{% if is_bilingual %} data-en="1"{% endif %}
                 onchange="updateSchoolCode()">
 
             <option value="">{% if is_bilingual %}Select School{% else %}اختر المدرسة{% endif %}</option>
@@ -2564,6 +2565,7 @@ window.AUDIT_HELPER = {
 };
 </script>
 <script src="/static/js/examiner_helpers.js?v=10"></script>
+<script src="/static/js/school_combo.js?v=1"></script>
 <script src="/static/js/student_lookup.js?v=2" data-url="{% url 'student_lookup' team_id %}"></script>
 <script>
 /* قائمة المعلمين الخاضعين للفحص: تعبئة اسم المعلم ورقمه الوظيفي */
