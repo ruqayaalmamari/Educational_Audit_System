@@ -13,27 +13,14 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import render
 
 from .visit_plan import WEEKDAYS, can_edit_plan, can_view_plan
+from schools.roster import SUBJECT_NAMES
 
-# أعمدة المواد بعناوين الكشف الرسمي
-COLUMNS = [
-    ("islamic_education", "التربية الإسلامية"),
-    ("arabic_language", "اللغة العربية"),
-    ("advanced_math", "الرياضيات المتقدمة"),
-    ("basic_math", "الرياضيات الأساسية"),
-    ("english_core", "اللغة الإنجليزية"),
-    ("english_elective", "مهارات اللغة الإنجليزية"),
-    ("biology", "الأحياء"),
-    ("physics", "الفيزياء"),
-    ("chemistry", "الكيمياء"),
-    ("environmental_science", "العلوم البيئية"),
-    ("social_studies", "هذا وطني"),
-    ("geography", "الجغرافيا والتقنيات الحديثة"),
-    ("history", "العالم من حولي"),
-    ("ict", "تقنية المعلومات"),
-    ("fine_arts", "الفنون التشكيلية"),
-    ("music", "المهارات الموسيقية"),
-    ("school_sports", "الرياضة المدرسية"),
-]
+# أعمدة المواد
+COLUMNS = [(k, SUBJECT_NAMES[k]) for k in (
+    "islamic_education", "arabic_language", "advanced_math", "basic_math", "english_core", "english_elective",
+    "biology", "physics", "chemistry", "environmental_science", "social_studies", "geography", "history",
+    "business_studies", "economics", "ict", "fine_arts", "music", "school_sports", "chinese", "german", "french",
+)]  # الأسماء من قائمة المواد الموحّدة (كما في بوابة المدارس)
 KEYS = {k for k, _ in COLUMNS}
 SUBROWS = [("r1", "استلام"), ("r2", "تسليم")]
 

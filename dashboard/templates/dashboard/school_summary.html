@@ -88,9 +88,8 @@
 
     <form method="get" class="ss-bar">
         <label class="w">المدرسة
-            <select name="school" onchange="this.form.submit()" data-school-combo>
-                {% if not school %}<option value="">اختر المدرسة</option>{% endif %}
-                {% for s in schools %}<option value="{{ s.id }}" data-label="{{ s.name }}" data-code="{% if s.forms %}{{ s.forms }} استمارة{% else %}لا استمارات{% endif %}"{% if school and s.id == school.id %} selected{% endif %}>{{ s.name }}{% if s.forms %} ({{ s.forms }} استمارة){% else %} — لا استمارات{% endif %}</option>{% endfor %}
+            <select name="school" onchange="this.form.submit()">
+                {% for s in schools %}<option value="{{ s.id }}"{% if school and s.id == school.id %} selected{% endif %}>{{ s.name }}{% if s.forms %} ({{ s.forms }} استمارة){% else %} — لا استمارات{% endif %}</option>{% endfor %}
             </select>
         </label>
         <label>الفصل الدراسي
@@ -211,6 +210,5 @@
     });
 })();
 </script>
-<script src="/static/js/school_combo.js?v=1"></script>
 </body>
 </html>

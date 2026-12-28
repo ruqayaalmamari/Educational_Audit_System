@@ -72,32 +72,32 @@ class PhysicsAudit(models.Model):
         ("physics", "الفيزياء"),
         ("chemistry", "الكيمياء"),
         ("biology", "الأحياء"),
-        ("environmental_science", "علوم البيئة"),
+        ("environmental_science", "العلوم البيئية"),
 
-        ("physics_bilingual", "الفيزياء – ثنائي اللغة"),
-        ("chemistry_bilingual", "الكيمياء – ثنائي اللغة"),
-        ("biology_bilingual", "الأحياء – ثنائي اللغة"),
+        ("physics_bilingual", "Physics"),
+        ("chemistry_bilingual", "Chemistry"),
+        ("biology_bilingual", "Biology"),
 
         ("advanced_math", "الرياضيات المتقدمة"),
         ("basic_math", "الرياضيات الأساسية"),
-        ("ict", "تقنية المعلومات"),
+        ("ict", "تقنية المعلومات وتكنولوجيا الاتصالات (ICT)"),
 
-        ("advanced_math_bilingual", "الرياضيات المتقدمة – ثنائي اللغة"),
-        ("basic_math_bilingual", "الرياضيات الأساسية – ثنائي اللغة"),
-        ("ict_bilingual", "تقنية المعلومات والاتصالات – ثنائي اللغة"),
+        ("advanced_math_bilingual", "Advanced Mathematics"),
+        ("basic_math_bilingual", "Basic Mathematics"),
+        ("ict_bilingual", "Information and Communication Technology"),
 
         # العلوم الإنسانية
         ("arabic_language", "اللغة العربية"),
         ("islamic_education", "التربية الإسلامية"),
         ("social_studies", "الدراسات الاجتماعية (هذا وطني)"),
-        ("history", "التاريخ (العالم من حولي)"),
+        ("history", "العالم من حولي"),
         ("geography", "الجغرافيا والتقنيات الحديثة"),
         ("fine_arts", "الفنون التشكيلية"),
         ("music", "المهارات الموسيقية"),
         ("school_sports", "الرياضة المدرسية"),
-        ("english_bilingual", "اللغة الإنجليزية – ثنائي اللغة"),
-        ("english_core", "اللغة الإنجليزية – الأساسية (Core)"),
-        ("english_elective", "اللغة الإنجليزية – الاختيارية (Elective)"),
+        ("english_bilingual", "English Bilingual"),
+        ("english_core", "English Core"),
+        ("english_elective", "English Electives"),
 
     ]
 

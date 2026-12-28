@@ -10,55 +10,26 @@ from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
 
 from .visit_plan import can_edit_plan, can_view_plan
+from schools.roster import SUBJECT_NAMES
 
-# صفوف الاستمارة الرسمية بالترتيب، وكل صف يجمع مواد الاستمارات المقابلة (العادي وثنائي اللغة)
-ROWS = [
-    ("islamic_education", "التربية الإسلامية"),
-    ("arabic_language", "اللغة العربية"),
-    ("advanced_math", "الرياضيات المتقدمة"),
-    ("basic_math", "الرياضيات الأساسية"),
-    ("english_core", "اللغة الإنجليزية"),
-    ("english_elective", "مهارات اللغة الإنجليزية"),
-    ("biology", "الأحياء"),
-    ("physics", "الفيزياء"),
-    ("chemistry", "الكيمياء"),
-    ("environmental_science", "العلوم البيئية"),
-    ("social_studies", "الدراسات الاجتماعية (هذا وطني)"),
-    ("geography", "الجغرافيا والتقنيات الحديثة"),
-    ("history", "العالم من حولي"),
-    ("ict", "تقنية المعلومات"),
-    ("fine_arts", "الفنون التشكيلية"),
-    ("music", "المهارات الموسيقية"),
-    ("school_sports", "الرياضة المدرسية"),
+# صفوف الكشف بالترتيب، وكل صف يجمع مواد الاستمارات المقابلة (العادي وثنائي اللغة).
+# الأسماء من قائمة المواد الموحّدة (كما في بوابة المدارس).
+_GOV_KEYS = [
+    "islamic_education", "arabic_language", "advanced_math", "basic_math", "english_core", "english_elective",
+    "biology", "physics", "chemistry", "environmental_science", "social_studies", "geography", "history",
+    "business_studies", "economics", "ict", "fine_arts", "music", "school_sports", "chinese", "german", "french",
 ]
+ROWS = [(k, SUBJECT_NAMES[k]) for k in _GOV_KEYS]
 
-# المدارس الخاصة: كل مادة في صف مستقل كما تُحفظ في استمارات الفحص (ومنها ثنائية اللغة)، بأسماء عربية
-PRIVATE_ROWS = [
-    ("islamic_education", "التربية الإسلامية"),
-    ("arabic_language", "اللغة العربية"),
-    ("advanced_math", "الرياضيات المتقدمة"),
-    ("advanced_math_bilingual", "الرياضيات المتقدمة – ثنائي اللغة"),
-    ("basic_math", "الرياضيات الأساسية"),
-    ("basic_math_bilingual", "الرياضيات الأساسية – ثنائي اللغة"),
-    ("english_core", "اللغة الإنجليزية – الأساسية"),
-    ("english_elective", "اللغة الإنجليزية – الاختيارية (مهارات)"),
-    ("english_bilingual", "اللغة الإنجليزية – ثنائي اللغة"),
-    ("biology", "الأحياء"),
-    ("biology_bilingual", "الأحياء – ثنائي اللغة"),
-    ("physics", "الفيزياء"),
-    ("physics_bilingual", "الفيزياء – ثنائي اللغة"),
-    ("chemistry", "الكيمياء"),
-    ("chemistry_bilingual", "الكيمياء – ثنائي اللغة"),
-    ("environmental_science", "العلوم البيئية"),
-    ("social_studies", "الدراسات الاجتماعية (هذا وطني)"),
-    ("geography", "الجغرافيا والتقنيات الحديثة"),
-    ("history", "العالم من حولي"),
-    ("ict", "تقنية المعلومات"),
-    ("ict_bilingual", "تقنية المعلومات والاتصالات – ثنائي اللغة"),
-    ("fine_arts", "الفنون التشكيلية"),
-    ("music", "المهارات الموسيقية"),
-    ("school_sports", "الرياضة المدرسية"),
+# المدارس الخاصة: كل مادة في صف مستقل كما تُحفظ في استمارات الفحص، والمواد ثنائية اللغة بأسمائها الإنجليزية
+_PRIVATE_KEYS = [
+    "islamic_education", "arabic_language", "advanced_math", "advanced_math_bilingual", "basic_math",
+    "basic_math_bilingual", "english_core", "english_elective", "english_bilingual", "biology", "biology_bilingual",
+    "physics", "physics_bilingual", "chemistry", "chemistry_bilingual", "environmental_science", "social_studies",
+    "geography", "history", "business_studies", "economics", "ict", "ict_bilingual", "fine_arts", "music",
+    "school_sports", "chinese", "german", "french",
 ]
+PRIVATE_ROWS = [(k, SUBJECT_NAMES[k]) for k in _PRIVATE_KEYS]
 
 
 def is_private_team(team_id):

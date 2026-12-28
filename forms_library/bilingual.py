@@ -45,9 +45,9 @@ SUBJECT_NAMES_EN = {
     "fine_arts": "Fine Arts",
     "music": "Music Skills",
     "school_sports": "School Sports",
-    "english_bilingual": "English 'Bilingual'",
-    "english_core": "English 'Core'/Monolingual",
-    "english_elective": "English 'Elective'",
+    "english_bilingual": "English Bilingual",
+    "english_core": "English Core",
+    "english_elective": "English Electives",
 }
 
 

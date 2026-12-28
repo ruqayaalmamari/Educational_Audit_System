@@ -80,6 +80,41 @@ BILINGUAL_EN = {
     "english_core": "English Bilingual",
 }
 
+# أسماء المواد الموحّدة كما في قائمة بوابة المدارس، بمفتاح مادة الاستمارة.
+# تُستخدم في استمارات الفحص وكشف البيانات الخام وكشف استلام المواد.
+ICT_NAME = "تقنية المعلومات وتكنولوجيا الاتصالات (ICT)"
+SUBJECT_NAMES = {
+    "islamic_education": "التربية الإسلامية",
+    "arabic_language": "اللغة العربية",
+    "advanced_math": "الرياضيات المتقدمة",
+    "advanced_math_bilingual": "Advanced Mathematics",
+    "basic_math": "الرياضيات الأساسية",
+    "basic_math_bilingual": "Basic Mathematics",
+    "english_core": "English Core",
+    "english_elective": "English Electives",
+    "english_bilingual": "English Bilingual",
+    "biology": "الأحياء",
+    "biology_bilingual": "Biology",
+    "physics": "الفيزياء",
+    "physics_bilingual": "Physics",
+    "chemistry": "الكيمياء",
+    "chemistry_bilingual": "Chemistry",
+    "environmental_science": "العلوم البيئية",
+    "social_studies": "الدراسات الاجتماعية (هذا وطني)",
+    "geography": "الجغرافيا والتقنيات الحديثة",
+    "history": "العالم من حولي",
+    "business_studies": "دراسات الأعمال",
+    "economics": "الاقتصاد",
+    "ict": ICT_NAME,
+    "ict_bilingual": "Information and Communication Technology",
+    "fine_arts": "الفنون التشكيلية",
+    "music": "المهارات الموسيقية",
+    "school_sports": "الرياضة المدرسية",
+    "chinese": "اللغة الصينية (中文 选修)",
+    "german": "اللغة الألمانية (GERMAN)",
+    "french": "اللغة الفرنسية (FRENCH)",
+}
+
 # فرق المدارس الخاصة: يُعرَّف المعلم بالرقم المدني
 CIVIL_TEAMS = {3, 4}
 

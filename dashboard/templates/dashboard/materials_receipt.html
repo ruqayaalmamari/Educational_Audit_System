@@ -8,10 +8,6 @@
     <style>
         .mr-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; background: #fff; border: 1px solid #e3edf3; border-radius: 16px; padding: 12px 14px; margin: 0 0 12px; box-shadow: 0 6px 16px rgba(10,39,64,.06); }
         .mr-bar label { display: grid; gap: 3px; font-size: 12px; font-weight: bold; color: #475569; }
-        .mr-jump { flex: 1 1 260px; max-width: 380px; }
-        tbody.mr-flash td { animation: mrFlash 1.8s ease-out; }
-        @keyframes mrFlash { 0%, 40% { background: #fde68a; } 100% { background: inherit; } }
-        @media print { .mr-jump { display: none !important; } }
         .mr-bar select { font: inherit; font-size: 14px; padding: 8px 10px; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; }
         .mr-stat { font-size: 13px; color: #475569; font-weight: bold; padding: 8px 12px; border-radius: 10px; background: #f1f5f9; }
         .mr-print { margin-inline-start: auto; display: inline-flex; align-items: center; gap: 6px; padding: 9px 18px; border: none; border-radius: 10px; background: #0a2740; color: #fff; font: inherit; font-weight: bold; cursor: pointer; }
@@ -28,7 +24,7 @@
         .mr-table th, .mr-table td { border: 1px solid #64748b; padding: 0; text-align: center; vertical-align: middle; }
         .mr-table thead th { background: #e5e7eb; font-weight: bold; color: #111827; }
         .mr-table thead th.v { height: 150px; }
-        .mr-table thead th.v span { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; white-space: nowrap; font-size: 12.5px; padding: 6px 0; }
+        .mr-table thead th.v span { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; white-space: normal; max-height: 140px; line-height: 1.1; font-size: 12px; padding: 6px 0; }
         .mr-table td.day { background: #f1f5f9; font-weight: bold; padding: 4px; }
         .mr-table td.day.cont { border-top-color: transparent; }
         .mr-table tbody.grp:not(.day-last) td.day { border-bottom-color: transparent; }
@@ -96,7 +92,8 @@
             .mr-table { min-width: 0; width: 100%; font-size: 10.5px; }
             .mr-table td.sch { font-size: 10.5px; }
             .mr-table thead { display: table-header-group; }
-            .mr-table thead th.v { height: 120px; }
+            .mr-table thead th.v { height: 150px; }
+            .mr-table thead th.v span { max-height: 146px; font-size: 10.5px; }
             .mk { font-size: 14px; height: 24px; }
             .mr-table td.c { height: 24px; }
             .mr-table td.note textarea, .mr-table td.rep select, .mr-table td.rep input, .mr-table td.sig .sig-btns { display: none !important; }
@@ -129,12 +126,6 @@
                 {% for y in years %}<option value="{{ y }}"{% if y == academic_year %} selected{% endif %}>{{ y|ar_year }}</option>{% endfor %}
             </select>
         </label>
-        {% if days %}<label class="mr-jump">الانتقال إلى مدرسة
-            <select data-school-combo data-placeholder="ابحث عن مدرسة في الكشف…" aria-label="الانتقال إلى مدرسة">
-                <option value=""></option>
-                {% for d in days %}{% for s in d.schools %}<option value="{{ s.school.id }}" data-code="{{ d.date|date:'d/m' }}">{{ s.school.name }}</option>{% endfor %}{% endfor %}
-            </select>
-        </label>{% endif %}
         <span class="mr-stat">🏫 بدأ تعبئة {{ done_schools }} من {{ schools_total }} مدرسة</span>
         {% if days %}<button type="button" class="mr-print" onclick="window.print()">🖨️ طباعة / حفظ PDF</button>{% endif %}
     </form>
@@ -154,7 +145,7 @@
         <table class="mr-table">
             <colgroup>
                 <col style="width:56px"><col style="width:140px"><col style="width:38px">
-                {% for k, n in columns %}<col style="width:29px">{% endfor %}
+                {% for k, n in columns %}<col style="width:24px">{% endfor %}
                 <col style="width:105px"><col style="width:72px"><col style="width:100px">
             </colgroup>
             <thead>
@@ -323,17 +314,6 @@
         });
     });
 })();
-</script>
-<script src="/static/js/school_combo.js?v=1"></script>
-<script>
-document.querySelectorAll(".mr-jump select").forEach(function (sel) {
-    sel.addEventListener("change", function () {
-        var tb = document.querySelector('tbody[data-school="' + sel.value + '"]');
-        if (!tb) return;
-        tb.scrollIntoView({ behavior: "smooth", block: "center" });
-        tb.classList.remove("mr-flash"); void tb.offsetWidth; tb.classList.add("mr-flash");
-    });
-});
 </script>
 </body>
 </html>
