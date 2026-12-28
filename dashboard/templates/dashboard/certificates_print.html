@@ -9,15 +9,15 @@
     body { margin: 0; background: #e9eef2; font-family: "Segoe UI", Tahoma, Arial, sans-serif; color: #10324a; }
     .bar { position: sticky; top: 0; z-index: 5; background: #0f7f86; color: #fff; padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
     .bar button { font: inherit; font-weight: bold; background: #fff; color: #0f7f86; border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
-    .cert { width: 297mm; height: 210mm; margin: 10mm auto; background: #fffcf3; position: relative; overflow: hidden; page-break-after: always; break-after: page;
+    .cert { width: 297mm; height: 210mm; margin: 10mm auto; background: #f3fbfd; position: relative; overflow: hidden; page-break-after: always; break-after: page;
             box-shadow: 0 10px 30px rgba(0,0,0,.15); }
     .cert:last-child { page-break-after: auto; break-after: auto; }
     /* زخرفة الخلفية والإطار */
     .cert::before { content: ""; position: absolute; inset: 0;
         background:
-            radial-gradient(90mm 60mm at 8% 0%, rgba(201,162,75,.24), transparent 70%),
-            radial-gradient(110mm 70mm at 100% 100%, rgba(240,214,150,.70), transparent 70%),
-            linear-gradient(160deg, #fbf0d2 0%, #ffffff 45%, #ffffff 60%, #fbf0d2 100%); }
+            radial-gradient(90mm 60mm at 8% 0%, rgba(20,184,204,.22), transparent 70%),
+            radial-gradient(110mm 70mm at 100% 100%, rgba(184,236,244,.75), transparent 70%),
+            linear-gradient(160deg, #e3f6fa 0%, #ffffff 45%, #ffffff 60%, #e3f6fa 100%); }
     .frame { position: absolute; inset: 9mm; border: 2.2mm solid #0f7f86; border-radius: 5mm; }
     .frame::before { content: ""; position: absolute; inset: 2mm; border: 0.7mm solid #14b8cc; border-radius: 3.5mm; }
     .frame::after { content: ""; position: absolute; inset: 4mm; border: 0.3mm dashed #b8ecf4; border-radius: 2.5mm; }
