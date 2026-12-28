@@ -9,19 +9,19 @@
     body { margin: 0; background: #e9eef2; font-family: "Segoe UI", Tahoma, Arial, sans-serif; color: #10324a; }
     .bar { position: sticky; top: 0; z-index: 5; background: #0f7f86; color: #fff; padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
     .bar button { font: inherit; font-weight: bold; background: #fff; color: #0f7f86; border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
-    .cert { width: 297mm; height: 210mm; margin: 10mm auto; background: #f3fbfd; position: relative; overflow: hidden; page-break-after: always; break-after: page;
+    .cert { width: 297mm; height: 210mm; margin: 10mm auto; background: #fffdf8; position: relative; overflow: hidden; page-break-after: always; break-after: page;
             box-shadow: 0 10px 30px rgba(0,0,0,.15); }
     .cert:last-child { page-break-after: auto; break-after: auto; }
     /* زخرفة الخلفية والإطار */
     .cert::before { content: ""; position: absolute; inset: 0;
         background:
-            radial-gradient(90mm 60mm at 8% 0%, rgba(20,184,204,.22), transparent 70%),
-            radial-gradient(110mm 70mm at 100% 100%, rgba(184,236,244,.75), transparent 70%),
-            linear-gradient(160deg, #e3f6fa 0%, #ffffff 45%, #ffffff 60%, #e3f6fa 100%); }
-    .frame { position: absolute; inset: 9mm; border: 2.2mm solid #0f7f86; border-radius: 5mm; }
-    .frame::before { content: ""; position: absolute; inset: 2mm; border: 0.7mm solid #14b8cc; border-radius: 3.5mm; }
-    .frame::after { content: ""; position: absolute; inset: 4mm; border: 0.3mm dashed #b8ecf4; border-radius: 2.5mm; }
-    .corner { position: absolute; width: 22mm; height: 22mm; border: 1.2mm solid #f59e0b; z-index: 2; }
+            radial-gradient(circle at 0 0, rgba(15,127,134,.16) 0 70mm, transparent 70.5mm),
+            radial-gradient(circle at 100% 100%, rgba(184,134,43,.16) 0 80mm, transparent 80.5mm),
+            repeating-linear-gradient(45deg, rgba(184,134,43,.035) 0 2px, transparent 2px 14px); }
+    .frame { position: absolute; inset: 9mm; border: 2.4mm solid #0f7f86; border-radius: 4mm; }
+    .frame::before { content: ""; position: absolute; inset: 2.2mm; border: 0.8mm solid #c9a24b; border-radius: 2.5mm; }
+    .frame::after { content: ""; position: absolute; inset: 4.4mm; border: 0.3mm dashed #c9a24b; border-radius: 2mm; }
+    .corner { position: absolute; width: 22mm; height: 22mm; border: 1.2mm solid #c9a24b; z-index: 2; }
     .c1 { top: 15mm; right: 15mm; border-left: 0; border-bottom: 0; border-top-right-radius: 6mm; }
     .c2 { top: 15mm; left: 15mm; border-right: 0; border-bottom: 0; border-top-left-radius: 6mm; }
     .c3 { bottom: 15mm; right: 15mm; border-left: 0; border-top: 0; border-bottom-right-radius: 6mm; }
@@ -33,21 +33,20 @@
     .top { padding: 0 2mm; }
     .logo-r { height: 27mm; }
     .logo-l { height: 25mm; }
-    .title { font-family: "Sakkal Majalla", "Traditional Arabic", "Amiri", "Times New Roman", serif; font-size: 58px; font-weight: bold; color: #0a2740;
-             margin: 1mm 0 0; letter-spacing: 1px; line-height: 1.1; padding: 0 6mm;
-             background: linear-gradient(transparent 58%, #fde68a 58%, #fde68a 92%, transparent 92%); }
-    .ribbon { display: inline-block; background: linear-gradient(135deg, #0f7f86, #14b8cc); color: #fff; font-weight: bold; font-size: 15px;
-              padding: 5px 26px; border-radius: 999px; margin: 4mm 0 4mm; box-shadow: 0 3px 8px rgba(15,127,134,.3); }
+    .title { font-family: "Sakkal Majalla", "Traditional Arabic", "Amiri", "Times New Roman", serif; font-size: 58px; font-weight: bold; color: #0b5f66;
+             margin: 1mm 0 0; letter-spacing: 1px; text-shadow: 0 2px 0 rgba(201,162,75,.35); line-height: 1.1; }
+    .ribbon { display: inline-block; background: linear-gradient(135deg, #b8862b, #e3bd62, #b8862b); color: #fff; font-weight: bold; font-size: 15px;
+              padding: 5px 26px; border-radius: 999px; margin: 3mm 0 4mm; box-shadow: 0 3px 8px rgba(150,110,30,.3); }
     .lead { font-size: 17px; color: #35566b; margin: 0; }
-    .school { font-family: "Sakkal Majalla", "Traditional Arabic", "Amiri", serif; font-size: 40px; font-weight: bold; color: #0a2740; margin: 2mm 0 1mm;
-              padding: 0 10mm 1mm; border-bottom: 0.6mm solid #14b8cc; line-height: 1.25; }
+    .school { font-family: "Sakkal Majalla", "Traditional Arabic", "Amiri", serif; font-size: 40px; font-weight: bold; color: #10324a; margin: 2mm 0 1mm;
+              padding: 0 10mm 1mm; border-bottom: 0.6mm solid #c9a24b; line-height: 1.25; }
     .body { font-size: 16.5px; line-height: 2; color: #24475e; max-width: 215mm; margin: 4mm 0 0; }
-    .body b { color: #0f7f86; }
-    .wish { font-size: 15px; color: #0f7f86; margin-top: 2mm; font-weight: bold; }
+    .body b { color: #0b5f66; }
+    .wish { font-size: 15px; color: #8a6a1c; margin-top: 2mm; font-weight: bold; }
     .sign { margin-top: auto; width: 100%; display: flex; justify-content: space-between; align-items: flex-end; font-size: 14px; color: #24475e; }
     .sign div { width: 70mm; text-align: center; line-height: 1.8; }
     .sign .signer { width: 85mm; font-weight: bold; font-size: 15px; color: #10324a; }
-    .sign .sig-name { font-size: 16px; color: #0f7f86; }
+    .sign .sig-name { font-size: 16px; color: #0b5f66; }
     .sign .sig-space { height: 20mm; }  /* مكان توقيع المدير وختم المديرية */
     .sign .issued { width: auto; font-size: 12px; color: #8a6a1c; line-height: 1.6; }
     .medal { font-size: 40px; }
