@@ -202,6 +202,7 @@ def report_data(request, team_id):
     if school is None:
         return ctx
 
+    ctx["audit_ids"] = data["audit_ids"]
     audits = list(PhysicsAudit.objects.filter(id__in=data["audit_ids"], school=school))
     adjustments = list(PhysicsGradeAdjustment.objects.filter(audit__in=audits))
     info = SchoolYearInfo.objects.filter(school=school, academic_year=year).first()
@@ -282,7 +283,12 @@ def _rtl(paragraph, size=11, bold=False, color=None, align="right", before=0, af
     from docx.oxml.ns import qn
     from docx.shared import Pt, RGBColor
 
-    paragraph.alignment = {"right": WD_ALIGN_PARAGRAPH.RIGHT, "center": WD_ALIGN_PARAGRAPH.CENTER}[align]
+    # فقرة عربية (bidi): البداية من اليمين هي الافتراضي، فلا يُكتب لها محاذاة؛
+    # لأن Word يعكس «right» في الفقرات العربية فيظهر النص من اليسار.
+    if align == "center":
+        paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    else:
+        paragraph.alignment = None
     paragraph.paragraph_format.space_before = Pt(before)
     paragraph.paragraph_format.space_after = Pt(after)
     paragraph.paragraph_format.line_spacing = 1.0
@@ -390,11 +396,23 @@ def build_report_docx(ctx):
     sec.left_margin = sec.right_margin = Cm(1.8)
     sec.top_margin, sec.bottom_margin = Cm(1.4), Cm(1.4)
 
-    logo = os.path.join(settings.BASE_DIR, "dashboard", "static", "img", "moe_logo.png")
-    if os.path.isfile(logo):
-        p = doc.add_paragraph()
-        p.add_run().add_picture(logo, height=Cm(2.0))
-        _rtl(p, align="center")
+    # الشعاران: التقويم التربوي على اليمين ورؤية عُمان 2040 على اليسار
+    img = os.path.join(settings.BASE_DIR, "dashboard", "static", "img")
+    head = doc.add_table(rows=1, cols=2)
+    head._tbl.tblPr.get_or_add_bidiVisual()
+    for cell, name, h, align in ((head.rows[0].cells[0], "directorate_logo.png", 1.9, "right"),
+                                 (head.rows[0].cells[1], "oman_vision_2040.png", 2.1, "left")):
+        path = os.path.join(img, name)
+        if os.path.isfile(path):
+            p = cell.paragraphs[0]
+            p.add_run().add_picture(path, height=Cm(h))
+            _rtl(p, align="right")
+            if align == "left":  # في الفقرة العربية يضع Word محاذاة «right» عند اليسار
+                from docx.enum.text import WD_ALIGN_PARAGRAPH
+
+                p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
+    for cell in head.rows[0].cells:
+        cell.width = Cm(8.7)
     _rtl(doc.add_paragraph("المديرية العامة للتقويم التربوي – قسم الدراسات التطويرية للتقويم التربوي"), 11, False, "475569", "center")
     _rtl(doc.add_paragraph("تقرير نتائج الفحص والتدقيق النهائي للمدرسة"), 18, True, "0A2740", "center")
     _rtl(doc.add_paragraph(f"{school.name}"), 15, True, "0F7F86", "center")
@@ -571,6 +589,28 @@ def school_report(request, team_id):
                 reps.append({"name": r.name, "job": r.job_title, "phone": r.phone, "wa": num})
         ctx["email_ready"] = email_configured()
         ctx["wa_text"] = quote(school_message(ctx))
+        # استمارات المدرسة المنتهية (المعتمدة) في العام والفصل، مع الإرسال للمدرسة
+        from forms_library.models import PhysicsAudit
+
+        from .school_send import can_send as can_send_form, contacts_for
+
+        forms = list(PhysicsAudit.objects.filter(id__in=ctx["audit_ids"], school=school)
+                     .select_related("school", "examiner").order_by("subject", "teacher_name"))
+        done = [f for f in forms if f.approved_at]
+        contacts_for(done)
+        names = {}
+        try:
+            from members.models import MemberAccess
+
+            names = dict(MemberAccess.objects.filter(user_id__in={f.examiner_id for f in done if f.examiner_id})
+                         .values_list("user_id", "member__name"))
+        except Exception:  # noqa: BLE001
+            pass
+        for f in done:
+            f.can_send = can_send_form(request.user, f)
+            f.examiner_name = names.get(f.examiner_id) or (f.examiner.get_full_name() if f.examiner_id else "")
+        ctx["done_forms"] = done
+        ctx["pending_forms"] = len(forms) - len(done)
     ctx.update({
         "reps": reps,
         "can_send": can_send,
