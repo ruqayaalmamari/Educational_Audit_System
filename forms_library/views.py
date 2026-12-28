@@ -726,15 +726,8 @@ def physics_form(request, team_id):
     
     context["is_bilingual"] = is_bilingual
 
-    # قائمة اختيار المادة
-    context["subject_options"] = [
-        (
-            key,
-            SUBJECT_CHOICES_EN.get(key, label)
-            if is_bilingual else label,
-        )
-        for key, label in PhysicsAudit.SUBJECT_CHOICES
-    ]
+    # قائمة اختيار المادة: ثابتة في كل الاستمارات (المواد العربية بالعربية والثنائية بالإنجليزية)
+    context["subject_options"] = list(PhysicsAudit.SUBJECT_CHOICES)
 
     # الاستمارة الإنجليزية لمواد التعليم ثنائي اللغة
     if is_bilingual:
