@@ -385,6 +385,10 @@ html body .examiners-card .examiner-action.add-form-action:hover {
                     {% if roster_review and roster_review.total_review %}<span class="pending-badge{% if roster_review_blink %} rr-total{% else %} no-blink{% endif %}" style="background:#0891b2" title="بنود في كشوف المعلمين بانتظار مراجعتك">{{ roster_review.total_review }}</span>{% endif %}
                 </a>
                 {% endif %}
+                <a href="{% url 'certificates' team.id %}" class="examiner-action">
+                    <span class="action-icon">🏅</span>
+                    <span>شهادات الشكر والتقدير<small style="display:block;font-weight:normal;opacity:.8;font-size:12px;margin-top:2px">للمدارس بلا ملحوظات فنية ولا تعديل درجات</small></span>
+                </a>
                 <a href="{% url 'school_students' team.id %}" class="examiner-action">
                     <span class="action-icon">👨‍🎓</span>
                     <span>طلبة المدارس<small style="display:block;font-weight:normal;opacity:.8;font-size:12px;margin-top:2px">{% if students_total %}{{ students_total }} طالبًا في الصف الثاني عشر{% else %}لم يُستورد كشف الطلبة بعد{% endif %}</small></span>

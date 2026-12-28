@@ -1,0 +1,88 @@
+{% load static %}<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>شهادات الشكر والتقدير – {{ team_name }} – {{ academic_year }} – الفصل {{ semester_name }}</title>
+<style>
+    @page { size: A4 landscape; margin: 0; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { margin: 0; background: #e9eef2; font-family: "Segoe UI", Tahoma, Arial, sans-serif; color: #10324a; }
+    .bar { position: sticky; top: 0; z-index: 5; background: #0f7f86; color: #fff; padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .bar button { font: inherit; font-weight: bold; background: #fff; color: #0f7f86; border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
+    .cert { width: 297mm; height: 210mm; margin: 10mm auto; background: #fffdf8; position: relative; overflow: hidden; page-break-after: always; break-after: page;
+            box-shadow: 0 10px 30px rgba(0,0,0,.15); }
+    .cert:last-child { page-break-after: auto; break-after: auto; }
+    /* زخرفة الخلفية والإطار */
+    .cert::before { content: ""; position: absolute; inset: 0;
+        background:
+            radial-gradient(circle at 0 0, rgba(15,127,134,.16) 0 70mm, transparent 70.5mm),
+            radial-gradient(circle at 100% 100%, rgba(184,134,43,.16) 0 80mm, transparent 80.5mm),
+            repeating-linear-gradient(45deg, rgba(184,134,43,.035) 0 2px, transparent 2px 14px); }
+    .frame { position: absolute; inset: 9mm; border: 2.4mm solid #0f7f86; border-radius: 4mm; }
+    .frame::before { content: ""; position: absolute; inset: 2.2mm; border: 0.8mm solid #c9a24b; border-radius: 2.5mm; }
+    .frame::after { content: ""; position: absolute; inset: 4.4mm; border: 0.3mm dashed #c9a24b; border-radius: 2mm; }
+    .corner { position: absolute; width: 22mm; height: 22mm; border: 1.2mm solid #c9a24b; z-index: 2; }
+    .c1 { top: 15mm; right: 15mm; border-left: 0; border-bottom: 0; border-top-right-radius: 6mm; }
+    .c2 { top: 15mm; left: 15mm; border-right: 0; border-bottom: 0; border-top-left-radius: 6mm; }
+    .c3 { bottom: 15mm; right: 15mm; border-left: 0; border-top: 0; border-bottom-right-radius: 6mm; }
+    .c4 { bottom: 15mm; left: 15mm; border-right: 0; border-top: 0; border-bottom-left-radius: 6mm; }
+    .in { position: absolute; inset: 22mm 26mm 20mm; display: flex; flex-direction: column; align-items: center; text-align: center; z-index: 3; }
+    .top { width: 100%; display: flex; justify-content: space-between; align-items: flex-start; font-size: 12.5px; color: #35566b; line-height: 1.7; }
+    .top .r { text-align: right; } .top .l { text-align: left; }
+    .logo { height: 25mm; }
+    .title { font-family: "Sakkal Majalla", "Traditional Arabic", "Amiri", "Times New Roman", serif; font-size: 58px; font-weight: bold; color: #0b5f66;
+             margin: 1mm 0 0; letter-spacing: 1px; text-shadow: 0 2px 0 rgba(201,162,75,.35); line-height: 1.1; }
+    .ribbon { display: inline-block; background: linear-gradient(135deg, #b8862b, #e3bd62, #b8862b); color: #fff; font-weight: bold; font-size: 15px;
+              padding: 5px 26px; border-radius: 999px; margin: 3mm 0 4mm; box-shadow: 0 3px 8px rgba(150,110,30,.3); }
+    .lead { font-size: 17px; color: #35566b; margin: 0; }
+    .school { font-family: "Sakkal Majalla", "Traditional Arabic", "Amiri", serif; font-size: 40px; font-weight: bold; color: #10324a; margin: 2mm 0 1mm;
+              padding: 0 10mm 1mm; border-bottom: 0.6mm solid #c9a24b; line-height: 1.25; }
+    .body { font-size: 16.5px; line-height: 2; color: #24475e; max-width: 215mm; margin: 4mm 0 0; }
+    .body b { color: #0b5f66; }
+    .wish { font-size: 15px; color: #8a6a1c; margin-top: 2mm; font-weight: bold; }
+    .sign { margin-top: auto; width: 100%; display: flex; justify-content: space-between; align-items: flex-end; font-size: 14px; color: #24475e; }
+    .sign div { width: 70mm; text-align: center; line-height: 1.8; }
+    .sign .line { border-top: 0.4mm dotted #7b8f9c; margin-top: 12mm; padding-top: 1mm; }
+    .sign .issued { width: auto; font-size: 12px; color: #8a6a1c; line-height: 1.6; }
+    .medal { font-size: 40px; }
+    @media print { body { background: none; } .bar { display: none; } .cert { margin: 0; box-shadow: none; } }
+</style>
+</head>
+<body>
+<div class="bar">
+    <button type="button" onclick="window.print()">🖨️ حفظ PDF / طباعة</button>
+    <span>{{ items|length }} شهادة · في نافذة الطباعة اختر «حفظ بتنسيق PDF» والاتجاه «أفقي»، ثم «حفظ».</span>
+</div>
+{% for s in items %}
+<section class="cert">
+    <div class="frame"></div><span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
+    <div class="in">
+        <div class="top">
+            <div class="r">سلطنة عُمان<br>وزارة التعليم<br>المديرية العامة للتعليم بمحافظة مسقط<br>قسم الدراسات التطويرية للتقويم التربوي</div>
+            <img class="logo" src="{% static 'img/moe_logo.png' %}" alt="شعار وزارة التعليم">
+            <div class="l">العام الدراسي {{ academic_year }}<br>الفصل الدراسي {{ semester_name }}<br>{{ team_name }}</div>
+        </div>
+        <div class="title">شهادة شكر وتقدير</div>
+        <span class="ribbon">🏅 تميّز في دقة تطبيق أدوات التقويم – الصف الثاني عشر</span>
+        <p class="lead">يسرّ قسم الدراسات التطويرية للتقويم التربوي أن يتقدّم بخالص الشكر والتقدير إلى</p>
+        <div class="school">إدارة {{ s.school.name }}</div>
+        <p class="body">
+            وجميع منتسبيها من المعلمين، تقديرًا لتميّزها في تطبيق أدوات التقويم وفق الأنظمة واللوائح المعتمدة،
+            إذ لم تُسجَّل على مدرستكم <b>أي ملحوظة فنية</b> ولا <b>أي حالة تعديل درجة</b> خلال زيارة فريق الفحص والتدقيق
+            للصف الثاني عشر في العام الدراسي <b>{{ academic_year }}</b> – الفصل الدراسي <b>{{ semester_name }}</b>
+            (عدد الاستمارات المفحوصة: <b>{{ s.forms }}</b>).
+        </p>
+        <p class="wish">متمنّين لكم دوام التوفيق والتميّز</p>
+        <div class="sign">
+            <div><div class="line">رئيس {{ team_name }}{% if leader %}<br>{{ leader.name }}{% endif %}</div></div>
+            <div class="issued"><span class="medal">🏅</span><br>تاريخ الإصدار: {{ today|date:"d/m/Y" }}</div>
+            <div><div class="line">رئيس قسم الدراسات التطويرية للتقويم التربوي</div></div>
+        </div>
+    </div>
+</section>
+{% empty %}
+<p style="text-align:center;padding:40px">لا توجد مدارس مستحقة للشهادة في هذا العام والفصل.</p>
+{% endfor %}
+{% if items %}<script>window.addEventListener("load", function () { setTimeout(function () { window.print(); }, 500); });</script>{% endif %}
+</body>
+</html>

@@ -49,6 +49,7 @@ from dashboard import team_load
 from dashboard import school_send
 from dashboard import stamps as school_stamps
 from dashboard import evidence as audit_evidence
+from dashboard import certificates
 from dashboard import admin_views, approval_tasks, approvals, visit_plan, forum, mail, report_signoff, reviews, signatures, system_admin
 
 class HomeFirstLoginView(auth_views.LoginView):
@@ -63,6 +64,8 @@ class HomeFirstLoginView(auth_views.LoginView):
 urlpatterns = [
     path("teams/<int:team_id>/visit-plan/", visit_plan.visit_plan, name="visit_plan"),
     path("schools/plan-pdf/<str:token>/", visit_plan.plan_pdf_public, name="visit_plan_pdf_public"),
+    path("teams/<int:team_id>/certificates/", certificates.certificates, name="certificates"),
+    path("teams/<int:team_id>/certificates/print/", certificates.certificates_print, name="certificates_print"),
     path("teams/<int:team_id>/teacher-load/", team_load.team_load, name="team_load"),
     path("teams/<int:team_id>/students/", school_students.school_students, name="school_students"),
     path("teams/<int:team_id>/teachers/", team_teachers_view.team_teachers, name="team_teachers"),

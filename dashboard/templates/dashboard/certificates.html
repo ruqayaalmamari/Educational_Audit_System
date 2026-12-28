@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>شهادات الشكر والتقدير – {{ team_name }}</title>
+    {% include "dashboard/_report_styles.html" %}
+    <style>
+        .ct-bar { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; background: #fff; border: 1px solid #e3edf3; border-radius: 16px; padding: 12px 14px; margin: 0 0 16px; box-shadow: 0 6px 16px rgba(10,39,64,.06); }
+        .ct-bar label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: bold; color: #475569; }
+        .ct-bar select { font: inherit; padding: 7px 10px; border: 1px solid #cfe3ea; border-radius: 10px; }
+        .ct-btn { display: inline-flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 10px; border: 0; background: #0f7f86; color: #fff !important; font: inherit; font-weight: bold; text-decoration: none; cursor: pointer; }
+        .ct-btn.gold { background: linear-gradient(135deg, #b8862b, #e0b55a); }
+        .ct-btn.alt { background: #e9f8fb; color: #0e7490 !important; border: 1px solid #bfe7ee; }
+        .ct-kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 0 0 16px; }
+        .ct-kpi { background: #fff; border: 1px solid #e3edf3; border-radius: 16px; padding: 14px 16px; box-shadow: 0 6px 16px rgba(10,39,64,.06); }
+        .ct-kpi .l { font-size: 13px; color: #64748b; font-weight: bold; }
+        .ct-kpi .v { font-size: 26px; font-weight: 900; color: #0a2740; margin-top: 4px; }
+        .ct-kpi.gold .v { color: #a16207; }
+        .ct-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 6px 0 10px; }
+        .ct-head h2 { margin: 0; font-size: 18px; color: #0a2740; }
+        .ct-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 12px; }
+        .ct-card { position: relative; background: linear-gradient(160deg, #fffdf6, #fff7e3); border: 1px solid #ecd9a8; border-radius: 16px; padding: 14px 16px 12px; box-shadow: 0 6px 16px rgba(120,90,20,.08); }
+        .ct-card .medal { position: absolute; top: 10px; left: 12px; font-size: 28px; }
+        .ct-card .nm { font-weight: 900; color: #0a2740; font-size: 15.5px; line-height: 1.55; padding-left: 36px; }
+        .ct-card .mt { font-size: 12.5px; color: #6b5a2e; margin-top: 6px; display: flex; flex-wrap: wrap; gap: 4px 12px; }
+        .ct-card .mt b { color: #8a5a00; }
+        .ct-card .sj { font-size: 11.5px; color: #7c6a3e; margin-top: 6px; line-height: 1.7; }
+        .ct-card .act { margin-top: 10px; display: flex; gap: 8px; }
+        .ct-card .act a { font-size: 13px; padding: 6px 12px; }
+        details.ct-others { background: #fff; border: 1px solid #e3edf3; border-radius: 16px; padding: 10px 14px; margin-top: 18px; }
+        details.ct-others summary { cursor: pointer; font-weight: bold; color: #475569; }
+        .ct-tbl { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+        .ct-tbl th { background: #f1f5f9; padding: 7px; text-align: right; }
+        .ct-tbl td { padding: 7px; border-bottom: 1px solid #eef2f6; }
+        .ct-empty { background: #fff; border: 1px dashed #cbd5e1; border-radius: 14px; padding: 22px; text-align: center; color: #64748b; }
+        .ct-note { font-size: 12.5px; color: #64748b; margin: 8px 0 0; line-height: 1.8; }
+        @media (max-width: 760px) { .ct-kpis { grid-template-columns: 1fr; } }
+    </style>
+    <link rel="stylesheet" href="/static/css/theme.css?v=25">
+</head>
+<body>
+{% include "dashboard/_report_chrome.html" %}
+
+<main>
+    <nav class="crumbs" aria-label="مسار التنقل">{% include "dashboard/_crumb_team.html" with crumb_team=team_id %}<span class="sep">‹</span><span class="current">شهادات الشكر والتقدير</span></nav>
+
+    <form method="get" class="ct-bar">
+        <label>العام الدراسي
+            <select name="year" onchange="this.form.submit()">{% for y in years %}<option value="{{ y }}"{% if y == academic_year %} selected{% endif %}>{{ y }}</option>{% endfor %}</select>
+        </label>
+        <label>الفصل الدراسي
+            <select name="semester" onchange="this.form.submit()"><option value="first"{% if semester == "first" %} selected{% endif %}>الأول</option><option value="second"{% if semester == "second" %} selected{% endif %}>الثاني</option></select>
+        </label>
+        {% if eligible %}<a class="ct-btn gold" target="_blank" href="{% url 'certificates_print' team_id %}?year={{ academic_year|urlencode }}&semester={{ semester }}">🏅 طباعة / حفظ جميع الشهادات PDF ({{ eligible|length }})</a>{% endif %}
+    </form>
+
+    <div class="ct-kpis">
+        <div class="ct-kpi"><div class="l">المدارس المفحوصة</div><div class="v">{{ audited_total }}</div></div>
+        <div class="ct-kpi gold"><div class="l">🏅 المدارس المستحقة للشكر</div><div class="v">{{ eligible|length }}</div></div>
+        <div class="ct-kpi"><div class="l">مدارس عليها ملحوظات أو تعديل درجات</div><div class="v">{{ others|length }}</div></div>
+    </div>
+
+    <div class="ct-head">
+        <h2>🏅 المدارس المستحقة لشهادة الشكر والتقدير – العام الدراسي {{ academic_year }} – الفصل الدراسي {{ semester_name }}</h2>
+    </div>
+    {% if eligible %}
+    <div class="ct-grid">
+        {% for s in eligible %}
+        <div class="ct-card">
+            <span class="medal">🏅</span>
+            <div class="nm">{{ s.school.name }}</div>
+            <div class="mt"><span>الاستمارات: <b>{{ s.forms }}</b></span><span>المعلمون المفحوصون: <b>{{ s.teachers }}</b></span>{% if s.last %}<span>آخر زيارة: <b>{{ s.last|date:"d/m/Y" }}</b></span>{% endif %}</div>
+            <div class="sj">{{ s.subjects|join:" · " }}</div>
+            <div class="act"><a class="ct-btn" target="_blank" href="{% url 'certificates_print' team_id %}?year={{ academic_year|urlencode }}&semester={{ semester }}&school={{ s.school.pk }}">🖨️ شهادة المدرسة (PDF)</a></div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="ct-empty">لا توجد مدارس مستحقة في هذا العام والفصل حتى الآن: الشهادة تُمنح للمدرسة التي فُحصت ولم تُسجَّل في أي من استماراتها ملحوظة فنية أو حالة تعديل درجة.</div>
+    {% endif %}
+    <p class="ct-note">تُمنح الشهادة للمدرسة التي سُلّمت لها استمارة فحص واحدة على الأقل في العام والفصل المختارين، ولم تُسجَّل في أي من استماراتها <b>ملحوظة فنية</b> على أدوات التقويم ولا <b>حالة تعديل درجة</b>. تُحدَّث القائمة تلقائيًا مع كل استمارة جديدة. لحفظ الشهادات PDF اختر «حفظ بتنسيق PDF» في نافذة الطباعة.</p>
+
+    {% if others %}
+    <details class="ct-others">
+        <summary>مدارس غير مستحقة ({{ others|length }}) – اضغط لعرض السبب</summary>
+        <table class="ct-tbl">
+            <tr><th>المدرسة</th><th>الاستمارات</th><th>الملحوظات الفنية</th><th>حالات تعديل الدرجات</th></tr>
+            {% for s in others %}<tr><td>{{ s.school.name }}</td><td>{{ s.forms }}</td><td>{{ s.notes|default:"—" }}</td><td>{{ s.adjust|default:"—" }}</td></tr>{% endfor %}
+        </table>
+    </details>
+    {% endif %}
+</main>
+</body>
+</html>
