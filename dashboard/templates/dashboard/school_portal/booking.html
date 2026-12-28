@@ -88,7 +88,7 @@
                 {% elif c.status == "small" %}<span class="tag">لا يتسع</span><span class="s">المتبقي {{ c.left_t }} معلمًا</span>
                 {% elif c.status == "nodata" %}<span class="tag">متاح</span><span class="s">مدارس متبقية: {{ c.left_s }} · معلمون: {{ c.left_t }}</span>
                 {% else %}<span class="tag">انتهى</span>{% endif %}
-                {% if c.total_s %}<span class="bk-total">👥 إجمالي المعلمين: <b>{{ c.total_t }}</b>{% if caps %} من {{ caps.max_teachers }}{% endif %}</span>{% endif %}
+                {% if c.total_s %}<span class="bk-total">👥 إجمالي المعلمين: <b>{{ c.total_t }}</b></span>{% endif %}
                 {% if c.booked %}<ul class="bk-list">{% for n, t in c.booked %}<li>🏫 {{ n }} <b>({{ t }} معلم)</b></li>{% endfor %}</ul>{% endif %}
             </label>
             {% endfor %}
