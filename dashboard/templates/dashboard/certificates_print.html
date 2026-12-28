@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<title>شهادات الشكر والتقدير – {{ team_name }} – {{ academic_year }} – الفصل {{ semester_name }}</title>
+<title>شهادات الشكر والتقدير – العام الدراسي {{ academic_year }} – الفصل {{ semester_name }}</title>
 <style>
     @page { size: A4 landscape; margin: 0; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
@@ -29,7 +29,9 @@
     .in { position: absolute; inset: 22mm 26mm 20mm; display: flex; flex-direction: column; align-items: center; text-align: center; z-index: 3; }
     .top { width: 100%; display: flex; justify-content: space-between; align-items: flex-start; font-size: 12.5px; color: #35566b; line-height: 1.7; }
     .top .r { text-align: right; } .top .l { text-align: left; }
-    .logo { height: 25mm; }
+    .top { align-items: center; }
+    .logo-r { height: 27mm; }
+    .logo-l { height: 21mm; }
     .title { font-family: "Sakkal Majalla", "Traditional Arabic", "Amiri", "Times New Roman", serif; font-size: 58px; font-weight: bold; color: #0b5f66;
              margin: 1mm 0 0; letter-spacing: 1px; text-shadow: 0 2px 0 rgba(201,162,75,.35); line-height: 1.1; }
     .ribbon { display: inline-block; background: linear-gradient(135deg, #b8862b, #e3bd62, #b8862b); color: #fff; font-weight: bold; font-size: 15px;
@@ -42,7 +44,8 @@
     .wish { font-size: 15px; color: #8a6a1c; margin-top: 2mm; font-weight: bold; }
     .sign { margin-top: auto; width: 100%; display: flex; justify-content: space-between; align-items: flex-end; font-size: 14px; color: #24475e; }
     .sign div { width: 70mm; text-align: center; line-height: 1.8; }
-    .sign .line { border-top: 0.4mm dotted #7b8f9c; margin-top: 12mm; padding-top: 1mm; }
+    .sign .signer { width: 85mm; font-weight: bold; font-size: 15px; color: #10324a; }
+    .sign .sig-space { height: 24mm; }  /* مكان توقيع المدير وختم المديرية */
     .sign .issued { width: auto; font-size: 12px; color: #8a6a1c; line-height: 1.6; }
     .medal { font-size: 40px; }
     @media print { body { background: none; } .bar { display: none; } .cert { margin: 0; box-shadow: none; } }
@@ -58,25 +61,22 @@
     <div class="frame"></div><span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
     <div class="in">
         <div class="top">
-            <div class="r">سلطنة عُمان<br>وزارة التعليم<br>المديرية العامة للتعليم بمحافظة مسقط<br>قسم الدراسات التطويرية للتقويم التربوي</div>
-            <img class="logo" src="{% static 'img/moe_logo.png' %}" alt="شعار وزارة التعليم">
-            <div class="l">العام الدراسي {{ academic_year }}<br>الفصل الدراسي {{ semester_name }}<br>{{ team_name }}</div>
+            <img class="logo-r" src="{% static 'img/directorate_logo.png' %}" alt="وزارة التعليم – المديرية العامة للتعليم لمحافظة مسقط – دائرة التقويم التربوي">
+            <img class="logo-l" src="{% static 'img/oman_vision_2040.jpg' %}" alt="رؤية عُمان 2040">
         </div>
         <div class="title">شهادة شكر وتقدير</div>
-        <span class="ribbon">🏅 تميّز في دقة تطبيق أدوات التقويم – الصف الثاني عشر</span>
-        <p class="lead">يسرّ قسم الدراسات التطويرية للتقويم التربوي أن يتقدّم بخالص الشكر والتقدير إلى</p>
+        <span class="ribbon">🏅 التميّز في عملية الفحص والتدقيق للصف الثاني عشر</span>
+        <p class="lead">تتقدّم دائرة التقويم التربوي بالمديرية العامة للتعليم لمحافظة مسقط بخالص الشكر والتقدير إلى</p>
         <div class="school">إدارة {{ s.school.name }}</div>
         <p class="body">
-            وجميع منتسبيها من المعلمين، تقديرًا لتميّزها في تطبيق أدوات التقويم وفق الأنظمة واللوائح المعتمدة،
-            إذ لم تُسجَّل على مدرستكم <b>أي ملحوظة فنية</b> ولا <b>أي حالة تعديل درجة</b> خلال زيارة فريق الفحص والتدقيق
-            للصف الثاني عشر في العام الدراسي <b>{{ academic_year }}</b> – الفصل الدراسي <b>{{ semester_name }}</b>
-            (عدد الاستمارات المفحوصة: <b>{{ s.forms }}</b>).
+            وجميع منتسبيها من المعلمين، تقديرًا لتميّزها في عملية الفحص والتدقيق للصف الثاني عشر،
+            إذ لم تُسجَّل عليها <b>أي ملحوظة فنية</b> ولا <b>أي حالة تعديل درجة</b>،
+            وذلك في <b>الفصل الدراسي {{ semester_name }}</b> من <b>العام الدراسي {{ year_display }}</b>.
         </p>
         <p class="wish">متمنّين لكم دوام التوفيق والتميّز</p>
         <div class="sign">
-            <div><div class="line">رئيس {{ team_name }}{% if leader %}<br>{{ leader.name }}{% endif %}</div></div>
             <div class="issued"><span class="medal">🏅</span><br>تاريخ الإصدار: {{ today|date:"d/m/Y" }}</div>
-            <div><div class="line">رئيس قسم الدراسات التطويرية للتقويم التربوي</div></div>
+            <div class="signer">مدير دائرة التقويم التربوي<div class="sig-space"></div></div>
         </div>
     </div>
 </section>

@@ -80,6 +80,11 @@ def certificates_print(request, team_id):
     sid = request.GET.get("school")
     if sid:
         items = [s for s in items if str(s["school"].pk) == sid]
+    # العام بالترتيب الصحيح عند القراءة من اليمين: «2026/2027م» يُكتب منطقيًا 2027/2026 ليظهر 2026 أولًا من اليمين
+    import re
+
+    yrs = re.findall(r"\d{4}", d["academic_year"] or "")
+    year_display = f"{yrs[1]}/{yrs[0]}م" if len(yrs) == 2 else d["academic_year"]
     return render(request, "dashboard/certificates_print.html", {
-        **d, "items": items, "team_name": team["name"], "today": timezone.localdate(),
+        **d, "items": items, "team_name": team["name"], "today": timezone.localdate(), "year_display": year_display,
     })
