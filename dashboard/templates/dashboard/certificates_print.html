@@ -54,6 +54,8 @@
                     background: linear-gradient(160deg, #fff1b8 0%, #e2b847 40%, #b8862b 75%, #8a6116 100%);
                     -webkit-background-clip: text; background-clip: text; color: transparent;
                     filter: drop-shadow(0 0.3mm 0.3mm rgba(120,85,20,.35)); }
+    .watermark { position: absolute; z-index: 1; width: 150mm; height: 150mm; object-fit: contain; top: 50%; left: 50%;
+                 transform: translate(-50%, -46%); opacity: .11; pointer-events: none; }
     .gold-seal { width: 28mm; height: 28mm; object-fit: contain; filter: drop-shadow(0 1.2mm 1.4mm rgba(120,85,20,.35)); }
     @media print { body { background: none; } .bar { display: none; } .cert { margin: 0; box-shadow: none; } }
 </style>
@@ -65,6 +67,7 @@
 </div>
 {% for s in items %}
 <section class="cert">
+    <img class="watermark" src="{% static 'img/gold_seal.png' %}" alt="">
     <div class="frame"></div><span class="corner c1"></span><span class="corner c2"></span><span class="corner c3"></span><span class="corner c4"></span>
     <div class="in">
         <div class="top">
@@ -82,7 +85,7 @@
         </p>
         <p class="wish">متمنّين لكم دوام التوفيق والتميّز</p>
         <div class="sign">
-            <div class="issued"><img class="gold-seal" src="{% static 'img/gold_seal.png' %}" alt="دائرة التقويم التربوي"></div>
+            <div class="issued"></div>
             <div class="signer">مدير دائرة التقويم التربوي<br><span class="sig-name">أ. سعود الكندي</span><div class="sig-space"></div></div>
         </div>
     </div>
