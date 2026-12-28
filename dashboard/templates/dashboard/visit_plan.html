@@ -150,6 +150,16 @@
         .vp-cal .vp-chip > span:not(.vp-nums) { flex: 1 1 100%; }
         .vp-cal .vp-nums { flex-direction: row; width: 100%; margin: 1px 0 0; gap: 4px; justify-content: flex-start; }
         .vp-chip .vp-sn { background: #fff4e0; color: #8a5300; }
+        .vp-send-btn { background: #eef6ff !important; border-color: #b9d6f5 !important; color: #1d4f91 !important; cursor: pointer; font: inherit; }
+        .vp-send-day { font-size: 13px; background: #fff; border: 1px solid #cfe0ea; border-radius: 6px; padding: 0 4px; cursor: pointer; line-height: 20px; margin-inline-start: 4px; }
+        .vp-send-day:hover { background: #eef6ff; }
+        .vp-send-list { max-height: 320px; overflow: auto; border: 1px solid #e2e8f0; border-radius: 10px; margin-top: 8px; }
+        .vp-send-row { padding: 7px 10px; border-bottom: 1px solid #f1f5f9; font-size: 13px; }
+        .vp-send-row b { color: #0a2740; } .vp-send-row small { color: #64748b; }
+        .vp-wa { display: inline-block; margin: 3px 0 0 4px; background: #e7f8ee; border: 1px solid #a7e3bf; color: #15803d; border-radius: 999px; padding: 1px 9px; font-size: 12px; text-decoration: none; font-weight: bold; }
+        .vp-wbtn[disabled] { opacity: .45; cursor: not-allowed; }
+        .vp-send-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+        .vp-send-note { font-size: 12px; color: #92400e; background: #fff7e6; border: 1px solid #f5d08a; border-radius: 8px; padding: 6px 9px; margin-top: 8px; }
         .vp-tsum { font-size: 12px; font-weight: bold; color: #0f7f86; margin: -2px 0 3px; }
         .vp-chip .vp-tn { margin-inline-start: auto; flex: none; font-size: 11px; font-weight: bold; color: #0f5e66; background: rgba(15, 127, 134, .1); border-radius: 999px; padding: 0 7px; line-height: 18px; margin-top: 1px; }
         .vp-loc-edit { font: inherit; font-size: 11.5px; background: none; border: 1px dashed transparent; border-radius: 6px; padding: 1px 4px; width: 100%; text-align: start; cursor: pointer; display: block; }
@@ -328,7 +338,7 @@
 
     <div class="vp-tools">
         <a class="vp-stu" href="{% url 'school_students' team_id %}">👨‍🎓 طلبة المدارس{% if students_total %} <b>{{ students_total }}</b>{% endif %}</a>
-        {% if summary.has_plan %}<a class="vp-stu vp-xls" href="?print=week" target="_blank" title="التقويم الأسبوعي للطباعة أو الحفظ بصيغة PDF">🖨️ التقويم الأسبوعي (PDF)</a><a class="vp-stu vp-xls" href="?print=day" target="_blank" title="الخط الزمني اليومي للطباعة أو الحفظ بصيغة PDF">🖨️ الخط الزمني اليومي (PDF)</a><a class="vp-stu vp-xls" href="?export=xlsx" title="ملف Excel شامل: الخطة التفصيلية، ملخص الأيام، التقويم الأسبوعي، المعلمون حسب المادة">📥 الخطة الشاملة (Excel)</a>{% endif %}
+        {% if summary.has_plan %}<a class="vp-stu vp-xls" href="?print=week" target="_blank" title="التقويم الأسبوعي للطباعة أو الحفظ بصيغة PDF">🖨️ التقويم الأسبوعي (PDF)</a><a class="vp-stu vp-xls" href="?print=day" target="_blank" title="الخط الزمني اليومي للطباعة أو الحفظ بصيغة PDF">🖨️ الخط الزمني اليومي (PDF)</a><button type="button" class="vp-stu vp-send-btn" data-send-scope="all" title="إرسال الخطة PDF إلى جميع مدارس الخطة بالبريد أو واتساب الممثلين">📤 إرسال الخطة للمدارس</button><a class="vp-stu vp-xls" href="?export=xlsx" title="ملف Excel شامل: الخطة التفصيلية، ملخص الأيام، التقويم الأسبوعي، المعلمون حسب المادة">📥 الخطة الشاملة (Excel)</a>{% endif %}
     </div>
 
     {% if not summary.has_plan %}
@@ -367,7 +377,7 @@
             {% for wk in weeks %}{% for c in wk.cells %}{% with d=c.day %}
             {% if d %}
             <div class="vp-cell{% if d.is_today %} today{% elif d.is_past %} past{% endif %}{% if d.date in win_days %} inwin{% endif %}" id="c{{ d.date|date:'md' }}" data-date="{{ d.date|date:'Y-m-d' }}">
-                <div class="vp-cell-h"><span class="wd">{{ d.weekday }}</span><b>{{ d.date|date:"j/n" }}</b>{% if d.is_today %}<em>اليوم</em>{% endif %}<span class="cnt" title="المنجز من مدارس اليوم">{{ d.done }}/{{ d.items|length }}</span></div>
+                <div class="vp-cell-h"><span class="wd">{{ d.weekday }}</span><b>{{ d.date|date:"j/n" }}</b>{% if d.is_today %}<em>اليوم</em>{% endif %}<span class="cnt" title="المنجز من مدارس اليوم">{{ d.done }}/{{ d.items|length }}</span>{% if can_edit %}<button type="button" class="vp-send-day" data-send-scope="day" data-send-date="{{ d.date|date:'Y-m-d' }}" title="إرسال بطاقة هذا اليوم PDF لمدارسه">📤</button>{% endif %}</div>
                 <div class="vp-tsum" title="مجموع معلمي الصف الثاني عشر وطلبته في مدارس اليوم">👥 {{ d.teachers }} معلمًا · 🎓 {{ d.students }} طالبًا</div>
                 {% if can_edit %}<button type="button" class="vp-loc vp-loc-edit" data-loc-date="{{ d.date|date:'Y-m-d' }}" data-loc="{{ d.locations|join:' · ' }}" title="تغيير موقع الفحص لهذا اليوم">📍 {% if d.locations %}{{ d.locations|join:" · " }}{% else %}<span class="vp-loc-empty">أضف موقع الفحص</span>{% endif %} <span class="vp-loc-pen">✏️</span></button>
                 {% elif d.locations %}<div class="vp-loc" title="{{ d.locations|join:' · ' }}">📍 {{ d.locations|join:" · " }}</div>{% endif %}
@@ -450,6 +460,11 @@
     <dialog class="vp-dlg" id="vp-dlg" aria-label="تفاصيل المدرسة"><div class="vp-dlg-in"></div></dialog>
     {% endif %}
 </main>
+
+<dialog class="vp-dlg" id="send-dlg"><div class="vp-dlg-in">
+    <div class="vp-dlg-h"><h3 id="send-title">📤 إرسال الخطة</h3><button type="button" class="vp-dlg-x" onclick="this.closest('dialog').close()" aria-label="إغلاق">×</button></div>
+    <div id="send-body">جارٍ التحميل…</div>
+</div></dialog>
 <script>
 (function () {
     var KEY = "vpView";
@@ -537,6 +552,49 @@
             }
             inp.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); save(true); } if (ev.key === "Escape") save(false); });
             inp.addEventListener("blur", function () { save(true); });
+        });
+    });
+    {% endif %}
+
+    // إرسال الخطة PDF: بطاقة يوم واحد أو الخطة كاملة، بالبريد أو واتساب الممثلين
+    {% if can_edit %}
+    var sendDlg = document.getElementById("send-dlg"), sendBody = document.getElementById("send-body");
+    function esc(t) { var d = document.createElement("div"); d.textContent = t == null ? "" : t; return d.innerHTML; }
+    document.querySelectorAll("[data-send-scope]").forEach(function (b) {
+        b.addEventListener("click", function (e) {
+            e.stopPropagation();
+            var scope = b.dataset.sendScope, date = b.dataset.sendDate || "";
+            document.getElementById("send-title").textContent = scope === "day" ? "📤 إرسال بطاقة يوم " + date.split("-").reverse().slice(0, 2).join("/") : "📤 إرسال الخطة كاملة لجميع المدارس";
+            sendBody.innerHTML = "جارٍ التحميل…"; sendDlg.showModal();
+            fetch(location.pathname + "?send_info=1&scope=" + scope + "&date=" + date, { credentials: "same-origin" })
+                .then(function (r) { return r.json(); })
+                .then(function (j) {
+                    var n = j.rows.length, ne = j.rows.filter(function (r) { return r.emails.length; }).length;
+                    var h = '<p class="vp-win-tip" style="margin:0">' + n + " مدرسة · لديها بريد: " + ne + "</p>";
+                    h += '<div class="vp-send-acts">';
+                    h += '<button type="button" class="vp-wbtn vp-wbtn-main" id="send-mail"' + (j.email_on && ne ? "" : " disabled") + '>📧 إرسال PDF بالبريد للمدارس وممثليها</button>';
+                    h += '<a class="vp-wbtn" href="' + j.pdf_url + '" target="_blank">⬇️ معاينة / تنزيل PDF</a></div>';
+                    if (!j.email_on) h += '<div class="vp-send-note">البريد الصادر غير مفعّل في النظام، فاستخدم واتساب أو نزّل الملف.</div>';
+                    if (j.local) h += '<div class="vp-send-note">النظام يعمل الآن على هذا الجهاز فقط (127.0.0.1)، فلن يفتح رابط PDF المرسل عبر واتساب عند المدارس. شغّل النظام برابط عام (start_public) قبل الإرسال بواتساب، أو أرسل بالبريد (الملف مرفق).</div>';
+                    h += '<div class="vp-send-list">';
+                    j.rows.forEach(function (r) {
+                        h += '<div class="vp-send-row"><b>' + esc(r.school) + "</b> <small>· " + esc(r.date) + (r.emails.length ? " · 📧 " + esc(r.emails.join("، ")) : " · لا بريد") + "</small><br>";
+                        r.reps.forEach(function (p) { h += '<a class="vp-wa" target="_blank" rel="noopener" href="' + p.wa + '">💬 ' + esc(p.name) + "</a>"; });
+                        if (!r.reps.length) h += "<small>لا أرقام ممثلين</small>";
+                        h += "</div>";
+                    });
+                    sendBody.innerHTML = h + "</div>";
+                    var bm = document.getElementById("send-mail");
+                    if (bm) bm.addEventListener("click", function () {
+                        if (!confirm("إرسال الخطة PDF بالبريد إلى " + ne + " مدرسة وممثليها؟")) return;
+                        bm.disabled = true; bm.textContent = "جارٍ الإرسال…";
+                        var fd = new FormData(); fd.append("action", "send_email"); fd.append("scope", scope); fd.append("date", date);
+                        fetch(location.pathname, { method: "POST", body: fd, headers: { "X-CSRFToken": csrf }, credentials: "same-origin" })
+                            .then(function (r) { return r.json(); })
+                            .then(function (k) { bm.textContent = k.ok ? "✔ يُرسل الآن إلى " + k.n + " مدرسة" : "✖ " + (k.error || "تعذّر الإرسال"); });
+                    });
+                })
+                .catch(function () { sendBody.textContent = "تعذّر التحميل."; });
         });
     });
     {% endif %}

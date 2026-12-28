@@ -45,11 +45,11 @@
 </style>
 </head>
 <body>
-<div class="bar">
+{% if not pdf %}<div class="bar">
     <button type="button" onclick="window.print()">🖨️ حفظ PDF / طباعة</button>
     <span>في نافذة الطباعة اختر «حفظ بتنسيق PDF» (Save as PDF) ثم «حفظ».</span>
     <a href="{{ back_url }}">↩ العودة إلى الخطة</a>
-</div>
+</div>{% endif %}
 <div class="page">
     <h1>خطة الزيارات – {{ team_name }} – {% if mode == "week" %}التقويم الأسبوعي{% else %}الخط الزمني اليومي{% endif %}</h1>
     <div class="sub">
@@ -92,6 +92,6 @@
     {% endfor %}
     {% endif %}
 </div>
-<script>window.addEventListener("load", function () { setTimeout(function () { window.print(); }, 400); });</script>
+{% if not pdf %}<script>window.addEventListener("load", function () { setTimeout(function () { window.print(); }, 400); });</script>{% endif %}
 </body>
 </html>

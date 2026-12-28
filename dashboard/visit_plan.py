@@ -240,6 +240,8 @@ def visit_plan(request, team_id):
         if not can_edit:
             raise PermissionDenied("تعديل الخطة للمقرر ورئيس الفريق والمشرف العام ومدير النظام")
         return _handle_post(request, team_id)
+    if can_edit and request.GET.get("send_info") == "1":
+        return _send_info(request, team_id)
 
     today = timezone.localdate()
     items = plan_items(team_id, today)
@@ -443,6 +445,8 @@ def _handle_post(request, team_id):
         return _move_visit(request, team_id)
     if action == "day_location":
         return _day_location(request, team_id)
+    if action == "send_email":
+        return _send_email(request, team_id, back)
 
     if action == "add":
         visit_date = _parse_date(request.POST.get("visit_date"))
@@ -669,3 +673,220 @@ def _day_location(request, team_id):
     log_action("update", target_type="خطة الزيارات", description=f"موقع الفحص يوم {day}: {loc or '—'} ({n} مدارس)", team=team_id)
     messages.success(request, f"📍 موقع الفحص يوم {WEEKDAYS[day.weekday()]} {day:%d/%m/%Y}: {loc or 'بلا موقع'}.")
     return JsonResponse({"ok": True, "n": n})
+
+
+# ---------------------------------------------------------------- إرسال الخطة PDF للمدارس (بريد / واتساب)
+PDF_SALT = "visit-plan-pdf"
+
+
+def _browser_exe():
+    """متصفح Edge أو Chrome على الجهاز لتحويل الصفحة إلى PDF (دون مكتبات إضافية)."""
+    import os
+    import shutil
+
+    for p in (r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+              r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+              r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+              r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"):
+        if os.path.exists(p):
+            return p
+    for n in ("msedge", "chrome", "google-chrome", "chromium", "chromium-browser"):
+        if shutil.which(n):
+            return shutil.which(n)
+    return None
+
+
+def _plan_data(team_id):
+    """نفس بيانات صفحة الخطة: الأيام بمدارسها والأعداد."""
+    from collections import defaultdict as _dd
+
+    from django.db.models import Count as _Count
+
+    from schools.models import TeacherRoster as _TR
+    from schools.portal import canonical_subject as _canon
+
+    from .school_students import team_student_counts
+
+    today = timezone.localdate()
+    days = []
+    by_day = defaultdict(list)
+    for i in plan_items(team_id, today):
+        by_day[i["visit"].visit_date].append(i)
+    for d in sorted(by_day):
+        lst = by_day[d]
+        days.append({"date": d, "weekday": WEEKDAYS[d.weekday()], "items": lst, "is_today": d == today,
+                     "is_past": d < today, "done": sum(1 for i in lst if i["status"] == "done"),
+                     "locations": sorted({i["visit"].location for i in lst if i["visit"].location})})
+    summary = plan_summary(team_id, today)
+    subjects = _school_subjects(team_id, [i["school"].id for d in days for i in d["items"]])
+    tcount = dict(_TR.objects.filter(school__team=team_id, reserve=False, excluded=False)
+                  .values_list("school").annotate(n=_Count("id")))
+    scount = team_student_counts(team_id)
+    for d in days:
+        for i in d["items"]:
+            i["teachers"] = tcount.get(i["school"].id, 0)
+            i["students"] = scount.get(i["school"].id, 0)
+            mine = _dd(int)
+            for g in subjects.get(i["school"].id, []):
+                mine[_canon(g["name"])] += sum(1 for t in g["teachers"] if not t["excluded"])
+            i["subj_counts"] = sorted(((k, v) for k, v in mine.items() if v), key=lambda kv: (-kv[1], kv[0]))
+        d["teachers"] = sum(i["teachers"] for i in d["items"])
+        d["students"] = sum(i["students"] for i in d["items"])
+    return days, summary
+
+
+def plan_pdf(team_id, dates=None):
+    """(محتوى، اسم الملف، النوع): PDF عبر Edge/Chrome، وإن تعذّر فصفحة HTML تُفتح وتُطبع."""
+    import os
+    import subprocess
+    import tempfile
+
+    from django.template.loader import render_to_string
+
+    from .views import TEAMS
+
+    team = next((t for t in TEAMS if t["id"] == team_id), {"name": f"الفريق {team_id}"})
+    days, summary = _plan_data(team_id)
+    if dates:
+        days = [d for d in days if d["date"] in dates]
+    html = render_to_string("dashboard/visit_plan_print.html", {
+        "mode": "day", "pdf": True, "team_name": team["name"], "days": days, "weeks": [], "week_cols": [],
+        "summary": summary, "winfo": window_info(team_id), "now": timezone.localtime(),
+        "total_teachers": sum(d["teachers"] for d in days), "total_students": sum(d["students"] for d in days),
+        "back_url": "",
+    })
+    stamp = timezone.localtime().strftime("%Y%m%d")
+    name = f"visit_plan_team{team_id}_{dates[0]:%Y%m%d}" if dates and len(dates) == 1 else f"visit_plan_team{team_id}_{stamp}"
+    exe = _browser_exe()
+    if exe:
+        with tempfile.TemporaryDirectory() as tmp:
+            src, out = os.path.join(tmp, "plan.html"), os.path.join(tmp, "plan.pdf")
+            with open(src, "w", encoding="utf-8") as f:
+                f.write(html)
+            try:
+                subprocess.run([exe, "--headless=new", "--disable-gpu", "--no-first-run", "--no-pdf-header-footer",
+                                f"--user-data-dir={os.path.join(tmp, 'profile')}", f"--print-to-pdf={out}",
+                                "file:///" + src.replace("\\", "/")],
+                               timeout=90, capture_output=True,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+                if os.path.exists(out) and os.path.getsize(out) > 500:
+                    with open(out, "rb") as f:
+                        return f.read(), name + ".pdf", "application/pdf"
+            except Exception:  # noqa: BLE001
+                pass
+    return html.encode("utf-8"), name + ".html", "text/html"
+
+
+def plan_pdf_token(team_id, dates=None):
+    from django.core import signing
+
+    return signing.dumps({"t": team_id, "d": [d.isoformat() for d in (dates or [])]}, salt=PDF_SALT, compress=True)
+
+
+def plan_pdf_public(request, token):
+    """رابط الخطة PDF المرسل للمدارس (موقّع، صالح 60 يومًا، بلا تسجيل دخول)."""
+    from datetime import date as _date
+
+    from django.core import signing
+    from django.http import Http404, HttpResponse
+
+    try:
+        data = signing.loads(token, salt=PDF_SALT, max_age=60 * 86400)
+    except signing.BadSignature:
+        raise Http404("الرابط غير صالح أو منتهي")
+    dates = [_date.fromisoformat(x) for x in data.get("d") or []]
+    content, name, mime = plan_pdf(int(data["t"]), dates or None)
+    resp = HttpResponse(content, content_type=mime)
+    resp["Content-Disposition"] = f'inline; filename="{name}"'
+    return resp
+
+
+def _send_scope(team_id, request_data):
+    """(التواريخ، [(المدرسة، اليوم)]) حسب النطاق: يوم واحد أو الخطة كاملة."""
+    from schools.models import SchoolVisit
+
+    scope = request_data.get("scope", "all")
+    qs = SchoolVisit.objects.filter(team=team_id).select_related("school").prefetch_related("school__representatives")
+    dates = None
+    if scope == "day":
+        day = _parse_date(request_data.get("date"))
+        if not day:
+            return None, []
+        qs = qs.filter(visit_date=day)
+        dates = [day]
+    return dates, [(v.school, v.visit_date, v.location) for v in qs.order_by("visit_date", "order")]
+
+
+def _send_info(request, team_id):
+    """بيانات نافذة الإرسال: المدارس والممثلون وروابط واتساب ورابط PDF."""
+    from urllib.parse import quote
+
+    from django.http import JsonResponse
+    from django.urls import reverse
+
+    from schools.portal import _recipients
+
+    from .school_send import email_configured, wa_number
+
+    dates, items = _send_scope(team_id, request.GET)
+    url = request.build_absolute_uri(reverse("visit_plan_pdf_public", args=[plan_pdf_token(team_id, dates)]))
+    rows = []
+    for school, day, loc in items:
+        reps = []
+        for r in school.representatives.all():
+            n = wa_number(r.phone)
+            if not n:
+                continue
+            text = (f"السلام عليكم، {r.name}\nموعد زيارة فريق الفحص والتدقيق لمدرسة {school.name}: "
+                    f"{WEEKDAYS[day.weekday()]} {day:%d/%m/%Y}" + (f" – {loc}" if loc else "")
+                    + f"\nخطة الزيارة (PDF): {url}\nقسم الدراسات التطويرية للتقويم التربوي")
+            reps.append({"name": r.name, "phone": r.phone, "wa": f"https://wa.me/{n}?text={quote(text)}"})
+        rows.append({"school": school.name, "date": f"{WEEKDAYS[day.weekday()]} {day:%d/%m}",
+                     "emails": _recipients(school), "reps": reps})
+    return JsonResponse({"ok": True, "pdf_url": url, "rows": rows, "email_on": email_configured(),
+                         "local": request.get_host().split(":")[0] in ("127.0.0.1", "localhost")})
+
+
+def _send_email(request, team_id, back):
+    """إرسال الخطة PDF بالبريد إلى كل مدرسة في النطاق (بريد المدرسة وممثليها)، في الخلفية."""
+    import threading
+
+    from django.http import JsonResponse
+
+    from schools.portal import _recipients
+
+    from .audit import log_action
+    from .school_send import email_configured
+
+    if not email_configured():
+        return JsonResponse({"ok": False, "error": "البريد الصادر غير مفعّل في النظام (email_settings.json)."}, status=400)
+    dates, items = _send_scope(team_id, request.POST)
+    jobs = [(school, day, loc, _recipients(school)) for school, day, loc in items]
+    jobs = [j for j in jobs if j[3]]
+    if not jobs:
+        return JsonResponse({"ok": False, "error": "لا توجد عناوين بريد للمدارس في هذا النطاق."}, status=400)
+
+    def work():
+        from django.core.mail import EmailMessage
+        from django.db import close_old_connections
+
+        close_old_connections()
+        try:
+            content, name, mime = plan_pdf(team_id, dates)
+            for school, day, loc, to in jobs:
+                body = (f"السلام عليكم ورحمة الله وبركاته،\n\nنفيدكم بموعد زيارة فريق الفحص والتدقيق لمدرسة {school.name}:\n"
+                        f"{WEEKDAYS[day.weekday()]} {day:%d/%m/%Y}" + (f" – {loc}" if loc else "")
+                        + "\n\nمرفق خطة الزيارة.\n\nقسم الدراسات التطويرية للتقويم التربوي – محافظة مسقط")
+                m = EmailMessage(f"موعد زيارة الفحص والتدقيق – {school.name}", body, None, to)
+                m.attach(name, content, mime)
+                try:
+                    m.send()
+                except Exception:  # noqa: BLE001
+                    pass
+        finally:
+            close_old_connections()
+
+    threading.Thread(target=work, daemon=True).start()
+    log_action("update", target_type="خطة الزيارات", team=team_id,
+               description=f"إرسال الخطة PDF بالبريد إلى {len(jobs)} مدرسة" + (f" (يوم {dates[0]})" if dates else " (الخطة كاملة)"))
+    return JsonResponse({"ok": True, "n": len(jobs)})
