@@ -71,6 +71,8 @@ PORTAL_LABELS = {
     "social_studies": "الدراسات الاجتماعية (هذا وطني)",
     "history": "العالم من حولي",
     "geography": "الجغرافيا والتقنيات الحديثة",
+    "english_core": "English Core",
+    "english_elective": "English Electives",
 }
 
 
@@ -80,7 +82,7 @@ def canonical_subject(text):
     fam = family_for_subject(text)
     if not fam:
         return text
-    if fam in BILINGUAL_EN and ("ثنائي" in text or text in BILINGUAL_EN.values()):
+    if fam in BILINGUAL_EN and ("ثنائي" in text or text in BILINGUAL_EN.values() or text == "English Language"):
         return BILINGUAL_EN[fam]  # «الكيمياء ثنائي» ← Chemistry
     return ICT_LABEL if fam == "ict" else PORTAL_LABELS.get(fam) or FAMILY_LABELS.get(fam, text)
 

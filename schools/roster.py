@@ -15,7 +15,10 @@ def _norm(text):
 _RULES = [
     # أسماء المواد ثنائية اللغة بالإنجليزية
     ("Physics", "physics"), ("Chemistry", "chemistry"), ("Biology", "biology"),
-    ("Advanced Mathematics", "advanced_math"), ("Basic Mathematics", "basic_math"), ("English Language", "english_core"),
+    ("Advanced Mathematics", "advanced_math"), ("Basic Mathematics", "basic_math"),
+    # اللغة الإنجليزية ثلاث مواد: English Core / English Electives / English Bilingual
+    ("English Elective", "english_elective"), ("English Bilingual", "english_core"),
+    ("English Core", "english_core"), ("English Language", "english_core"),
     ("موسيق", "music"),
     ("مهارات", "english_elective"),
     ("هذا وطني", "social_studies"),
@@ -74,7 +77,7 @@ BILINGUAL_EN = {
     "biology": "Biology",
     "advanced_math": "Advanced Mathematics",
     "basic_math": "Basic Mathematics",
-    "english_core": "English Language",
+    "english_core": "English Bilingual",
 }
 
 # فرق المدارس الخاصة: يُعرَّف المعلم بالرقم المدني
