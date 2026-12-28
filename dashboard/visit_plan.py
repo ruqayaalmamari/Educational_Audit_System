@@ -412,6 +412,8 @@ def _handle_post(request, team_id):
         return _apply_plan(request, team_id, back)
     if action == "move":
         return _move_visit(request, team_id)
+    if action == "day_location":
+        return _day_location(request, team_id)
 
     if action == "add":
         visit_date = _parse_date(request.POST.get("visit_date"))
@@ -618,3 +620,23 @@ def _move_visit(request, team_id):
         msg += " 📧 أُرسل تنبيه إلى بريد المدرسة وممثليها."
     messages.success(request, msg)
     return JsonResponse({"ok": True})
+
+
+def _day_location(request, team_id):
+    """موقع الفحص ليوم كامل (لجميع مدارس الفريق في ذلك اليوم) من التقويم مباشرة."""
+    from django.http import JsonResponse
+
+    from schools.models import SchoolVisit
+
+    from .audit import log_action
+
+    day = _parse_date(request.POST.get("visit_date"))
+    loc = request.POST.get("location", "").strip()[:200]
+    if not day:
+        return JsonResponse({"ok": False, "error": "تاريخ غير صحيح."}, status=400)
+    n = SchoolVisit.objects.filter(team=team_id, visit_date=day).update(location=loc)
+    if not n:
+        return JsonResponse({"ok": False, "error": "لا توجد مدارس في هذا اليوم."}, status=400)
+    log_action("update", target_type="خطة الزيارات", description=f"موقع الفحص يوم {day}: {loc or '—'} ({n} مدارس)", team=team_id)
+    messages.success(request, f"📍 موقع الفحص يوم {WEEKDAYS[day.weekday()]} {day:%d/%m/%Y}: {loc or 'بلا موقع'}.")
+    return JsonResponse({"ok": True, "n": n})

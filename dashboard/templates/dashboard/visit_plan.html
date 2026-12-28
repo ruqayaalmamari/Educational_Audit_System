@@ -121,7 +121,14 @@
         .vp-cell-h em { font-style: normal; font-weight: bold; font-size: 11.5px; color: #fff; background: #0f7f86; border-radius: 999px; padding: 1px 8px; }
         .vp-cell-h .cnt { margin-inline-start: auto; font-weight: bold; color: #0f7f86; }
         .vp-loc { font-size: 11.5px; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-        .vp-chip { font: inherit; display: flex; align-items: flex-start; gap: 5px; width: 100%; text-align: start; border: 1px solid; border-radius: 8px; padding: 4px 8px; font-size: 13px; font-weight: bold; line-height: 1.45; cursor: pointer; }
+        .vp-chip { font: inherit; display: flex; align-items: flex-start; gap: 5px; width: 100%; text-align: start; border: 1px solid; border-radius: 8px; padding: 4px 8px; font-size: 13px; font-weight: bold; line-height: 1.45; cursor: pointer;
+                   box-shadow: 0 1px 2px rgba(15, 40, 60, .10), 0 3px 8px rgba(15, 40, 60, .10); transition: box-shadow .15s, transform .15s; }
+        .vp-cal .vp-chip:hover { box-shadow: 0 3px 6px rgba(15, 40, 60, .14), 0 8px 18px rgba(15, 40, 60, .14); transform: translateY(-1px); }
+        .vp-loc-edit { font: inherit; font-size: 11.5px; background: none; border: 1px dashed transparent; border-radius: 6px; padding: 1px 4px; width: 100%; text-align: start; cursor: pointer; display: block; }
+        .vp-loc-edit:hover { border-color: #9fd8c7; background: #fff; color: #0f7f86; }
+        .vp-loc-empty { color: #94a3b8; font-style: italic; }
+        .vp-loc-pen { opacity: 0; font-size: 10px; } .vp-loc-edit:hover .vp-loc-pen { opacity: 1; }
+        .vp-loc-input { font: inherit; font-size: 12px; width: 100%; padding: 3px 6px; border: 1px solid #0f7f86; border-radius: 6px; margin: 2px 0 4px; box-sizing: border-box; }
         .vp-chip span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
         .vp-chip:hover, .vp-chip:focus-visible { filter: brightness(.96); outline: 2px solid #0f7f86; outline-offset: 1px; }
         .vp-chip.s-done { background: #ecfdf3; color: #166534; border-color: #bbf7d0; }
@@ -335,7 +342,8 @@
             {% if d %}
             <div class="vp-cell{% if d.is_today %} today{% elif d.is_past %} past{% endif %}{% if d.date in win_days %} inwin{% endif %}" id="c{{ d.date|date:'md' }}" data-date="{{ d.date|date:'Y-m-d' }}">
                 <div class="vp-cell-h"><span class="wd">{{ d.weekday }}</span><b>{{ d.date|date:"j/n" }}</b>{% if d.is_today %}<em>اليوم</em>{% endif %}<span class="cnt" title="المنجز من مدارس اليوم">{{ d.done }}/{{ d.items|length }}</span></div>
-                {% if d.locations %}<div class="vp-loc" title="{{ d.locations|join:' · ' }}">📍 {{ d.locations|join:" · " }}</div>{% endif %}
+                {% if can_edit %}<button type="button" class="vp-loc vp-loc-edit" data-loc-date="{{ d.date|date:'Y-m-d' }}" data-loc="{{ d.locations|join:' · ' }}" title="تغيير موقع الفحص لهذا اليوم">📍 {% if d.locations %}{{ d.locations|join:" · " }}{% else %}<span class="vp-loc-empty">أضف موقع الفحص</span>{% endif %} <span class="vp-loc-pen">✏️</span></button>
+                {% elif d.locations %}<div class="vp-loc" title="{{ d.locations|join:' · ' }}">📍 {{ d.locations|join:" · " }}</div>{% endif %}
                 {% for i in d.items %}<button type="button" class="vp-chip s-{{ i.status }}" data-v="{{ i.visit.id }}"{% if can_edit and i.status != 'done' %} draggable="true"{% endif %} title="{{ i.school.name }} – {{ i.status_label }}">{% if i.status == 'done' %}✔{% elif i.status == 'today' %}⏳{% elif i.status == 'late' %}⚠{% endif %}<span>{{ i.school.name }}</span></button>{% endfor %}
             </div>
             {% else %}
@@ -478,6 +486,30 @@
                 .then(function (r) { return r.json(); })
                 .then(function (j) { if (j.ok) location.reload(); else alert(j.error || "تعذّر النقل"); })
                 .catch(function () { alert("تعذّر النقل. حاول مرة أخرى."); });
+        });
+    });
+    {% endif %}
+
+    // تعديل موقع الفحص لليوم مباشرة من التقويم
+    {% if can_edit %}
+    document.querySelectorAll(".vp-loc-edit").forEach(function (btn) {
+        btn.addEventListener("click", function (e) {
+            e.stopPropagation();
+            var inp = document.createElement("input");
+            inp.className = "vp-loc-input"; inp.value = btn.dataset.loc || ""; inp.placeholder = "مثال: قاعة العلماء – مدرسة راشد بن الوليد";
+            btn.replaceWith(inp); inp.focus(); inp.select();
+            var done = false;
+            function save(ok) {
+                if (done) return; done = true;
+                if (!ok || inp.value.trim() === (btn.dataset.loc || "")) { inp.replaceWith(btn); return; }
+                var fd = new FormData(); fd.append("action", "day_location"); fd.append("visit_date", btn.dataset.locDate); fd.append("location", inp.value.trim());
+                fetch(location.pathname, { method: "POST", body: fd, headers: { "X-CSRFToken": csrf }, credentials: "same-origin" })
+                    .then(function (r) { return r.json(); })
+                    .then(function (j) { if (j.ok) window.location.reload(); else { alert(j.error || "تعذّر الحفظ"); inp.replaceWith(btn); } })
+                    .catch(function () { alert("تعذّر الحفظ. حاول مرة أخرى."); inp.replaceWith(btn); });
+            }
+            inp.addEventListener("keydown", function (ev) { if (ev.key === "Enter") { ev.preventDefault(); save(true); } if (ev.key === "Escape") save(false); });
+            inp.addEventListener("blur", function () { save(true); });
         });
     });
     {% endif %}
