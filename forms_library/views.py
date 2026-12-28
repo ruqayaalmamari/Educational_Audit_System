@@ -951,6 +951,45 @@ def convert_word_to_pdf(word_path, pdf_path):
         )
 
 
+def convert_many_to_pdf(pairs):
+    """تحويل عدة ملفات Word إلى PDF في جلسة Word واحدة (أسرع من فتح Word لكل ملف).
+    pairs: [(مسار Word، مسار PDF)]. عند عدم توفر pywin32 يُحوَّل كل ملف على حدة."""
+    try:
+        import pythoncom
+        import win32com.client
+    except ImportError:
+        for word_path, pdf_path in pairs:
+            convert_word_to_pdf(word_path, pdf_path)
+        return
+
+    pythoncom.CoInitialize()
+    word_app = None
+    try:
+        word_app = win32com.client.DispatchEx("Word.Application")
+        word_app.Visible = False
+        word_app.DisplayAlerts = 0
+        for word_path, pdf_path in pairs:
+            doc = word_app.Documents.Open(word_path, ReadOnly=True, AddToRecentFiles=False)
+            try:
+                doc.ExportAsFixedFormat(OutputFileName=pdf_path, ExportFormat=17)
+            finally:
+                doc.Close(False)
+    finally:
+        if word_app is not None:
+            word_app.Quit()
+        pythoncom.CoUninitialize()
+
+
+def build_audit_document(audit):
+    """مستند Word للاستمارة كما يُصدَّر (بالتوقيعات)."""
+    from .word_export import build_physics_word_document
+    from dashboard.signatures import apply_signatures
+
+    document = build_physics_word_document(audit)
+    apply_signatures(document, audit)
+    return document
+
+
 def build_audit_pdf(audit):
     """ملف PDF للاستمارة كما يُصدَّر (بالتوقيعات)، يُستخدم في التنزيل والإرسال للمدرسة."""
     import os

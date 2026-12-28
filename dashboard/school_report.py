@@ -269,6 +269,8 @@ def report_data(request, team_id):
         + (["متابعة الملاحظات الفنية الواردة على أدوات التقويم ومعالجتها مع المعلمين المعنيين."] if notes_forms else []),
         "summary": summary,
         "visit": visit,
+        "annexes": sorted([a for a in audits if a.approved_at], key=lambda a: (a.get_subject_display(), a.teacher_name or "")),
+        "pending_forms": sum(1 for a in audits if not a.approved_at),
         "leaders": [m.name for m in members if m.role == "leader"],
         "secretaries": [m.name for m in members if m.role == "secretary"],
     })
@@ -387,6 +389,8 @@ def build_report_docx(ctx):
     from docx import Document
     from docx.shared import Cm
 
+    from django.utils import timezone
+
     from .years import ar_year
 
     school = ctx["school"]
@@ -484,6 +488,13 @@ def build_report_docx(ctx):
     for r in ctx["recommendations"] or ["لا توجد توصيات خاصة؛ لم تُسجَّل تعديلات أو ملاحظات على الاستمارات المحفوظة."]:
         _rtl(doc.add_paragraph("• " + r), 11.5, after=3)
 
+    if ctx.get("annexes"):
+        _h(doc, "ملاحق التقرير: استمارات الفحص والتدقيق المعتمدة")
+        _table(doc, ["الملحق", "المادة", "المعلم", "تاريخ الاعتماد"],
+               [[f"ملحق {i}", a.get_subject_display(), a.teacher_name or "—",
+                 timezone.localtime(a.approved_at).strftime("%Y/%m/%d")] for i, a in enumerate(ctx["annexes"], 1)],
+               [2.4, 5.6, 6.6, 2.8], right_cols=(1, 2))
+
     _rtl(doc.add_paragraph(""), after=14)
     sign = doc.add_table(rows=1, cols=2)
     sign._tbl.tblPr.get_or_add_bidiVisual()
@@ -491,25 +502,71 @@ def build_report_docx(ctx):
     sign.rows[0].cells[1].text = "رئيس الفريق: " + (" / ".join(ctx.get("leaders") or []) or "................")
     for c in sign.rows[0].cells:
         _rtl(c.paragraphs[0], 11, True)
-    from django.utils import timezone
-
     _rtl(doc.add_paragraph("تاريخ إصدار التقرير: " + timezone.localdate().strftime("%Y/%m/%d")), 10, False, "64748B")
     return doc
 
 
 def report_pdf_bytes(ctx):
+    """ملف PDF للتقرير، تليه الاستمارات المعتمدة ملاحقَ (كل ملحق بصفحاته واتجاهه).
+    يعيد (المحتوى، عدد الملاحق المضافة)."""
     import os
     import tempfile
 
-    from forms_library.views import convert_word_to_pdf
+    from forms_library.views import build_audit_document, convert_many_to_pdf
 
-    doc = build_report_docx(ctx)
+    annexes = ctx.get("annexes") or []
+    try:
+        from pypdf import PdfReader, PdfWriter
+    except ImportError:  # بدون مكتبة الدمج يُرسل التقرير وحده
+        PdfReader = PdfWriter = None
+        annexes = []
     with tempfile.TemporaryDirectory() as d:
-        w, p = os.path.join(d, "report.docx"), os.path.join(d, "report.pdf")
-        doc.save(w)
-        convert_word_to_pdf(w, p)
-        with open(p, "rb") as f:
-            return f.read()
+        pairs = [(os.path.join(d, "report.docx"), os.path.join(d, "report.pdf"))]
+        build_report_docx(ctx).save(pairs[0][0])
+        for i, a in enumerate(annexes, 1):
+            w = os.path.join(d, f"annex_{i}.docx")
+            build_audit_document(a).save(w)
+            pairs.append((w, os.path.join(d, f"annex_{i}.pdf")))
+        convert_many_to_pdf(pairs)
+        if not annexes:
+            with open(pairs[0][1], "rb") as f:
+                return f.read(), 0
+        out = PdfWriter()
+        for i, (_w, p) in enumerate(pairs):
+            reader = PdfReader(p)
+            start = len(out.pages)
+            for page in reader.pages:
+                out.add_page(page)
+            title = "التقرير" if i == 0 else f"ملحق {i}: {annexes[i - 1].get_subject_display()} – {annexes[i - 1].teacher_name or ''}"
+            out.add_outline_item(title, start)
+        import io
+
+        buf = io.BytesIO()
+        out.write(buf)
+        return buf.getvalue(), len(annexes)
+
+
+def report_docx_download(ctx):
+    """Word: ملف التقرير وحده، أو ملف مضغوط فيه التقرير ومجلد الملاحق (استمارة Word لكل ملحق)."""
+    import io
+    import zipfile
+
+    from forms_library.views import build_audit_document
+
+    rep = io.BytesIO()
+    build_report_docx(ctx).save(rep)
+    annexes = ctx.get("annexes") or []
+    if not annexes:
+        return rep.getvalue(), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", _filename(ctx, "docx")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr(_filename(ctx, "docx"), rep.getvalue())
+        for i, a in enumerate(annexes, 1):
+            name = re.sub(r'[\\/:*?"<>|]+', " ", f"ملحق {i} – {a.get_subject_display()} – {a.teacher_name or ''}").strip()
+            d = io.BytesIO()
+            build_audit_document(a).save(d)
+            z.writestr(f"الملاحق/{name}.docx", d.getvalue())
+    return buf.getvalue(), "application/zip", _filename(ctx, "zip")
 
 
 def _filename(ctx, ext):
@@ -535,6 +592,7 @@ def school_message(ctx):
         f"• الاستمارات: {ctx['forms']}",
         f"• الدرجات المعدلة: {t['adjusted']}",
         f"• استمارات تضمنت ملاحظات تحتاج إلى تطوير: {t['notes']}",
+    ] + ([f"• ملاحق التقرير: استمارات الفحص والتدقيق المعتمدة ({len(ctx['annexes'])})"] if ctx.get("annexes") else []) + [
         "",
         "مع خالص الشكر والتقدير،",
         f"فريق الفحص والتدقيق – {ctx['team']['name']} – المديرية العامة للتقويم التربوي",
@@ -556,13 +614,11 @@ def school_report(request, team_id):
     if school is not None and fmt == "docx":
         import io
 
-        buf = io.BytesIO()
-        build_report_docx(ctx).save(buf)
-        resp = HttpResponse(buf.getvalue(), content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document")
-        return _attachment(resp, _filename(ctx, "docx"))
+        data, ctype, fname = report_docx_download(ctx)
+        return _attachment(HttpResponse(data, content_type=ctype), fname)
     if school is not None and fmt == "pdf":
         try:
-            pdf = report_pdf_bytes(ctx)
+            pdf, _n = report_pdf_bytes(ctx)
         except Exception as e:  # noqa: BLE001
             messages.error(request, f"تعذر إنشاء ملف PDF (يتطلب برنامج Microsoft Word على جهاز الخادم): {e}")
             return redirect(request.path + "?" + _qs(request, school))
@@ -589,28 +645,6 @@ def school_report(request, team_id):
                 reps.append({"name": r.name, "job": r.job_title, "phone": r.phone, "wa": num})
         ctx["email_ready"] = email_configured()
         ctx["wa_text"] = quote(school_message(ctx))
-        # استمارات المدرسة المنتهية (المعتمدة) في العام والفصل، مع الإرسال للمدرسة
-        from forms_library.models import PhysicsAudit
-
-        from .school_send import can_send as can_send_form, contacts_for
-
-        forms = list(PhysicsAudit.objects.filter(id__in=ctx["audit_ids"], school=school)
-                     .select_related("school", "examiner").order_by("subject", "teacher_name"))
-        done = [f for f in forms if f.approved_at]
-        contacts_for(done)
-        names = {}
-        try:
-            from members.models import MemberAccess
-
-            names = dict(MemberAccess.objects.filter(user_id__in={f.examiner_id for f in done if f.examiner_id})
-                         .values_list("user_id", "member__name"))
-        except Exception:  # noqa: BLE001
-            pass
-        for f in done:
-            f.can_send = can_send_form(request.user, f)
-            f.examiner_name = names.get(f.examiner_id) or (f.examiner.get_full_name() if f.examiner_id else "")
-        ctx["done_forms"] = done
-        ctx["pending_forms"] = len(forms) - len(done)
     ctx.update({
         "reps": reps,
         "can_send": can_send,
@@ -651,7 +685,7 @@ def _send_email(request, ctx):
         messages.error(request, "البريد الصادر غير مفعّل في النظام بعد (ملف email_settings.json). حُفظ بريد المدرسة، ويمكنك الإرسال عبر واتساب.")
         return redirect(back)
     try:
-        pdf = report_pdf_bytes(ctx)
+        pdf, n_annex = report_pdf_bytes(ctx)
     except Exception as e:  # noqa: BLE001
         messages.error(request, f"تعذر إنشاء ملف PDF للتقرير: {e}")
         return redirect(back)
@@ -671,5 +705,6 @@ def _send_email(request, ctx):
                    description=f"إرسال تقرير نتائج الفحص إلى {email}: {school.name}", team=ctx["team_id"])
     except Exception:
         pass
-    messages.success(request, f"✔ أُرسل تقرير «{school.name}» إلى بريد المدرسة {email}.")
+    messages.success(request, f"✔ أُرسل تقرير «{school.name}»" + (f" مع {n_annex} ملحقًا (استمارات الفحص المعتمدة)" if n_annex else "")
+                     + f" إلى بريد المدرسة {email}.")
     return redirect(back)

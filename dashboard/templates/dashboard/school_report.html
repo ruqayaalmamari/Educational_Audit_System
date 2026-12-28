@@ -24,21 +24,11 @@
         .sr-head img { height: 70px; }
         .sr-head img.lg-r { height: 62px; }
         .sr-head img.lg-l { height: 66px; }
-        .sr-forms { background: #fff; border: 1px solid #e3edf3; border-radius: 16px; padding: 14px 16px; margin: 16px 0; box-shadow: 0 6px 16px rgba(10,39,64,.06); }
-        .sr-forms h3 { margin: 0 0 4px; font-size: 17px; color: #0a2740; }
-        .sr-forms .sub { margin: 0 0 10px; font-size: 13px; color: #64748b; }
-        .sr-ftbl { width: 100%; border-collapse: collapse; font-size: 13.5px; }
-        .sr-ftbl th { background: #0f7f86; color: #fff; padding: 7px 8px; text-align: right; font-weight: bold; }
-        .sr-ftbl td { padding: 7px 8px; border-bottom: 1px solid #eef2f6; vertical-align: middle; }
-        .sr-ftbl tr:nth-child(even) td { background: #f8fafc; }
-        .sr-ftbl .sent { font-size: 12px; color: #15803d; }
-        .sr-ftbl .sent.chg { color: #b45309; }
-        .sr-fa { display: flex; gap: 6px; flex-wrap: wrap; }
-        .sr-fa a, .sr-fa button { font: inherit; font-size: 12.5px; font-weight: bold; border-radius: 9px; padding: 6px 10px; border: 1px solid transparent; cursor: pointer; text-decoration: none; white-space: nowrap; }
-        .sr-fa .v { background: #eef7f9; color: #0e5e72; border-color: #bfe7ee; }
-        .sr-fa .m { background: #0f7f86; color: #fff; }
-        .sr-fa .w { background: #16a34a; color: #fff; }
-        .sr-fpend { margin: 10px 0 0; font-size: 13px; color: #92400e; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 8px 12px; }
+        .sr-annex { width: 100%; border-collapse: collapse; font-size: 13.5px; margin-top: 6px; }
+        .sr-annex th { background: #0f7f86; color: #fff; padding: 6px 8px; text-align: right; }
+        .sr-annex td { padding: 6px 8px; border-bottom: 1px solid #eef2f6; }
+        .sr-annex a { color: #0e5e72; font-weight: bold; text-decoration: none; white-space: nowrap; }
+        .sr-annex-note { font-size: 12.5px; color: #64748b; margin: 6px 0 0; }
         .sr-head .t { flex: 1; text-align: center; }
         .sr-head h1 { margin: 0; font-size: 21px; color: #0a2740; }
         .sr-head h2 { margin: 4px 0 0; font-size: 18px; color: #0f7f86; }
@@ -126,7 +116,6 @@
             .sr-tw { overflow-x: auto; }
             .sr-table { min-width: 640px; }
             .sr-head img { height: 48px; }
-            .sr-forms, #dlg-fmail, #dlg-fwa { display: none !important; }
             .sr-btn.print { margin-inline-start: 0; }
         }
         @page { size: A4 portrait; margin: 12mm; }
@@ -176,13 +165,13 @@
     <div class="sr-empty">لا توجد مدارس لهذا الفريق بعد.</div>
     {% else %}
     <div class="sr-actions">
-        <a class="sr-btn word" href="?{{ qs }}&amp;export=docx">📄 تصدير Word</a>
-        <a class="sr-btn pdf" href="?{{ qs }}&amp;export=pdf" data-busy="جارٍ إنشاء PDF…">📕 تصدير PDF</a>
+        <a class="sr-btn word" href="?{{ qs }}&amp;export=docx"{% if annexes %} data-busy="جارٍ تجهيز الملفات…" title="ملف مضغوط: التقرير ومجلد الملاحق"{% endif %}>📄 تصدير Word{% if annexes %} (مع الملاحق){% endif %}</a>
+        <a class="sr-btn pdf" href="?{{ qs }}&amp;export=pdf" data-busy="جارٍ إنشاء PDF…">📕 تصدير PDF{% if annexes %} (مع الملاحق){% endif %}</a>
         {% if can_send %}
         <button type="button" class="sr-btn mail" data-open="dlg-mail">✉️ إرسال بالبريد</button>
         <button type="button" class="sr-btn wa" data-open="dlg-wa">💬 إرسال واتساب</button>
         {% endif %}
-        <button type="button" class="sr-btn print" onclick="window.print()">🖨️ طباعة</button>
+        {% if annexes %}<a class="sr-btn print" target="_blank" href="?{{ qs }}&amp;export=pdf&amp;inline=1" data-busy="جارٍ تجهيز الطباعة…" title="يُفتح التقرير مع ملاحقه PDF للطباعة">🖨️ طباعة مع الملاحق</a>{% else %}<button type="button" class="sr-btn print" onclick="window.print()">🖨️ طباعة</button>{% endif %}
     </div>
 
     <article class="sr-sheet">
@@ -294,71 +283,23 @@
         <p>لا توجد توصيات خاصة؛ لم تُسجَّل تعديلات أو ملاحظات على الاستمارات المحفوظة.</p>
         {% endif %}
 
+        {% if annexes %}
+        <h3 class="sr-h">ملاحق التقرير: استمارات الفحص والتدقيق المعتمدة</h3>
+        <table class="sr-annex">
+            <tr><th>الملحق</th><th>المادة</th><th>المعلم</th><th>تاريخ الاعتماد</th><th></th></tr>
+            {% for a in annexes %}<tr><td>ملحق {{ forloop.counter }}</td><td>{{ a.get_subject_display }}</td><td>{{ a.teacher_name }}</td><td>{{ a.approved_at|date:"Y/m/d" }}</td><td><a target="_blank" href="{% url 'export_physics_pdf' team_id a.id %}?inline=1">👁️ عرض</a></td></tr>{% endfor %}
+        </table>
+        <p class="sr-annex-note">تُلحق هذه الاستمارات بالتقرير عند تصديره PDF أو طباعته أو إرساله بالبريد أو واتساب، وعند تصديره Word تُضاف في ملف مضغوط.{% if pending_forms %} توجد {{ pending_forms }} استمارة أخرى لم تُعتمد بعد، وتُلحق بعد اعتمادها.{% endif %}</p>
+        {% elif pending_forms %}
+        <p class="sr-annex-note">⏳ استمارات المدرسة ({{ pending_forms }}) لم تُعتمد بعد، وتُلحق بالتقرير بعد اعتمادها.</p>
+        {% endif %}
+
         <div class="sr-sign">
             <span>المقرر: {{ secretaries|join:" / "|default:"................" }}</span>
             <span>رئيس الفريق: {{ leaders|join:" / "|default:"................" }}</span>
         </div>
         <div class="sr-foot">تاريخ إصدار التقرير: {% now "Y/m/d" %} · مستمد تلقائيًا من استمارات الفحص والتدقيق وكشف معلمي المدرسة وكشف الطلبة.</div>
     </article>
-
-    <section class="sr-forms">
-        <h3>📎 استمارات الفحص والتدقيق المنتهية للمدرسة ({{ done_forms|length }})</h3>
-        <p class="sub">الاستمارات المعتمدة لـ{{ school.name }} في الفصل الدراسي {{ semester_name }} من العام الدراسي {{ academic_year|ar_year }}. تُرسل كل استمارة PDF إلى بريد المدرسة أو عبر واتساب لممثليها.</p>
-        {% if done_forms %}
-        <table class="sr-ftbl">
-            <tr><th>المادة</th><th>المعلم</th><th>الفاحص</th><th>الاعتماد</th><th>الإرسال للمدرسة</th><th></th></tr>
-            {% for f in done_forms %}
-            <tr>
-                <td>{{ f.get_subject_display }}</td>
-                <td>{{ f.teacher_name }}</td>
-                <td>{{ f.examiner_name|default:"—" }}</td>
-                <td>{{ f.approved_at|date:"Y/m/d" }}</td>
-                <td>{% if f.school_sent_at %}<span class="sent{% if f.school_changed_after_sent %} chg{% endif %}">✔ {{ f.school_sent_note }}{% if f.school_changed_after_sent %} · عُدّلت بعد الإرسال{% endif %}</span>{% else %}<span class="muted">لم تُرسل</span>{% endif %}</td>
-                <td><div class="sr-fa">
-                    <a class="v" target="_blank" href="{% url 'export_physics_pdf' team_id f.id %}?inline=1">👁️ عرض</a>
-                    {% if f.can_send %}
-                    <button type="button" class="m" data-fmail="{% url 'send_to_school' team_id f.id %}" data-title="{{ f.get_subject_display }} – {{ f.teacher_name }}" data-sent="{{ f.school_sent_note }}">✉️ البريد</button>
-                    <button type="button" class="w" data-fwa="{% url 'send_to_school' team_id f.id %}" data-pdf="{% url 'export_physics_pdf' team_id f.id %}" data-title="{{ f.get_subject_display }} – {{ f.teacher_name }}" data-msg="{{ f.school_msg }}">💬 واتساب</button>
-                    {% endif %}
-                </div></td>
-            </tr>
-            {% endfor %}
-        </table>
-        {% else %}
-        <p class="sub" style="margin:0">لا توجد استمارات معتمدة لهذه المدرسة في هذا الفصل بعد.</p>
-        {% endif %}
-        {% if pending_forms %}<p class="sr-fpend">⏳ {{ pending_forms }} استمارة أخرى لم تُعتمد بعد، وتظهر هنا بعد اعتمادها من رئيس الفريق.</p>{% endif %}
-    </section>
-
-    <dialog class="sr-dlg" id="dlg-fmail">
-        <form method="post" id="fmail-form">
-            {% csrf_token %}
-            <input type="hidden" name="via" value="email">
-            <input type="hidden" name="next" value="{{ request.get_full_path }}">
-            <h3>✉️ إرسال الاستمارة إلى بريد المدرسة</h3>
-            <p id="fmail-title"></p>
-            {% if not email_ready %}<div class="sr-warn">البريد الصادر غير مفعّل في النظام بعد (ملف email_settings.json)؛ يمكنك الإرسال عبر واتساب.</div>{% endif %}
-            <div class="sr-warn" id="fmail-sent" hidden></div>
-            <input type="email" name="email" value="{{ school.email }}" placeholder="بريد المدرسة" required>
-            <label style="font-size:13px"><input type="checkbox" name="save_email" value="1" checked> حفظ البريد للمدرسة</label>
-            <input type="hidden" name="resend" value="1">
-            <div class="row"><button type="button" data-close>إلغاء</button><button type="submit" class="go" data-busy="جارٍ الإرسال…">إرسال</button></div>
-        </form>
-    </dialog>
-    <dialog class="sr-dlg" id="dlg-fwa">
-        <div class="in">
-            <h3>💬 إرسال الاستمارة عبر واتساب</h3>
-            <p id="fwa-title"></p>
-            <p style="font-size:13px;color:#64748b">يُفتح واتساب برسالة للممثل، ويُنزَّل ملف PDF للاستمارة لتُرفقه في المحادثة.</p>
-            {% for r in reps %}
-            <a class="rep" href="#" data-fwa-to="{{ r.wa }}" data-name="{{ r.name }}"><span>{{ r.name }}{% if r.job %} <small>– {{ r.job }}</small>{% endif %}</span><small dir="ltr">{{ r.phone }}</small></a>
-            {% empty %}
-            <div class="sr-warn">لا يوجد رقم هاتف مسجل لممثل المدرسة. يمكنك اختيار جهة الاتصال بنفسك في واتساب.</div>
-            {% endfor %}
-            <a class="rep" href="#" data-fwa-to="" data-name="جهة اتصال أخرى" style="background:#fff;border-color:#cbd5e1;color:#334155"><span>اختيار جهة اتصال أخرى…</span></a>
-            <div class="row"><button type="button" data-close>إغلاق</button></div>
-        </div>
-    </dialog>
 
     {% if can_send %}
     <dialog class="sr-dlg" id="dlg-mail">
@@ -402,38 +343,6 @@
         a.addEventListener("click", function () {
             var pdf = document.querySelector(".sr-btn.pdf");
             if (pdf) { var f = document.createElement("iframe"); f.style.display = "none"; f.src = pdf.href; document.body.appendChild(f); }
-        });
-    });
-    // استمارات المدرسة: البريد
-    var fm = document.getElementById("dlg-fmail");
-    document.querySelectorAll("[data-fmail]").forEach(function (b) {
-        b.addEventListener("click", function () {
-            document.getElementById("fmail-form").action = b.getAttribute("data-fmail");
-            document.getElementById("fmail-title").textContent = b.getAttribute("data-title");
-            var sent = b.getAttribute("data-sent"), box = document.getElementById("fmail-sent");
-            box.hidden = !sent; box.textContent = sent ? "سبق إرسالها: " + sent + " – ستُرسل مرة أخرى." : "";
-            if (fm && fm.showModal) fm.showModal();
-        });
-    });
-    // استمارات المدرسة: واتساب (يُسجَّل الإرسال ويُنزَّل PDF)
-    var fw = document.getElementById("dlg-fwa"), cur = null;
-    document.querySelectorAll("[data-fwa]").forEach(function (b) {
-        b.addEventListener("click", function () {
-            cur = b; document.getElementById("fwa-title").textContent = b.getAttribute("data-title");
-            if (fw && fw.showModal) fw.showModal();
-        });
-    });
-    document.querySelectorAll("[data-fwa-to]").forEach(function (a) {
-        a.addEventListener("click", function (e) {
-            e.preventDefault();
-            if (!cur) return;
-            var to = a.getAttribute("data-fwa-to"), msg = cur.getAttribute("data-msg");
-            window.open("https://wa.me/" + to + "?text=" + msg, "_blank", "noopener");
-            var f = document.createElement("iframe"); f.style.display = "none"; f.src = cur.getAttribute("data-pdf"); document.body.appendChild(f);
-            var fd = new FormData();
-            fd.append("via", "whatsapp"); fd.append("to", a.getAttribute("data-name"));
-            fd.append("csrfmiddlewaretoken", (document.querySelector("#fmail-form [name=csrfmiddlewaretoken]") || {}).value || "");
-            fetch(cur.getAttribute("data-fwa"), { method: "POST", body: fd, credentials: "same-origin" });
         });
     });
     document.querySelectorAll("[data-busy]").forEach(function (el) {
