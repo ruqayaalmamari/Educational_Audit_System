@@ -30,8 +30,9 @@
     .top { width: 100%; display: flex; justify-content: space-between; align-items: flex-start; font-size: 12.5px; color: #35566b; line-height: 1.7; }
     .top .r { text-align: right; } .top .l { text-align: left; }
     .top { align-items: center; }
+    .top { padding: 0 2mm; }
     .logo-r { height: 27mm; }
-    .logo-l { height: 21mm; }
+    .logo-l { height: 25mm; }
     .title { font-family: "Sakkal Majalla", "Traditional Arabic", "Amiri", "Times New Roman", serif; font-size: 58px; font-weight: bold; color: #0b5f66;
              margin: 1mm 0 0; letter-spacing: 1px; text-shadow: 0 2px 0 rgba(201,162,75,.35); line-height: 1.1; }
     .ribbon { display: inline-block; background: linear-gradient(135deg, #b8862b, #e3bd62, #b8862b); color: #fff; font-weight: bold; font-size: 15px;
@@ -45,7 +46,8 @@
     .sign { margin-top: auto; width: 100%; display: flex; justify-content: space-between; align-items: flex-end; font-size: 14px; color: #24475e; }
     .sign div { width: 70mm; text-align: center; line-height: 1.8; }
     .sign .signer { width: 85mm; font-weight: bold; font-size: 15px; color: #10324a; }
-    .sign .sig-space { height: 24mm; }  /* مكان توقيع المدير وختم المديرية */
+    .sign .sig-name { font-size: 16px; color: #0b5f66; }
+    .sign .sig-space { height: 20mm; }  /* مكان توقيع المدير وختم المديرية */
     .sign .issued { width: auto; font-size: 12px; color: #8a6a1c; line-height: 1.6; }
     .medal { font-size: 40px; }
     @media print { body { background: none; } .bar { display: none; } .cert { margin: 0; box-shadow: none; } }
@@ -62,7 +64,7 @@
     <div class="in">
         <div class="top">
             <img class="logo-r" src="{% static 'img/directorate_logo.png' %}" alt="وزارة التعليم – المديرية العامة للتعليم لمحافظة مسقط – دائرة التقويم التربوي">
-            <img class="logo-l" src="{% static 'img/oman_vision_2040.jpg' %}" alt="رؤية عُمان 2040">
+            <img class="logo-l" src="{% static 'img/oman_vision_2040.png' %}" alt="رؤية عُمان 2040">
         </div>
         <div class="title">شهادة شكر وتقدير</div>
         <span class="ribbon">🏅 التميّز في عملية الفحص والتدقيق للصف الثاني عشر</span>
@@ -75,8 +77,8 @@
         </p>
         <p class="wish">متمنّين لكم دوام التوفيق والتميّز</p>
         <div class="sign">
-            <div class="issued"><span class="medal">🏅</span><br>تاريخ الإصدار: {{ today|date:"d/m/Y" }}</div>
-            <div class="signer">مدير دائرة التقويم التربوي<div class="sig-space"></div></div>
+            <div class="issued"><span class="medal">🏅</span></div>
+            <div class="signer">مدير دائرة التقويم التربوي<br><span class="sig-name">أ. سعود الكندي</span><div class="sig-space"></div></div>
         </div>
     </div>
 </section>
