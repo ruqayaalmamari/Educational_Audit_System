@@ -182,7 +182,7 @@ def export_plan_xlsx(team_id, team_name, days, summary, weeks=(), week_cols=()):
     n = 0
     for day in days:
         rows.append([(f"{day['weekday']} {_d(day['date'])}  —  {_schools(len(day['items']))}، أُنجز منها {day['done']}"
-                      + f"  —  معلمو اليوم: {day.get('teachers', 0)}"
+                      + f"  —  معلمو اليوم: {day.get('teachers', 0)}  —  طلبة اليوم: {day.get('students', 0)}"
                       + (f"  —  مكان الفحص: {'، '.join(day['locations'])}" if day["locations"] else ""),
                       S_DATE_ROW)] + [("", S_DATE_ROW)] * (ncol - 1))
         merges.append(f"A{len(rows)}:{last}{len(rows)}")
@@ -200,20 +200,21 @@ def export_plan_xlsx(team_id, team_name, days, summary, weeks=(), week_cols=()):
     sheet1 = _sheet(rows, widths, head_row=3, merges=merges, heights={1: 26, 3: 32})
 
     # ورقة 2: ملخص الأيام
-    h2 = ["التاريخ", "اليوم", "عدد المدارس", "المعلمون", "المنجزة", "المتبقية", "أماكن الفحص", "المدارس (عدد المعلمين)"]
+    h2 = ["التاريخ", "اليوم", "عدد المدارس", "المعلمون", "الطلبة", "المنجزة", "المتبقية", "أماكن الفحص", "المدارس (المعلمون / الطلبة)"]
     rows2 = [[(f"ملخص أيام الخطة – {team_name}", S_TITLE)], [(h, S_HEAD) for h in h2]]
     for day in days:
         rows2.append([
-            (_d(day["date"]), C), (day["weekday"], C), (len(day["items"]), C), (day.get("teachers", 0), C), (day["done"], C),
+            (_d(day["date"]), C), (day["weekday"], C), (len(day["items"]), C), (day.get("teachers", 0), C),
+            (day.get("students", 0), C), (day["done"], C),
             (len(day["items"]) - day["done"], C), ("، ".join(day["locations"]), T),
-            ("، ".join(f"{i['school'].name} ({i.get('teachers', 0)})" for i in day["items"]), T),
+            ("، ".join(f"{i['school'].name} ({i.get('teachers', 0)} / {i.get('students', 0)})" for i in day["items"]), T),
         ])
     tot = sum(len(d["items"]) for d in days)
     dn = sum(d["done"] for d in days)
     rows2.append([("الإجمالي", S_HEAD), (f"{len(days)} أيام", S_HEAD), (tot, S_HEAD),
-                  (sum(d.get("teachers", 0) for d in days), S_HEAD), (dn, S_HEAD),
-                  (tot - dn, S_HEAD), ("", S_HEAD), ("", S_HEAD)])
-    sheet2 = _sheet(rows2, [12, 10, 11, 10, 10, 10, 30, 80], head_row=2, merges=["A1:H1"], heights={1: 26, 2: 26})
+                  (sum(d.get("teachers", 0) for d in days), S_HEAD), (sum(d.get("students", 0) for d in days), S_HEAD),
+                  (dn, S_HEAD), (tot - dn, S_HEAD), ("", S_HEAD), ("", S_HEAD)])
+    sheet2 = _sheet(rows2, [12, 10, 11, 10, 10, 10, 10, 30, 80], head_row=2, merges=["A1:I1"], heights={1: 26, 2: 26})
 
     # ورقة 3: التقويم الأسبوعي (كل خلية: التاريخ ومدارسه ومعلموه)
     rows3 = [[(f"التقويم الأسبوعي – {team_name}", S_TITLE)], [(w, S_HEAD) for w in week_cols]]
@@ -224,10 +225,10 @@ def export_plan_xlsx(team_id, team_name, days, summary, weeks=(), week_cols=()):
         for c in wk["cells"]:
             d = c["day"]
             if d:
-                parts = [f"{d['date']:%d/%m} — {d.get('teachers', 0)} معلمًا"]
+                parts = [f"{d['date']:%d/%m} — {d.get('teachers', 0)} معلمًا — {d.get('students', 0)} طالبًا"]
                 if d["locations"]:
                     parts.append("📍 " + "، ".join(d["locations"]))
-                parts += [f"• {i['school'].name} ({i.get('teachers', 0)})" for i in d["items"]]
+                parts += [f"• {i['school'].name} (👥 {i.get('teachers', 0)} · 🎓 {i.get('students', 0)})" for i in d["items"]]
                 most = max(most, len(parts))
                 line.append(("\n".join(parts), T))
             else:
@@ -239,7 +240,7 @@ def export_plan_xlsx(team_id, team_name, days, summary, weeks=(), week_cols=()):
 
     # ورقة 4: معلمو كل مدرسة حسب المادة
     subjects = sorted({k for d in days for i in d["items"] for k, _ in i.get("subj_counts", [])})
-    h4 = ["التاريخ", "اليوم", "المدرسة", "المجموع"] + subjects
+    h4 = ["التاريخ", "اليوم", "المدرسة", "الطلبة", "مجموع المعلمين"] + subjects
     rows4 = [[(f"معلمو الصف الثاني عشر حسب المادة – {team_name}", S_TITLE)], [(h, S_HEAD) for h in h4]]
     totals = {k: 0 for k in subjects}
     for d in days:
@@ -247,11 +248,13 @@ def export_plan_xlsx(team_id, team_name, days, summary, weeks=(), week_cols=()):
             sc = dict(i.get("subj_counts", []))
             for k in subjects:
                 totals[k] += sc.get(k, 0)
-            rows4.append([(_d(d["date"]), C), (d["weekday"], C), (i["school"].name, T), (i.get("teachers", 0), C)]
+            rows4.append([(_d(d["date"]), C), (d["weekday"], C), (i["school"].name, T), (i.get("students", 0), C),
+                          (i.get("teachers", 0), C)]
                          + [(sc.get(k, "") or "", C) for k in subjects])
-    rows4.append([("الإجمالي", S_HEAD), ("", S_HEAD), ("", S_HEAD), (sum(d.get("teachers", 0) for d in days), S_HEAD)]
+    rows4.append([("الإجمالي", S_HEAD), ("", S_HEAD), ("", S_HEAD), (sum(d.get("students", 0) for d in days), S_HEAD),
+                  (sum(d.get("teachers", 0) for d in days), S_HEAD)]
                  + [(totals[k], S_HEAD) for k in subjects])
-    sheet4 = _sheet(rows4, [12, 10, 34, 9] + [11] * len(subjects), head_row=2,
+    sheet4 = _sheet(rows4, [12, 10, 34, 9, 10] + [11] * len(subjects), head_row=2,
                     merges=[f"A1:{_col(len(h4) - 1)}1"], heights={1: 26, 2: 48})
 
     data = _workbook([("الخطة التفصيلية", sheet1), ("ملخص الأيام", sheet2), ("التقويم الأسبوعي", sheet3),

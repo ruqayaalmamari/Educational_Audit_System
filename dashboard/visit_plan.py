@@ -296,6 +296,7 @@ def visit_plan(request, team_id):
                 mine[_canon(g["name"])] += c
             # عدد معلمي المدرسة في كل مادة (الأكثر أولًا)
             i["subj_counts"] = sorted(((k, v) for k, v in mine.items() if v), key=lambda kv: (-kv[1], kv[0]))
+        d["students"] = sum(i["students"] for i in d["items"])
         # عدد المعلمين لكل مادة تدريسية في اليوم (الأكثر أولًا)
         d["subj_counts"] = sorted(((k, v) for k, v in per_subj.items() if v), key=lambda kv: (-kv[1], kv[0]))
     winfo = window_info(team_id, today)
@@ -325,7 +326,8 @@ def visit_plan(request, team_id):
         return render(request, "dashboard/visit_plan_print.html", {
             "mode": request.GET["print"], "team_name": team["name"], "days": days, "weeks": weeks,
             "week_cols": week_cols, "summary": summary, "winfo": winfo, "now": timezone.localtime(),
-            "total_teachers": sum(d["teachers"] for d in days), "back_url": request.path,
+            "total_teachers": sum(d["teachers"] for d in days), "total_students": sum(d["students"] for d in days),
+            "back_url": request.path,
         })
     return render(request, "dashboard/visit_plan.html", {
         "team": {"id": team_id, "name": "خطة الزيارات – " + team["name"], "scope": team["scope"]},

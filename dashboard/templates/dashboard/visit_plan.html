@@ -143,6 +143,13 @@
         .vp-sb { display: flex; flex-direction: column; gap: 4px; background: #fbfdfe; border: 1px solid #e6eef2; border-radius: 10px; padding: 6px; max-width: 100%; }
         .vp-sb .vp-chip { width: 100%; }
         .vp-sb-subj { display: flex; flex-wrap: wrap; gap: 3px 4px; font-size: 11px; max-width: 420px; }
+        .vp-nums { margin-inline-start: auto; flex: none; display: flex; flex-direction: column; gap: 2px; align-items: stretch; }
+        .vp-nums .vp-tn { margin: 0; text-align: center; }
+        .vp-nums-h { flex-direction: row; }
+        .vp-cal .vp-chip { flex-wrap: wrap; }
+        .vp-cal .vp-chip > span:not(.vp-nums) { flex: 1 1 100%; }
+        .vp-cal .vp-nums { flex-direction: row; width: 100%; margin: 1px 0 0; gap: 4px; justify-content: flex-start; }
+        .vp-chip .vp-sn { background: #fff4e0; color: #8a5300; }
         .vp-tsum { font-size: 12px; font-weight: bold; color: #0f7f86; margin: -2px 0 3px; }
         .vp-chip .vp-tn { margin-inline-start: auto; flex: none; font-size: 11px; font-weight: bold; color: #0f5e66; background: rgba(15, 127, 134, .1); border-radius: 999px; padding: 0 7px; line-height: 18px; margin-top: 1px; }
         .vp-loc-edit { font: inherit; font-size: 11.5px; background: none; border: 1px dashed transparent; border-radius: 6px; padding: 1px 4px; width: 100%; text-align: start; cursor: pointer; display: block; }
@@ -361,10 +368,10 @@
             {% if d %}
             <div class="vp-cell{% if d.is_today %} today{% elif d.is_past %} past{% endif %}{% if d.date in win_days %} inwin{% endif %}" id="c{{ d.date|date:'md' }}" data-date="{{ d.date|date:'Y-m-d' }}">
                 <div class="vp-cell-h"><span class="wd">{{ d.weekday }}</span><b>{{ d.date|date:"j/n" }}</b>{% if d.is_today %}<em>اليوم</em>{% endif %}<span class="cnt" title="المنجز من مدارس اليوم">{{ d.done }}/{{ d.items|length }}</span></div>
-                <div class="vp-tsum" title="مجموع معلمي الصف الثاني عشر في مدارس اليوم">👥 {{ d.teachers }} معلمًا</div>
+                <div class="vp-tsum" title="مجموع معلمي الصف الثاني عشر وطلبته في مدارس اليوم">👥 {{ d.teachers }} معلمًا · 🎓 {{ d.students }} طالبًا</div>
                 {% if can_edit %}<button type="button" class="vp-loc vp-loc-edit" data-loc-date="{{ d.date|date:'Y-m-d' }}" data-loc="{{ d.locations|join:' · ' }}" title="تغيير موقع الفحص لهذا اليوم">📍 {% if d.locations %}{{ d.locations|join:" · " }}{% else %}<span class="vp-loc-empty">أضف موقع الفحص</span>{% endif %} <span class="vp-loc-pen">✏️</span></button>
                 {% elif d.locations %}<div class="vp-loc" title="{{ d.locations|join:' · ' }}">📍 {{ d.locations|join:" · " }}</div>{% endif %}
-                {% for i in d.items %}<button type="button" class="vp-chip s-{{ i.status }}" data-v="{{ i.visit.id }}"{% if can_edit and i.status != 'done' %} draggable="true"{% endif %} title="{{ i.school.name }} – {{ i.status_label }}">{% if i.status == 'done' %}✔{% elif i.status == 'today' %}⏳{% elif i.status == 'late' %}⚠{% endif %}<span>{{ i.school.name }}</span><small class="vp-tn" title="عدد المعلمين">{{ i.teachers }}</small></button>{% endfor %}
+                {% for i in d.items %}<button type="button" class="vp-chip s-{{ i.status }}" data-v="{{ i.visit.id }}"{% if can_edit and i.status != 'done' %} draggable="true"{% endif %} title="{{ i.school.name }} – {{ i.status_label }}">{% if i.status == 'done' %}✔{% elif i.status == 'today' %}⏳{% elif i.status == 'late' %}⚠{% endif %}<span>{{ i.school.name }}</span><span class="vp-nums"><small class="vp-tn" title="عدد المعلمين">👥 {{ i.teachers }}</small><small class="vp-tn vp-sn" title="عدد الطلبة">🎓 {{ i.students }}</small></span></button>{% endfor %}
             </div>
             {% else %}
             <div class="vp-cell empty{% if c.date in win_days %} inwin{% endif %}" data-date="{{ c.date|date:'Y-m-d' }}"><div class="vp-cell-h"><b>{{ c.date|date:"j/n" }}</b>{% if c.date in win_days %}<span class="cnt" style="color:#64748b">0</span>{% endif %}</div></div>
