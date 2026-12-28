@@ -1,0 +1,17 @@
+{
+    // F5 في Visual Studio Code: تشغيل النظام محليًا على http://127.0.0.1:8000/
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "تشغيل النظام (محلي)",
+            "type": "debugpy",
+            "request": "launch",
+            "program": "${workspaceFolder}/manage.py",
+            "args": ["runserver", "127.0.0.1:8000"],
+            "django": true,
+            "justMyCode": true,
+            "preLaunchTask": "تحديث قاعدة البيانات",
+            "env": {"SITE_MODE": ""}
+        }
+    ]
+}
