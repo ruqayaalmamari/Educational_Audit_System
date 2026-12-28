@@ -9,6 +9,9 @@
     table.ed td { padding: 0 3px; vertical-align: top; }
     table.ed td.n { width: 30px; color: #94a3b8; font-weight: bold; text-align: center; padding-top: 9px; }
     table.ed input, table.ed select { padding: 7px 8px; font-size: 14px; }
+    .secbox { display: flex; flex-wrap: nowrap; gap: 4px; align-items: center; overflow-x: auto; padding-bottom: 2px; }
+    table.ed .secbox input.sec { width: 40px; min-width: 40px; padding: 7px 2px; text-align: center; font-weight: bold; }
+    .secbox .sec-add { flex: none; width: 28px; height: 34px; border: 1px dashed #0e7490; color: #0e7490; background: #f0fafb; border-radius: 8px; cursor: pointer; font-weight: bold; }
     .idbox { display: grid; grid-template-columns: 84px minmax(130px, 1fr); gap: 4px; }
     #teachers [name=t_file] { min-width: 118px; }
     #teachers [name=t_name] { min-width: 210px; }
@@ -84,7 +87,7 @@
             <tr>
                 <td class="n"></td>
                 <td style="min-width:230px"><div class="idbox">
-                    <select name="t_kind"><option value="file" {% if t.id_kind != "civil" %}selected{% endif %}>وظيفي</option><option value="civil" {% if t.id_kind == "civil" %}selected{% endif %}>مدني</option></select>
+                    <select name="t_kind"><option value="file" {% if t.id_kind != "civil" %}selected{% endif %}>الوظيفي</option><option value="civil" {% if t.id_kind == "civil" %}selected{% endif %}>المدني</option></select>
                     <input name="t_file" value="{{ t.file_number|default:'' }}" inputmode="numeric" dir="ltr"></div></td>
                 <td style="min-width:190px"><input name="t_name" value="{{ t.name|default:'' }}" list="db-names" autocomplete="off"></td>
                 <td style="min-width:170px"><select name="t_subject">
@@ -94,7 +97,7 @@
                 </select></td>
                 <td style="min-width:140px"><input name="t_spec" value="{{ t.specialization|default:'' }}"></td>
                 <td style="width:86px"><input name="t_year" value="{{ t.appointment_year|default:'' }}" inputmode="numeric" maxlength="4" dir="ltr" placeholder="2015"></td>
-                <td style="min-width:110px"><input name="t_sections" value="{{ t.section_names|default:'' }}" placeholder="1، 2"></td>
+                <td style="min-width:170px"><input type="hidden" name="t_sections" value="{{ t.section_names|default:'' }}"><div class="secbox"></div></td>
                 <td style="min-width:140px"><input name="t_note" value="{{ t.note|default:'' }}"></td>
                 <td><button type="button" class="del" title="حذف">✕</button></td>
             </tr>
@@ -145,6 +148,7 @@
         var c = tr.cloneNode(true);
         c.querySelectorAll("input").forEach(function (i) { i.value = ""; });
         c.querySelectorAll("select").forEach(function (s) { s.selectedIndex = 0; });
+        var h = c.querySelector("[name=t_sections]"); if (h) secBuild(h.parentNode);
         return c;
     }
     function setSubject(sel, val) {
@@ -153,6 +157,65 @@
         if (!found) { var o = document.createElement("option"); o.value = o.textContent = val; sel.appendChild(o); }
         sel.value = val;
     }
+    // الشعب: كل شعبة في خانة صغيرة على نفس الصف
+    function secSync(box) {
+        var vals = Array.prototype.map.call(box.querySelectorAll("input.sec"), function (i) { return i.value.trim(); }).filter(Boolean);
+        box.parentNode.querySelector("[name=t_sections]").value = vals.join("، ");
+    }
+    function secInput(box, val, before) {
+        var i = document.createElement("input");
+        i.className = "sec"; i.value = val || ""; i.maxLength = 6; i.autocomplete = "off"; i.title = "شعبة";
+        box.insertBefore(i, before || box.querySelector(".sec-add"));
+        return i;
+    }
+    function secSplit(v) {
+        return String(v || "").split(/[،,؛;\s\/\\+]+/).map(function (x) { return x.replace(/^(12|١٢)\s*[-]?\s*$/, "").trim(); }).filter(Boolean);
+    }
+    function secBuild(td) {
+        var box = td.querySelector(".secbox"), hid = td.querySelector("[name=t_sections]");
+        box.innerHTML = '<button type="button" class="sec-add" title="إضافة شعبة">+</button>';
+        var raw = String(hid.value || "").replace(/(^|[،,؛;\s])(12|١٢)\s*[\/\\-]\s*/g, "$1");
+        var vals = secSplit(raw);
+        (vals.length ? vals : [""]).forEach(function (v) { secInput(box, v); });
+        secSync(box);
+    }
+    document.addEventListener("input", function (e) {
+        if (!e.target.classList || !e.target.classList.contains("sec")) return;
+        var i = e.target, box = i.parentNode;
+        if (/[،,؛;\s\/\\+]/.test(i.value)) {           // فاصل ← خانة جديدة
+            var parts = secSplit(i.value);
+            i.value = parts.shift() || "";
+            var at = i;
+            parts.forEach(function (p) { at = secInput(box, p, at.nextSibling); });
+            var nx = at.nextSibling && at.nextSibling.classList.contains("sec") ? at.nextSibling : secInput(box, "", at.nextSibling);
+            nx.focus();
+        }
+        secSync(box);
+    });
+    document.addEventListener("keydown", function (e) {
+        if (!e.target.classList || !e.target.classList.contains("sec")) return;
+        var i = e.target, box = i.parentNode;
+        if (e.key === "Enter") { e.preventDefault(); var n = i.nextSibling; (n && n.classList.contains("sec") ? n : secInput(box, "", n)).focus(); }
+        if (e.key === "Backspace" && !i.value && box.querySelectorAll("input.sec").length > 1) {
+            e.preventDefault(); var pv = i.previousSibling || i.nextSibling; i.remove(); if (pv && pv.focus) pv.focus(); secSync(box);
+        }
+    });
+    document.addEventListener("click", function (e) {
+        if (!e.target.classList || !e.target.classList.contains("sec-add")) return;
+        secInput(e.target.parentNode, "").focus();
+    });
+    document.addEventListener("focusout", function (e) {
+        if (e.target.classList && e.target.classList.contains("sec")) {
+            var box = e.target.parentNode;
+            setTimeout(function () {
+                if (box.contains(document.activeElement)) return;
+                box.querySelectorAll("input.sec").forEach(function (x) { if (!x.value.trim() && box.querySelectorAll("input.sec").length > 1) x.remove(); });
+                secSync(box);
+            }, 0);
+        }
+    });
+    document.querySelectorAll("#teachers [name=t_sections]").forEach(function (h) { secBuild(h.parentNode); });
+
     function fill(tr, d) {
         tr.querySelector("[name=t_kind]").value = d.kind || "file";
         tr.querySelector("[name=t_file]").value = d.number || "";
@@ -161,6 +224,7 @@
         tr.querySelector("[name=t_spec]").value = d.spec || "";
         tr.querySelector("[name=t_year]").value = d.year || "";
         tr.querySelector("[name=t_sections]").value = d.sections || "";
+        secBuild(tr.querySelector("[name=t_sections]").parentNode);
         tr.classList.remove("filled"); void tr.offsetWidth; tr.classList.add("filled");
     }
     function addRow(id) {
@@ -221,7 +285,7 @@
     document.getElementById("data-form").addEventListener("submit", function () {
         [["reps"], ["teachers"]].forEach(function (p) {
             document.querySelectorAll("#" + p[0] + " tbody tr").forEach(function (tr, i) {
-                tr.querySelectorAll("input, select").forEach(function (f) { f.name = f.name.replace(/_\d+$/, "") + "_" + i; });
+                tr.querySelectorAll("input, select").forEach(function (f) { if (f.name) f.name = f.name.replace(/_\d+$/, "") + "_" + i; });
             });
         });
     });

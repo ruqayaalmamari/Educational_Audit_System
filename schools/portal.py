@@ -115,8 +115,10 @@ def clean_sections(v):
     out = []
     for t in re.split(r"[،,؛;\s]+", str(v or "")):
         t = re.sub(r"^(?:12|١٢)\s*[/\\\-]\s*", "", t.strip())
-        if t and t not in out:
-            out.append(t)
+        for part in re.split(r"[/\\+]+", t):  # «2/3/4/5» ← أربع شعب
+            part = part.strip()
+            if part and part not in out:
+                out.append(part)
     return "، ".join(out)[:200]
 
 
