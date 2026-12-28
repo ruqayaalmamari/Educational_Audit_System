@@ -362,14 +362,6 @@ html body .examiners-card .examiner-action.add-form-action:hover {
                 <h3>المدارس وخطة الزيارات</h3>
                 {% if plan.has_plan %}
                 <p>{{ plan.total }} مدرسة في الخطة · أُنجز منها {{ plan.done }}{% if plan.late %} · <b style="color:#b91c1c">متأخرة {{ plan.late|length }}</b>{% endif %}</p>
-                <div class="today-box">
-                    <strong>📅 مدارس اليوم</strong>
-                    {% if plan.today %}
-                    <ul>{% for i in plan.today %}<li><span class="tb-st st-{{ i.status }}">{% if i.status == 'done' %}✔{% else %}⏳{% endif %}</span> {{ i.school.name }}{% if i.visit.location %}<small> · 📍 {{ i.visit.location }}</small>{% endif %}</li>{% endfor %}</ul>
-                    {% else %}
-                    <span class="tb-none">لا توجد مدارس مجدولة اليوم.</span>
-                    {% endif %}
-                </div>
                 {% else %}
                 <p>لم تُضف خطة زيارات لهذا الفريق بعد.</p>
                 {% endif %}
