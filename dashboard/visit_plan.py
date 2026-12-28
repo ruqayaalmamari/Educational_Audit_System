@@ -289,8 +289,13 @@ def visit_plan(request, team_id):
             i["tcov"] = tcov.get(i["school"].id)
             i["students"] = scount.get(i["school"].id, 0)
             i["students_new"] = ncount.get(i["school"].id, 0)
+            mine = defaultdict(int)
             for g in i["subjects"]:
-                per_subj[_canon(g["name"])] += sum(1 for t in g["teachers"] if not t["excluded"])
+                c = sum(1 for t in g["teachers"] if not t["excluded"])
+                per_subj[_canon(g["name"])] += c
+                mine[_canon(g["name"])] += c
+            # عدد معلمي المدرسة في كل مادة (الأكثر أولًا)
+            i["subj_counts"] = sorted(((k, v) for k, v in mine.items() if v), key=lambda kv: (-kv[1], kv[0]))
         # عدد المعلمين لكل مادة تدريسية في اليوم (الأكثر أولًا)
         d["subj_counts"] = sorted(((k, v) for k, v in per_subj.items() if v), key=lambda kv: (-kv[1], kv[0]))
     winfo = window_info(team_id, today)
