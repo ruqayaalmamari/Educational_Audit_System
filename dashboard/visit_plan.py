@@ -319,7 +319,14 @@ def visit_plan(request, team_id):
     if request.GET.get("export") == "xlsx":
         from .visit_plan_export import export_plan_xlsx
 
-        return export_plan_xlsx(team_id, team["name"], days, summary)
+        return export_plan_xlsx(team_id, team["name"], days, summary, weeks=weeks, week_cols=week_cols)
+    if request.GET.get("print") in ("week", "day"):
+        # نسخة للطباعة / الحفظ PDF من المتصفح (التقويم الأسبوعي أو الخط الزمني اليومي)
+        return render(request, "dashboard/visit_plan_print.html", {
+            "mode": request.GET["print"], "team_name": team["name"], "days": days, "weeks": weeks,
+            "week_cols": week_cols, "summary": summary, "winfo": winfo, "now": timezone.localtime(),
+            "total_teachers": sum(d["teachers"] for d in days), "back_url": request.path,
+        })
     return render(request, "dashboard/visit_plan.html", {
         "team": {"id": team_id, "name": "خطة الزيارات – " + team["name"], "scope": team["scope"]},
         "team_id": team_id,

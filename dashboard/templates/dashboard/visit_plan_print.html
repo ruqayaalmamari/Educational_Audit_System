@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>{% if mode == "week" %}التقويم الأسبوعي{% else %}الخط الزمني اليومي{% endif %} – خطة الزيارات – {{ team_name }}</title>
+<style>
+    @page { size: A4 {% if mode == "week" %}landscape{% else %}portrait{% endif %}; margin: 10mm; }
+    * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    body { font-family: "Segoe UI", Tahoma, Arial, sans-serif; color: #0a2740; margin: 0; font-size: 11px; }
+    .bar { position: sticky; top: 0; background: #0f7f86; color: #fff; padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .bar button, .bar a { font: inherit; font-weight: bold; background: #fff; color: #0f7f86; border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; text-decoration: none; }
+    .bar span { font-size: 13px; }
+    .page { padding: 12px 16px; }
+    h1 { font-size: 18px; margin: 0 0 2px; }
+    .sub { color: #475569; font-size: 11.5px; margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+    /* التقويم الأسبوعي */
+    .grid { display: grid; grid-template-columns: repeat({{ week_cols|length }}, 1fr); gap: 5px; }
+    .hd { text-align: center; font-weight: bold; color: #475569; padding: 3px; }
+    .cell { border: 1.5px solid #cbd5e1; border-radius: 8px; padding: 5px; min-height: 60px; break-inside: avoid; background: #fff; }
+    .cell.empty { background: #f8fafc; border-style: dashed; }
+    .cell .h { display: flex; justify-content: space-between; align-items: baseline; }
+    .cell .h b { font-size: 13px; }
+    .tsum { color: #0f7f86; font-weight: bold; font-size: 10.5px; }
+    .loc { color: #64748b; font-size: 9.5px; margin: 1px 0 3px; }
+    .chip { display: flex; justify-content: space-between; gap: 4px; border: 1px solid #d5dde5; border-radius: 6px; padding: 2px 5px; margin-top: 3px; font-weight: bold; font-size: 10px; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+    .chip .n { flex: none; background: #e6f4f5; color: #0f5e66; border-radius: 99px; padding: 0 6px; }
+    .wk { break-inside: avoid; display: contents; }
+    /* الخط الزمني */
+    .row { border: 2px solid #cbd5e1; border-radius: 10px; padding: 8px 10px; margin-bottom: 8px; break-inside: avoid; display: grid; grid-template-columns: 70px 1fr; gap: 8px; }
+    .row .dt b { font-size: 17px; display: block; }
+    .row .dt span { color: #475569; }
+    .schools { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+    .sb { background: #fff; border: 1px solid #d5dde5; border-radius: 8px; padding: 5px 6px; }
+    .sb .chip { margin-top: 0; font-size: 11px; box-shadow: none; border: 0; padding: 0 0 3px; }
+    .pills { display: flex; flex-wrap: wrap; gap: 2px 3px; }
+    .pill { background: #f1f5f9; border: 1px solid #e2e8f0; border-radius: 99px; padding: 0 6px; font-size: 9.5px; }
+    .pill b { color: #0f5e66; }
+    .foot { grid-column: 2; display: flex; justify-content: space-between; color: #475569; font-size: 10.5px; }
+    .wd0 { background: #e8f2fd; border-color: #7fb2ea; } .wd1 { background: #fff1e0; border-color: #f2b264; }
+    .wd2 { background: #e5f6ea; border-color: #7cc994; } .wd3 { background: #fde8e8; border-color: #ec9a9a; }
+    .wd4 { background: #e3f5f6; border-color: #6fc3c9; } .wd5, .wd6 { background: #f4f4ef; border-color: #c9c9b5; }
+    @media print { .bar { display: none; } .page { padding: 0; } }
+</style>
+</head>
+<body>
+<div class="bar">
+    <button type="button" onclick="window.print()">🖨️ حفظ PDF / طباعة</button>
+    <span>في نافذة الطباعة اختر «حفظ بتنسيق PDF» (Save as PDF) ثم «حفظ».</span>
+    <a href="{{ back_url }}">↩ العودة إلى الخطة</a>
+</div>
+<div class="page">
+    <h1>خطة الزيارات – {{ team_name }} – {% if mode == "week" %}التقويم الأسبوعي{% else %}الخط الزمني اليومي{% endif %}</h1>
+    <div class="sub">
+        <span>مدارس الخطة: <b>{{ summary.total }}</b></span>
+        <span>معلمو الصف الثاني عشر: <b>{{ total_teachers }}</b></span>
+        {% if winfo.days %}<span>فترة الفحص: <b>{{ winfo.win.start_date|date:"d/m/Y" }}</b> – <b>{{ winfo.win.end_date|date:"d/m/Y" }}</b> ({{ winfo.days|length }} أيام عمل)</span>{% endif %}
+        <span>تاريخ التصدير: {{ now|date:"d/m/Y H:i" }}</span>
+    </div>
+
+    {% if mode == "week" %}
+    <div class="grid">
+        {% for w in week_cols %}<div class="hd">{{ w }}</div>{% endfor %}
+        {% for wk in weeks %}{% for c in wk.cells %}{% with d=c.day %}
+        {% if d %}
+        <div class="cell wd{{ d.date|date:'w' }}">
+            <div class="h"><b>{{ d.date|date:"j/n" }}</b><span class="tsum">👥 {{ d.teachers }}</span></div>
+            {% if d.locations %}<div class="loc">📍 {{ d.locations|join:" · " }}</div>{% endif %}
+            {% for i in d.items %}<div class="chip"><span>{% if i.status == 'done' %}✔ {% endif %}{{ i.school.name }}</span><span class="n">{{ i.teachers }}</span></div>{% endfor %}
+        </div>
+        {% else %}
+        <div class="cell empty"><div class="h"><b>{{ c.date|date:"j/n" }}</b></div></div>
+        {% endif %}
+        {% endwith %}{% endfor %}{% endfor %}
+    </div>
+    {% else %}
+    {% for d in days %}
+    <div class="row wd{{ d.date|date:'w' }}">
+        <div class="dt"><b>{{ d.date|date:"j/n" }}</b><span>{{ d.weekday }}</span></div>
+        <div class="schools">
+            {% for i in d.items %}
+            <div class="sb">
+                <div class="chip"><span>{% if i.status == 'done' %}✔ {% endif %}{{ i.school.name }}</span><span class="n">{{ i.teachers }}</span></div>
+                <div class="pills">{% for name, n in i.subj_counts %}<span class="pill">{{ name }} <b>{{ n }}</b></span>{% endfor %}</div>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="foot"><span>{% if d.locations %}📍 {{ d.locations|join:" · " }}{% endif %}</span><b>👥 مجموع اليوم: {{ d.teachers }} معلمًا</b></div>
+    </div>
+    {% endfor %}
+    {% endif %}
+</div>
+<script>window.addEventListener("load", function () { setTimeout(function () { window.print(); }, 400); });</script>
+</body>
+</html>

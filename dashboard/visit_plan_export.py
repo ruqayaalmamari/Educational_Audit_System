@@ -160,15 +160,15 @@ def _d(d):
     return d.strftime("%Y/%m/%d") if d else ""
 
 
-def export_plan_xlsx(team_id, team_name, days, summary):
+def export_plan_xlsx(team_id, team_name, days, summary, weeks=(), week_cols=()):
     now = timezone.localtime()
     T, C = S_TEXT, S_CENTER
 
     # ورقة 1: الخطة التفصيلية
     heads = ["م", "التاريخ", "اليوم", "اسم المدرسة", "رمز المدرسة", "نوع المدرسة", "المديرية التعليمية",
-             "الولاية", "مكان الفحص", "المعلمون المفحوصون", "إجمالي المعلمين", "عدد الطلبة",
+             "الولاية", "مكان الفحص", "معلمو الصف الثاني عشر", "المعلمون حسب المادة", "المعلمون المفحوصون", "إجمالي المعلمين", "عدد الطلبة",
              "طلبة مضافون من الاستمارات", "عدد الاستمارات", "تاريخ آخر استمارة", "الحالة"]
-    widths = [5, 12, 10, 34, 12, 11, 22, 14, 24, 12, 11, 10, 14, 11, 14, 11]
+    widths = [5, 12, 10, 34, 12, 11, 22, 14, 24, 11, 46, 12, 11, 10, 14, 11, 14, 11]
     ncol = len(heads)
     last = _col(ncol - 1)
     rows = [
@@ -182,6 +182,7 @@ def export_plan_xlsx(team_id, team_name, days, summary):
     n = 0
     for day in days:
         rows.append([(f"{day['weekday']} {_d(day['date'])}  —  {_schools(len(day['items']))}، أُنجز منها {day['done']}"
+                      + f"  —  معلمو اليوم: {day.get('teachers', 0)}"
                       + (f"  —  مكان الفحص: {'، '.join(day['locations'])}" if day["locations"] else ""),
                       S_DATE_ROW)] + [("", S_DATE_ROW)] * (ncol - 1))
         merges.append(f"A{len(rows)}:{last}{len(rows)}")
@@ -191,6 +192,7 @@ def export_plan_xlsx(team_id, team_name, days, summary):
             rows.append([
                 (n, C), (_d(day["date"]), C), (day["weekday"], C), (s.name, T), (s.code, C),
                 (s.school_type or "", C), (s.directorate or "", T), (s.wilayat or "", C), (v.location or "", T),
+                (i.get("teachers", 0), C), ("، ".join(f"{k} {n}" for k, n in i.get("subj_counts", [])), T),
                 (tc.get("done", "") if tc.get("total") else "", C), (tc.get("total", "") or "", C),
                 (i.get("students") or 0, C), (i.get("students_new") or 0, C), (i["forms"], C),
                 (_d(i["last_form"]), C), (i["status_label"], STATUS_STYLE[i["status"]]),
@@ -198,21 +200,62 @@ def export_plan_xlsx(team_id, team_name, days, summary):
     sheet1 = _sheet(rows, widths, head_row=3, merges=merges, heights={1: 26, 3: 32})
 
     # ورقة 2: ملخص الأيام
-    h2 = ["التاريخ", "اليوم", "عدد المدارس", "المنجزة", "المتبقية", "أماكن الفحص", "المدارس"]
+    h2 = ["التاريخ", "اليوم", "عدد المدارس", "المعلمون", "المنجزة", "المتبقية", "أماكن الفحص", "المدارس (عدد المعلمين)"]
     rows2 = [[(f"ملخص أيام الخطة – {team_name}", S_TITLE)], [(h, S_HEAD) for h in h2]]
     for day in days:
         rows2.append([
-            (_d(day["date"]), C), (day["weekday"], C), (len(day["items"]), C), (day["done"], C),
+            (_d(day["date"]), C), (day["weekday"], C), (len(day["items"]), C), (day.get("teachers", 0), C), (day["done"], C),
             (len(day["items"]) - day["done"], C), ("، ".join(day["locations"]), T),
-            ("، ".join(i["school"].name for i in day["items"]), T),
+            ("، ".join(f"{i['school'].name} ({i.get('teachers', 0)})" for i in day["items"]), T),
         ])
     tot = sum(len(d["items"]) for d in days)
     dn = sum(d["done"] for d in days)
-    rows2.append([("الإجمالي", S_HEAD), (f"{len(days)} أيام", S_HEAD), (tot, S_HEAD), (dn, S_HEAD),
+    rows2.append([("الإجمالي", S_HEAD), (f"{len(days)} أيام", S_HEAD), (tot, S_HEAD),
+                  (sum(d.get("teachers", 0) for d in days), S_HEAD), (dn, S_HEAD),
                   (tot - dn, S_HEAD), ("", S_HEAD), ("", S_HEAD)])
-    sheet2 = _sheet(rows2, [12, 10, 11, 10, 10, 30, 70], head_row=2, merges=["A1:G1"], heights={1: 26, 2: 26})
+    sheet2 = _sheet(rows2, [12, 10, 11, 10, 10, 10, 30, 80], head_row=2, merges=["A1:H1"], heights={1: 26, 2: 26})
 
-    data = _workbook([("الخطة التفصيلية", sheet1), ("ملخص الأيام", sheet2)])
+    # ورقة 3: التقويم الأسبوعي (كل خلية: التاريخ ومدارسه ومعلموه)
+    rows3 = [[(f"التقويم الأسبوعي – {team_name}", S_TITLE)], [(w, S_HEAD) for w in week_cols]]
+    heights3 = {1: 26, 2: 24}
+    for wk in weeks:
+        line = []
+        most = 1
+        for c in wk["cells"]:
+            d = c["day"]
+            if d:
+                parts = [f"{d['date']:%d/%m} — {d.get('teachers', 0)} معلمًا"]
+                if d["locations"]:
+                    parts.append("📍 " + "، ".join(d["locations"]))
+                parts += [f"• {i['school'].name} ({i.get('teachers', 0)})" for i in d["items"]]
+                most = max(most, len(parts))
+                line.append(("\n".join(parts), T))
+            else:
+                line.append((f"{c['date']:%d/%m}", S_SUB))
+        rows3.append(line)
+        heights3[len(rows3)] = 16 * most + 6
+    sheet3 = _sheet(rows3, [34] * max(1, len(week_cols)), head_row=2,
+                    merges=[f"A1:{_col(max(0, len(week_cols) - 1))}1"], heights=heights3)
+
+    # ورقة 4: معلمو كل مدرسة حسب المادة
+    subjects = sorted({k for d in days for i in d["items"] for k, _ in i.get("subj_counts", [])})
+    h4 = ["التاريخ", "اليوم", "المدرسة", "المجموع"] + subjects
+    rows4 = [[(f"معلمو الصف الثاني عشر حسب المادة – {team_name}", S_TITLE)], [(h, S_HEAD) for h in h4]]
+    totals = {k: 0 for k in subjects}
+    for d in days:
+        for i in d["items"]:
+            sc = dict(i.get("subj_counts", []))
+            for k in subjects:
+                totals[k] += sc.get(k, 0)
+            rows4.append([(_d(d["date"]), C), (d["weekday"], C), (i["school"].name, T), (i.get("teachers", 0), C)]
+                         + [(sc.get(k, "") or "", C) for k in subjects])
+    rows4.append([("الإجمالي", S_HEAD), ("", S_HEAD), ("", S_HEAD), (sum(d.get("teachers", 0) for d in days), S_HEAD)]
+                 + [(totals[k], S_HEAD) for k in subjects])
+    sheet4 = _sheet(rows4, [12, 10, 34, 9] + [11] * len(subjects), head_row=2,
+                    merges=[f"A1:{_col(len(h4) - 1)}1"], heights={1: 26, 2: 48})
+
+    data = _workbook([("الخطة التفصيلية", sheet1), ("ملخص الأيام", sheet2), ("التقويم الأسبوعي", sheet3),
+                      ("المعلمون حسب المادة", sheet4)])
     resp = HttpResponse(data, content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
     resp["Content-Disposition"] = (f"attachment; filename=visit_plan_team{team_id}_{now:%Y%m%d}.xlsx; "
                                    f"filename*=UTF-8''%D8%AE%D8%B7%D8%A9_%D8%A7%D9%84%D8%B2%D9%8A%D8%A7%D8%B1%D8%A7%D8%AA_"

@@ -321,7 +321,7 @@
 
     <div class="vp-tools">
         <a class="vp-stu" href="{% url 'school_students' team_id %}">👨‍🎓 طلبة المدارس{% if students_total %} <b>{{ students_total }}</b>{% endif %}</a>
-        {% if summary.has_plan %}<a class="vp-stu vp-xls" href="?export=xlsx" title="تصدير الخطة بجميع أيامها إلى ملف Excel">📥 تصدير الخطة (Excel)</a>{% endif %}
+        {% if summary.has_plan %}<a class="vp-stu vp-xls" href="?print=week" target="_blank" title="التقويم الأسبوعي للطباعة أو الحفظ بصيغة PDF">🖨️ التقويم الأسبوعي (PDF)</a><a class="vp-stu vp-xls" href="?print=day" target="_blank" title="الخط الزمني اليومي للطباعة أو الحفظ بصيغة PDF">🖨️ الخط الزمني اليومي (PDF)</a><a class="vp-stu vp-xls" href="?export=xlsx" title="ملف Excel شامل: الخطة التفصيلية، ملخص الأيام، التقويم الأسبوعي، المعلمون حسب المادة">📥 الخطة الشاملة (Excel)</a>{% endif %}
     </div>
 
     {% if not summary.has_plan %}
