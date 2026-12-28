@@ -151,7 +151,15 @@ def _period_from(data):
     return (start, n) if start and n else (None, None)
 
 
-def propose_distribution(team_id, today=None, start=None, n=None):
+def _seed(data):
+    """رقم الاحتمال (النرد): 0 = التوزيع الأساسي."""
+    try:
+        return max(0, min(999999, int(data.get("seed") or 0)))
+    except ValueError:
+        return 0
+
+
+def propose_distribution(team_id, today=None, start=None, n=None, seed=0):
     """توزيع متوازن مقترح لجميع مدارس الفريق على أيام الفترة المختارة (إعادة تسكين كاملة):
     لا يُعتمد على أي تاريخ سابق؛ الأكثر معلمين أولًا، وكل مدرسة على اليوم الأقل معلمين
     ما دام لم يبلغ سقف المدارس في اليوم."""
@@ -181,14 +189,37 @@ def propose_distribution(team_id, today=None, start=None, n=None):
         v = visits.get(school.pk)
         kind = "done" if school.pk in done else ("booked" if v and v.booked_at else "new")
         moves.append({"school": school, "n": counts.get(school.pk, 0), "old": v.visit_date if v else None, "kind": kind})
-    moves.sort(key=lambda m: (-m["n"], m["school"].name))
-    for m in moves:
-        free = [d for d in days if load[d]["n"] < cap] or days
-        d = min(free, key=lambda x: (load[x]["t"], load[x]["n"], x))
-        m["new"] = d
-        load[d]["n"] += 1
-        load[d]["t"] += m["n"]
-        load[d]["schools"].append((m["school"], m["n"], m["kind"]))
+    import random
+
+    def place(rnd):
+        """توزيع واحد؛ rnd=None ← التوزيع الأساسي الحتمي."""
+        ld = {d: {"n": 0, "t": 0, "schools": []} for d in days}
+        ms = [dict(m) for m in moves]
+        if rnd:
+            jitter = {m["school"].pk: rnd.uniform(-3, 3) for m in ms}
+            ms.sort(key=lambda m: (-(m["n"] + jitter[m["school"].pk]), m["school"].name))
+        else:
+            ms.sort(key=lambda m: (-m["n"], m["school"].name))
+        for m in ms:
+            free = [d for d in days if ld[d]["n"] < cap] or days
+            if rnd:
+                low = min(ld[x]["t"] for x in free)
+                d = rnd.choice([x for x in free if ld[x]["t"] <= low + 3])
+            else:
+                d = min(free, key=lambda x: (ld[x]["t"], ld[x]["n"], x))
+            m["new"] = d
+            ld[d]["n"] += 1
+            ld[d]["t"] += m["n"]
+            ld[d]["schools"].append((m["school"], m["n"], m["kind"]))
+        spread = max(v["t"] for v in ld.values()) - min(v["t"] for v in ld.values())
+        return spread, ms, ld
+
+    if seed:
+        # احتمال مختلف لكنه متوازن: أفضل 1 من 60 محاولة عشوائية مشتقة من رقم النرد
+        best = min((place(random.Random(seed * 1000 + k)) for k in range(60)), key=lambda r: r[0])
+    else:
+        best = place(None)
+    _, moves, load = best
     return info, moves, load
 
 
@@ -251,8 +282,12 @@ def visit_plan(request, team_id):
     proposal = None
     p_start, p_days = _period_from(request.GET)
     if can_edit and request.GET.get("propose") == "1":
-        pinfo, moves, pload = propose_distribution(team_id, today, p_start, p_days)
+        seed = _seed(request.GET)
+        pinfo, moves, pload = propose_distribution(team_id, today, p_start, p_days, seed)
+        loads = [pload[d]["t"] for d in pinfo["future"]] or [0]
+        import random as _r
         proposal = {
+            "seed": seed, "next_seed": _r.randint(1, 999999), "spread": max(loads) - min(loads),
             "start": p_start, "n": p_days, "caps": pinfo["caps"], "custom": bool(p_start),
             "first": pinfo["days"][0] if pinfo["days"] else None, "last": pinfo["days"][-1] if pinfo["days"] else None,
             "moves": moves,
@@ -527,7 +562,7 @@ def _apply_plan(request, team_id, back):
     from .audit import log_action
 
     p_start, p_days = _period_from(request.POST)
-    _, moves, _ = propose_distribution(team_id, None, p_start, p_days)
+    _, moves, _ = propose_distribution(team_id, None, p_start, p_days, _seed(request.POST))
     changed = 0
     notified = []
     with transaction.atomic():
