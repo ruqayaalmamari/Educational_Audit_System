@@ -594,6 +594,7 @@ def portal_booking(request):
             status = "nodata"
         cells.append(dict(day=d, name=WEEKDAY_NAMES[d.weekday()], status=status,
                           left_s=max(left_s, 0), left_t=max(left_t, 0),
+                          total_t=sum(n for _, n in l["schools"]), total_s=len(l["schools"]),
                           booked=[(sc.name, n) for sc, n in l["schools"] if sc.pk != school.pk]))
     weeks = []
     for c in cells:
