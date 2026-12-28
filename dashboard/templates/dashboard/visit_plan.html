@@ -269,16 +269,16 @@
         {% if proposal %}
         <div class="vp-prop" id="prop">
             <h3>⚖️ التوزيع المقترح ({{ proposal.changed }} مدرسة ستُنقل){% if proposal.first %} · من {{ proposal.first|date:"d/m/Y" }} إلى {{ proposal.last|date:"d/m/Y" }} · سقف اليوم {{ proposal.caps.max_schools }} مدارس و{{ proposal.caps.max_teachers }} معلمًا{% endif %}</h3>
-            <p class="vp-win-tip">الأكثر معلمين أولًا، وكل مدرسة على اليوم الأقل معلمين ما دام لم يبلغ سقف المدارس. تبقى في مكانها المدارس المنجزة والمدارس التي حجزت موعدها بنفسها.</p>
+            <p class="vp-win-tip">إعادة تسكين كاملة لجميع مدارس الفريق دون الاعتماد على التواريخ السابقة: الأكثر معلمين أولًا، وكل مدرسة على اليوم الأقل معلمين ما دام لم يبلغ سقف المدارس.</p>
             <div class="vp-prop-grid">
                 {% for d in proposal.days %}
                 <div class="vp-prop-d">
                     <div class="vp-prop-dh"><b>{{ d.weekday }} {{ d.date|date:"j/n" }}</b><span>{{ d.n }} مدارس · {{ d.t }} معلمًا</span></div>
-                    {% for sc, n, kind in d.schools %}<div class="vp-prop-s k-{{ kind }}">{{ sc.name }} <small>({{ n }}){% if kind == "booked" %} · حجزتها المدرسة{% elif kind == "done" %} · منجزة{% endif %}</small></div>{% empty %}<div class="vp-prop-s" style="color:#94a3b8">—</div>{% endfor %}
+                    {% for sc, n, kind in d.schools %}<div class="vp-prop-s k-{{ kind }}">{{ sc.name }} <small>({{ n }}){% if kind == "booked" %} · كانت محجوزة{% elif kind == "done" %} · منجزة{% endif %}</small></div>{% empty %}<div class="vp-prop-s" style="color:#94a3b8">—</div>{% endfor %}
                 </div>
                 {% endfor %}
             </div>
-            <form method="post" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap" onsubmit="return confirm('تطبيق التوزيع المقترح على خطة الفريق؟ تُرسَل تنبيهات للمدارس التي تغيّر موعدها القادم.');">
+            <form method="post" style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap" onsubmit="return confirm('سيُعاد تسكين جميع مدارس الفريق على أيام الفترة دون الاعتماد على التواريخ السابقة، وتُرسَل تنبيهات للمدارس التي تغيّر موعدها القادم. متابعة؟');">
                 {% csrf_token %}<input type="hidden" name="action" value="apply_plan">
                 {% if proposal.start %}<input type="hidden" name="p_start" value="{{ proposal.start|date:'Y-m-d' }}"><input type="hidden" name="p_days" value="{{ proposal.n }}">{% endif %}
                 <button type="submit" class="vp-wbtn vp-wbtn-main">✔ تطبيق التوزيع على الخطة</button>

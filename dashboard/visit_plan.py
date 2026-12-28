@@ -152,9 +152,9 @@ def _period_from(data):
 
 
 def propose_distribution(team_id, today=None, start=None, n=None):
-    """توزيع متوازن مقترح لمدارس الفريق على أيام الفترة القادمة.
-    - تبقى في مكانها: المدارس المنجزة (لها استمارات)، والمدارس التي حجزت موعدها بنفسها داخل الفترة.
-    - تُوزَّع البقية: الأكثر معلمين أولًا، كلٌّ على اليوم الأقل معلمين ما دام لم يبلغ سقف المدارس."""
+    """توزيع متوازن مقترح لجميع مدارس الفريق على أيام الفترة المختارة (إعادة تسكين كاملة):
+    لا يُعتمد على أي تاريخ سابق؛ الأكثر معلمين أولًا، وكل مدرسة على اليوم الأقل معلمين
+    ما دام لم يبلغ سقف المدارس في اليوم."""
     from django.db.models import Count
 
     from forms_library.models import PhysicsAudit
@@ -179,19 +179,8 @@ def propose_distribution(team_id, today=None, start=None, n=None):
     moves = []
     for school in School.objects.filter(team=team_id).order_by("name"):
         v = visits.get(school.pk)
-        n = counts.get(school.pk, 0)
-        if school.pk in done:
-            if v and v.visit_date in load:
-                load[v.visit_date]["n"] += 1
-                load[v.visit_date]["t"] += n
-                load[v.visit_date]["schools"].append((school, n, "done"))
-            continue
-        if v and v.booked_at and v.visit_date in load:  # حجزتها المدرسة بنفسها
-            load[v.visit_date]["n"] += 1
-            load[v.visit_date]["t"] += n
-            load[v.visit_date]["schools"].append((school, n, "booked"))
-            continue
-        moves.append({"school": school, "n": n, "old": v.visit_date if v else None})
+        kind = "done" if school.pk in done else ("booked" if v and v.booked_at else "new")
+        moves.append({"school": school, "n": counts.get(school.pk, 0), "old": v.visit_date if v else None, "kind": kind})
     moves.sort(key=lambda m: (-m["n"], m["school"].name))
     for m in moves:
         free = [d for d in days if load[d]["n"] < cap] or days
@@ -199,7 +188,7 @@ def propose_distribution(team_id, today=None, start=None, n=None):
         m["new"] = d
         load[d]["n"] += 1
         load[d]["t"] += m["n"]
-        load[d]["schools"].append((m["school"], m["n"], "new"))
+        load[d]["schools"].append((m["school"], m["n"], m["kind"]))
     return info, moves, load
 
 
