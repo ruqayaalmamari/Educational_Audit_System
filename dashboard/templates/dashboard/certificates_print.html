@@ -6,7 +6,7 @@
 <style>
     @page { size: A4 landscape; margin: 0; }
     * { box-sizing: border-box; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    body { margin: 0; background: #e9eef2; font-family: "Traditional Arabic", "Sakkal Majalla", "Amiri", serif; color: #10324a; }
+    body { margin: 0; background: #e9eef2; font-family: "Segoe UI", Tahoma, Arial, sans-serif; color: #10324a; }
     .bar { position: sticky; top: 0; z-index: 5; background: #0f7f86; color: #fff; padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
     .bar button { font: inherit; font-weight: bold; background: #fff; color: #0f7f86; border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
     .cert { width: 297mm; height: 210mm; margin: 10mm auto; background: #f3fbfd; position: relative; overflow: hidden; page-break-after: always; break-after: page;
@@ -33,21 +33,21 @@
     .top { padding: 0 2mm; }
     .logo-r { height: 22mm; }
     .logo-l { height: 25mm; }
-    .title { font-family: "Traditional Arabic", "Sakkal Majalla", "Amiri", serif; font-size: 58px; font-weight: bold; color: #0a2740;
+    .title { font-family: "Sakkal Majalla", "Traditional Arabic", "Amiri", "Times New Roman", serif; font-size: 58px; font-weight: bold; color: #0a2740;
              margin: 1mm 0 0; letter-spacing: 1px; line-height: 1.1; padding: 0 6mm;
              background: linear-gradient(transparent 58%, #fde68a 58%, #fde68a 92%, transparent 92%); }
-    .ribbon { display: inline-block; background: linear-gradient(135deg, #0f7f86, #14b8cc); color: #fff; font-weight: bold; font-size: 19px;
+    .ribbon { display: inline-block; background: linear-gradient(135deg, #0f7f86, #14b8cc); color: #fff; font-weight: bold; font-size: 15px;
               padding: 5px 26px; border-radius: 999px; margin: 4mm 0 4mm; box-shadow: 0 3px 8px rgba(15,127,134,.3); }
-    .lead { font-size: 21px; color: #35566b; margin: 0; }
-    .school { font-family: "Traditional Arabic", "Sakkal Majalla", "Amiri", serif; font-size: 40px; font-weight: bold; color: #0a2740; margin: 2mm 0 1mm;
+    .lead { font-size: 17px; color: #35566b; margin: 0; }
+    .school { font-family: "Sakkal Majalla", "Traditional Arabic", "Amiri", serif; font-size: 40px; font-weight: bold; color: #0a2740; margin: 2mm 0 1mm;
               padding: 0 10mm 1mm; border-bottom: 0.6mm solid #14b8cc; line-height: 1.25; }
-    .body { font-size: 20.5px; line-height: 2; color: #24475e; max-width: 245mm; margin: 4mm 0 0; }
+    .body { font-size: 16.5px; line-height: 2; color: #24475e; max-width: 215mm; margin: 4mm 0 0; }
     .body b { color: #0f7f86; }
-    .wish { font-size: 19px; color: #0f7f86; margin-top: 2mm; font-weight: bold; }
-    .sign { margin-top: auto; width: 100%; display: flex; justify-content: space-between; align-items: flex-end; font-size: 18px; color: #24475e; }
+    .wish { font-size: 15px; color: #0f7f86; margin-top: 2mm; font-weight: bold; }
+    .sign { margin-top: auto; width: 100%; display: flex; justify-content: space-between; align-items: flex-end; font-size: 14px; color: #24475e; }
     .sign div { width: 70mm; text-align: center; line-height: 1.8; }
-    .sign .signer { width: 85mm; font-weight: bold; font-size: 19px; color: #10324a; }
-    .sign .sig-name { font-size: 20px; color: #0f7f86; }
+    .sign .signer { width: 85mm; font-weight: bold; font-size: 15px; color: #10324a; }
+    .sign .sig-name { font-size: 16px; color: #0f7f86; }
     .sign .sig-space { height: 20mm; }  /* مكان توقيع المدير وختم المديرية */
     .sign .issued { width: auto; font-size: 12px; color: #8a6a1c; line-height: 1.6; }
     .school .star { font-family: "Segoe UI Symbol", "DejaVu Sans", sans-serif; font-size: 0.72em; vertical-align: 0.12em;
