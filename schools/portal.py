@@ -118,8 +118,28 @@ _LETTER_NUM.update({"أ": 1, "ا": 1, "إ": 1, "آ": 1, "ب": 2, "ج": 3, "د": 
 
 def clean_sections(v):
     """أرقام شعب الصف الثاني عشر فقط، بالأرقام العربية (1، 2، 3) ودون رقم الصف.
-    أمثلة: «12.2، 12.، 3» ← 2، 3 · «١٢-٥ ١١-٣ ٤» ← 4، 5 · «مجموعة ٢و٣» ← 2، 3 · «المجموعة (٤-٦)» ← 4، 5، 6."""
+    أمثلة: «12.2، 12.، 3» ← 2، 3 · «١٢-٥ ١١-٣ ٤» ← 4، 5 · «مجموعة ٢و٣» ← مج2، مج3 · «المجموعة (٤-٦)» ← مج4، مج5، مج6 («مج» = مجموعة)."""
     t = str(v or "").translate(_AR_DIGITS)
+    # المجموعات: «مجموعة 2 و3» أو «المجموعة (4-6)» أو «مج5» ← مج2، مج3 … («مج» = مجموعة)
+    groups = []
+
+    def grp(m):
+        nums = re.findall(r"\d{1,2}", m.group(1))
+        keep, rest = [], ""
+        for k, n in enumerate(nums):
+            if n == "12" and (k or len(nums) > 1):  # «و12 (4)» بداية شعبة جديدة لا مجموعة
+                rest = m.group(1)[m.group(1).find("12", m.group(1).find(nums[k - 1]) + len(nums[k - 1]) if k else 0):]
+                break
+            keep.append(int(n))
+        r = re.fullmatch(r"\D*(\d{1,2})\s*-\s*(\d{1,2})\D*", m.group(1))
+        if r and int(r.group(1)) < int(r.group(2)) <= int(r.group(1)) + 8:
+            keep = list(range(int(r.group(1)), int(r.group(2)) + 1))
+        for n in keep:
+            if 0 < n < 100 and n not in groups:
+                groups.append(n)
+        return " " + rest + " "
+    t = re.sub(r"(?:ال)?مجموع(?:[ةه]|ات)?\s*[:\-]?\s*((?:[\s()\-/،,و]*\d{1,2})+(?:\s*\))?)", grp, t)
+    t = re.sub(r"مج\s*(\d{1,2})(?!\d)", grp, t)  # الصيغة المختصرة «مج5»: رقم واحد
     # الشعب المكتوبة بحروف ← أرقام: A/أ = 1، B/ب = 2، C/ج = 3 …
     t = re.sub(r"(?<![A-Za-z\u0621-\u064A])([A-Za-z]|[أاإآبجدهـ])(?![A-Za-z\u0621-\u064A])",
                lambda m: f" {_LETTER_NUM.get(m.group(1).upper(), '')} ", t)
@@ -148,7 +168,7 @@ def clean_sections(v):
     for n in re.findall(r"\d+", t):
         if n != "12":  # «12» وحدها رقم الصف لا شعبة
             add(n)
-    return "، ".join(str(n) for n in sorted(out))[:200]
+    return "، ".join([str(n) for n in sorted(out)] + [f"مج{n}" for n in sorted(groups)])[:200]
 
 
 def db_teachers(school):
