@@ -838,10 +838,15 @@ def portal_import(request):
 
 
 # ---------------------------------------------------------------- 3) شهادات الشكر والتقدير ولوحة التميّز
-def _cert_period(request):
-    from dashboard.certificates import published_periods
+def _cert_preview(request):
+    """معاينة لمستخدمي النظام فقط: تُعرض النتائج قبل النشر (?preview=1)."""
+    return request.GET.get("preview") == "1" and request.user.is_authenticated
 
-    periods = published_periods()
+
+def _cert_period(request, preview=False):
+    from dashboard.certificates import audit_periods, published_periods
+
+    periods = audit_periods() if preview else published_periods()
     want = (request.GET.get("year", ""), request.GET.get("semester", ""))
     return periods, (want if want in periods else (periods[0] if periods else None))
 
@@ -851,11 +856,12 @@ def portal_certificates(request):
     from dashboard.certificates import SEMESTER_NAMES, published_data
 
     school = _school_from(request)
-    periods, period = _cert_period(request)
-    ctx = _portal_ctx(school=school, active="certs", periods=[
+    preview = _cert_preview(request)
+    periods, period = _cert_period(request, preview)
+    ctx = _portal_ctx(school=school, active="certs", preview=preview, periods=[
         {"year": y, "semester": s, "label": f"{y}م – الفصل {SEMESTER_NAMES[s]}"} for y, s in periods])
     if period:
-        teams = published_data(*period)
+        teams = published_data(*period, preview=preview)
         eligible = [s for t in teams for s in t["eligible"]]
         mine = None
         if school:
@@ -878,10 +884,11 @@ def portal_certificate_print(request):
     from dashboard.certificates import SEMESTER_NAMES, _year_display, published_data
 
     school = _school_from(request)
-    _periods, period = _cert_period(request)
+    preview = _cert_preview(request)
+    _periods, period = _cert_period(request, preview)
     if not school or not period:
         raise Http404("الشهادة غير متاحة")
-    items = [s for t in published_data(*period) for s in t["eligible"] if s["school"].pk == school.pk]
+    items = [s for t in published_data(*period, preview=preview) for s in t["eligible"] if s["school"].pk == school.pk]
     if not items:
         raise Http404("الشهادة غير متاحة لهذه المدرسة")
     return render(request, "dashboard/certificates_print.html", {

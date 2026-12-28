@@ -39,13 +39,14 @@
 {% endblock %}
 {% block content %}
 {% load static %}
+{% if preview %}<div class="msg" style="background:#fef3c7;color:#92400e">👁️ وضع المعاينة (لمستخدمي النظام فقط): تظهر نتائج كل الفرق ولو لم تُنشر بعد. المدارس لا ترى إلا ما نُشر. <a href="{% url 'school_portal_certificates' %}" style="color:#92400e">عرض ما تراه المدارس</a></div>{% endif %}
 <div class="card hero">
     <img src="{% static 'img/gold_seal.png' %}" alt="">
     <div>
         <h2>🏅 شهادات الشكر والتقدير ولوحة التميّز</h2>
         <p class="tip">تُمنح شهادة الشكر والتقدير للمدرسة التي فُحصت استماراتها للصف الثاني عشر ولم تُسجَّل عليها <b>أي ملحوظة فنية</b> على أدوات التقويم ولا <b>أي حالة تعديل درجة</b>. تظهر الشهادات هنا بعد أن ينشرها فريق الفحص المشرف على المدرسة.</p>
         {% if periods|length > 1 %}
-        <div class="per" style="margin-top:10px">{% for p in periods %}<a href="?year={{ p.year|urlencode }}&semester={{ p.semester }}{% if school %}&school={{ school.pk }}{% endif %}" class="{% if period and p.year == period.year and p.semester == period.semester %}on{% endif %}">{{ p.label }}</a>{% endfor %}</div>
+        <div class="per" style="margin-top:10px">{% for p in periods %}<a href="?year={{ p.year|urlencode }}&semester={{ p.semester }}{% if school %}&school={{ school.pk }}{% endif %}{% if preview %}&preview=1{% endif %}" class="{% if period and p.year == period.year and p.semester == period.semester %}on{% endif %}">{{ p.label }}</a>{% endfor %}</div>
         {% endif %}
     </div>
 </div>
@@ -65,7 +66,7 @@
     <span class="ic">🏅</span>
     <div><strong>تهانينا! مدرسة {{ school.name }} من المدارس المتميزة</strong>
         <span class="tip">في الفصل الدراسي {{ period.sem_name }} من العام الدراسي {{ period.year }}م. اطبعوا شهادتكم أو احفظوها PDF من نافذة الطباعة.</span></div>
-    <a class="btn btn-gold" target="_blank" href="{% url 'school_portal_certificate_print' %}?school={{ school.pk }}&year={{ period.year|urlencode }}&semester={{ period.semester }}">🖨️ طباعة الشهادة</a>
+    <a class="btn btn-gold" target="_blank" href="{% url 'school_portal_certificate_print' %}?school={{ school.pk }}&year={{ period.year|urlencode }}&semester={{ period.semester }}{% if preview %}&preview=1{% endif %}">🖨️ طباعة الشهادة</a>
 </div>
 {% elif mine == "not" %}
 <div class="mine no">
@@ -90,7 +91,7 @@
 
 <div class="kpis">
     <div class="kpi gold"><div class="l">🏅 المدارس المتميزة</div><div class="v">{{ n_eligible }}</div></div>
-    <div class="kpi"><div class="l">المدارس المفحوصة في الفرق المنشورة</div><div class="v">{{ n_audited }}</div></div>
+    <div class="kpi"><div class="l">المدارس المفحوصة{% if not preview %} في الفرق المنشورة{% endif %}</div><div class="v">{{ n_audited }}</div></div>
     <div class="kpi"><div class="l">نسبة المدارس المتميزة</div><div class="v">{% if n_audited %}{% widthratio n_eligible n_audited 100 %}٪{% else %}—{% endif %}</div></div>
 </div>
 
@@ -101,7 +102,7 @@
     </div>
     {% for t in teams %}
     <div class="team-block">
-        <h3 class="team-h">{{ t.team.name }} <span>{{ t.eligible|length }} مدرسة</span></h3>
+        <h3 class="team-h">{{ t.team.name }} <span>{{ t.eligible|length }} مدرسة</span>{% if preview and not t.published_at %} <span style="background:#fef3c7;color:#92400e">غير منشورة</span>{% endif %}</h3>
         {% if t.eligible %}
         <div class="grid">
             {% for s in t.eligible %}

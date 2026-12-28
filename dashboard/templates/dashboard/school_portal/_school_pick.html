@@ -46,7 +46,7 @@
         .pick .ro { background: #f1f5f9; color: #0e5e72; font-weight: bold; text-align: center; }
         @media (max-width: 760px) { .pick.has-school, .pick.has-email { grid-template-columns: 1fr; } }
     </style>
-    {% if period %}<input type="hidden" name="year" value="{{ period.year }}"><input type="hidden" name="semester" value="{{ period.semester }}">{% endif %}
+    {% if period %}<input type="hidden" name="year" value="{{ period.year }}"><input type="hidden" name="semester" value="{{ period.semester }}">{% endif %}{% if preview %}<input type="hidden" name="preview" value="1">{% endif %}
     <input type="hidden" name="school" id="school-id" value="{% if school %}{{ school.pk }}{% endif %}">
     <p class="tip" id="pick-err" hidden style="color:#b91c1c;margin-top:8px">لم أجد هذه المدرسة. اخترها من القائمة.</p>
 </form>

@@ -138,25 +138,39 @@ def _year_display(academic_year):
     return f"{yrs[1]}/{yrs[0]}م" if len(yrs) == 2 else academic_year
 
 
-def published_data(year, semester):
-    """المدارس المتميزة في كل الفرق المنشورة شهاداتها لعام وفصل (للبوابة العامة، دون أي تفاصيل عن غير المستحقين)."""
+def published_data(year, semester, preview=False):
+    """المدارس المتميزة في كل الفرق المنشورة شهاداتها لعام وفصل (للبوابة العامة، دون أي تفاصيل عن غير المستحقين).
+    في المعاينة (لمستخدمي النظام فقط) تُعرض كل الفرق التي لها استمارات، منشورة أو لا."""
     from types import SimpleNamespace
 
     from schools.models import CertificatePublication
 
     from .views import TEAMS
 
+    pubs = {p.team: p for p in CertificatePublication.objects.filter(year=year, semester=semester)}
     teams = []
-    for pub in CertificatePublication.objects.filter(year=year, semester=semester).order_by("team"):
-        team = next((t for t in TEAMS if t["id"] == pub.team), None)
-        if not team:
+    for team in TEAMS:
+        pub = pubs.get(team["id"])
+        if not pub and not preview:
             continue
-        d = certificate_data(SimpleNamespace(GET={"year": f"{year}م", "semester": semester}), pub.team)
+        d = certificate_data(SimpleNamespace(GET={"year": f"{year}م", "semester": semester}), team["id"])
         if _period(d) != (year, semester):  # لا استمارات للفريق في هذا العام
             continue
-        teams.append({"team": team, "eligible": d["eligible"], "audited": d["audited_total"], "published_at": pub.published_at,
+        teams.append({"team": team, "eligible": d["eligible"], "audited": d["audited_total"],
+                      "published_at": pub.published_at if pub else None,
                       "audited_ids": {x["school"].pk for x in d["eligible"] + d["others"]}})
     return teams
+
+
+def audit_periods():
+    """كل الأعوام والفصول التي لها استمارات فحص (للمعاينة)، الأحدث أولًا."""
+    from forms_library.models import PhysicsAudit
+
+    from .years import year_key
+
+    rows = {(year_key(y), s) for y, s in PhysicsAudit.objects.values_list("academic_year", "semester").distinct()
+            if year_key(y) and s in SEMESTER_NAMES}
+    return sorted(rows, key=lambda p: (p[0], p[1] == "second"), reverse=True)
 
 
 def published_periods():

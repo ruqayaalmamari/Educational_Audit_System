@@ -72,7 +72,8 @@
             <input type="hidden" name="year_key" value="{{ year_key }}"><input type="hidden" name="semester" value="{{ semester }}">
             {% if pub %}<a class="ct-btn alt" target="_blank" href="{% url 'school_portal_certificates' %}">🏫 عرضها في بوابة المدارس</a>
             <button class="ct-btn off" name="action" value="unpublish" onclick="return confirm('إلغاء نشر الشهادات في بوابة المدارس؟')">إلغاء النشر</button>
-            {% else %}<button class="ct-btn gold" name="action" value="publish"{% if not eligible %} disabled title="لا توجد مدارس مستحقة"{% endif %}>📢 نشر الشهادات في بوابة المدارس</button>{% endif %}
+            {% else %}<a class="ct-btn alt" target="_blank" href="{% url 'school_portal_certificates' %}?preview=1&year={{ year_key|urlencode }}&semester={{ semester }}">👁️ معاينة صفحة المدارس قبل النشر</a>
+            <button class="ct-btn gold" name="action" value="publish"{% if not eligible %} disabled title="لا توجد مدارس مستحقة"{% endif %}>📢 نشر الشهادات في بوابة المدارس</button>{% endif %}
         </form>{% endif %}
     </div>
 
