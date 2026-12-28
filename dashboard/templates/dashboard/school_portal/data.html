@@ -9,6 +9,9 @@
     table.ed td { padding: 0 3px; vertical-align: top; }
     table.ed td.n { width: 30px; color: #94a3b8; font-weight: bold; text-align: center; padding-top: 9px; }
     table.ed input, table.ed select { padding: 7px 8px; font-size: 14px; }
+    /* لون مميز لكل مادة تدريسية */
+    #teachers tr.subj-c input:not([type=hidden]), #teachers tr.subj-c select { background: var(--sbg); border-color: var(--sbd); }
+    #teachers tr.subj-c td.n { color: var(--sbd); }
     .secbox { display: flex; flex-wrap: nowrap; gap: 4px; align-items: center; overflow-x: auto; padding-bottom: 2px; }
     table.ed .secbox input.sec { width: 40px; min-width: 40px; padding: 7px 2px; text-align: center; font-weight: bold; }
     .secbox .sec-add { flex: none; width: 28px; height: 34px; border: 1px dashed #0e7490; color: #0e7490; background: #f0fafb; border-radius: 8px; cursor: pointer; font-weight: bold; }
@@ -149,6 +152,7 @@
         c.querySelectorAll("input").forEach(function (i) { i.value = ""; });
         c.querySelectorAll("select").forEach(function (s) { s.selectedIndex = 0; });
         var h = c.querySelector("[name=t_sections]"); if (h) secBuild(h.parentNode);
+        c.classList.remove("subj-c");
         return c;
     }
     function setSubject(sel, val) {
@@ -219,6 +223,21 @@
     });
     document.querySelectorAll("#teachers [name=t_sections]").forEach(function (h) { secBuild(h.parentNode); });
 
+    // تلوين صفوف المادة الواحدة بلون واحد (بلا بنفسجي)
+    var HUES = [200, 145, 30, 0, 175, 50, 215, 95, 15, 345, 160, 120, 70, 190];
+    function subjColor(tr) {
+        var sel = tr.querySelector("[name=t_subject]");
+        if (!sel || !sel.value) { tr.classList.remove("subj-c"); return; }
+        var idx = Math.max(0, Array.prototype.findIndex.call(sel.options, function (o) { return o.value === sel.value; }) - 1);
+        var h = HUES[idx % HUES.length], dark = Math.floor(idx / HUES.length) % 2;
+        tr.style.setProperty("--sbg", "hsl(" + h + ", " + (dark ? 55 : 80) + "%, " + (dark ? 90 : 95) + "%)");
+        tr.style.setProperty("--sbd", "hsl(" + h + ", 45%, " + (dark ? 48 : 62) + "%)");
+        tr.classList.add("subj-c");
+    }
+    function colorAll() { document.querySelectorAll("#teachers tbody tr").forEach(subjColor); }
+    colorAll();
+    document.getElementById("teachers").addEventListener("change", function (e) { if (e.target.name === "t_subject" || e.target.name === "t_name") subjColor(e.target.closest("tr")); });
+
     function fill(tr, d) {
         tr.querySelector("[name=t_kind]").value = {% if civil_only %}"civil"{% else %}d.kind || "file"{% endif %};
         tr.querySelector("[name=t_file]").value = d.number || "";
@@ -228,6 +247,7 @@
         tr.querySelector("[name=t_year]").value = d.year || "";
         tr.querySelector("[name=t_sections]").value = d.sections || "";
         secBuild(tr.querySelector("[name=t_sections]").parentNode);
+        if (typeof subjColor === "function") subjColor(tr);
         tr.classList.remove("filled"); void tr.offsetWidth; tr.classList.add("filled");
     }
     function addRow(id) {
