@@ -2,7 +2,7 @@
 {% block title %}بوابة المدارس{% endblock %}
 {% block style %}
 <style>
-    .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .tiles { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 14px; }
     .tile { display: grid; gap: 8px; text-decoration: none; color: var(--ink); background: #fff; border: 1px solid var(--line);
             border-radius: 16px; padding: 20px; box-shadow: 0 6px 18px rgba(10,39,64,.06); transition: transform .15s; }
     .tile:hover { transform: translateY(-2px); }
@@ -28,6 +28,11 @@
         <strong>٢. حجز موعد الفحص</strong>
         <span class="tip">{% if window.is_open and window.start_date %}الحجز متاح بالأسبقية من {{ window.start_date|date:"d/m/Y" }} إلى {{ window.end_date|date:"d/m/Y" }}.{% else %}الحجز غير متاح حاليًا.{% endif %}</span>
     </a>
+    <a class="tile" href="{% url 'school_portal_certificates' %}">
+        <span class="ic" style="background:#fdf3d7">🏅</span>
+        <strong>٣. شهادات التقدير ولوحة التميّز</strong>
+        <span class="tip">المدارس التي لم تُسجَّل عليها أي ملحوظة فنية أو حالة تعديل درجة، وطباعة شهادة مدرستكم.</span>
+    </a>
 </div>
 <div class="card">
     <h2>الخطوات</h2>
@@ -35,6 +40,7 @@
         <li>ابدأ بصفحة «بيانات المعلمين والممثلين» واختر مدرستك، ثم راجع البيانات وعدّلها واحفظها.</li>
         <li>بعد ذلك احجز موعد الفحص من الأيام المتاحة لفريقكم. الأسبقية لمن يحجز أولًا.</li>
         <li>يمكنكم تعديل البيانات أو تغيير الموعد ما دام الحجز مفتوحًا وفي اليوم الجديد مكان.</li>
+        <li>بعد انتهاء الفحص ونشر النتائج، تجد مدرستكم شهادتها في صفحة «شهادات التقدير ولوحة التميّز» إن كانت من المدارس المتميزة.</li>
     </ol>
 </div>
 {% endblock %}

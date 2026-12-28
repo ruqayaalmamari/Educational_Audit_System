@@ -79,3 +79,12 @@ class SchoolRepresentativeAdmin(admin.ModelAdmin):
     list_display = ("school", "name", "job_title", "phone", "email")
     list_filter = ("school__team",)
     search_fields = ("school__name", "name", "phone", "email")
+
+
+from .models import CertificatePublication  # noqa: E402
+
+
+@admin.register(CertificatePublication)
+class CertificatePublicationAdmin(admin.ModelAdmin):
+    list_display = ("team", "year", "semester", "published_at", "published_by")
+    list_filter = ("team", "year", "semester")

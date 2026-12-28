@@ -62,8 +62,11 @@ def certificates(request, team_id):
     if not can_view_plan(request.user, team_id):
         raise PermissionDenied("الشهادات لأعضاء الفريق والمشرف العام")
     d = certificate_data(request, team_id)
+    from .visit_plan import can_edit_plan
+
+    year, sem = _period(d)
     return render(request, "dashboard/certificates.html", {
-        **d,
+        **d, "year_key": year, "pub": publication(team_id, year, sem), "can_publish": can_edit_plan(request.user, team_id),
         "team": {"id": team_id, "name": "شهادات الشكر والتقدير – " + team["name"], "scope": team["scope"]},
         "team_id": team_id, "team_name": team["name"], "page_title": "شهادات الشكر والتقدير",
     })
@@ -81,10 +84,84 @@ def certificates_print(request, team_id):
     if sid:
         items = [s for s in items if str(s["school"].pk) == sid]
     # العام بالترتيب الصحيح عند القراءة من اليمين: «2026/2027م» يُكتب منطقيًا 2027/2026 ليظهر 2026 أولًا من اليمين
-    import re
-
-    yrs = re.findall(r"\d{4}", d["academic_year"] or "")
-    year_display = f"{yrs[1]}/{yrs[0]}م" if len(yrs) == 2 else d["academic_year"]
+    year_display = _year_display(d["academic_year"])
     return render(request, "dashboard/certificates_print.html", {
         **d, "items": items, "team_name": team["name"], "today": timezone.localdate(), "year_display": year_display,
     })
+
+
+# ---------------------------------------------------------------- نشر الشهادات في بوابة المدارس
+def _period(d):
+    from .years import year_key
+
+    return year_key(d["academic_year"]), d["semester"]
+
+
+def publication(team_id, year, semester):
+    from schools.models import CertificatePublication
+
+    return CertificatePublication.objects.filter(team=team_id, year=year, semester=semester).first()
+
+
+@login_required(login_url="/login/")
+def certificates_publish(request, team_id):
+    """نشر شهادات الفريق للعام والفصل المختارين في بوابة المدارس أو إلغاء نشرها (المقرر والرئيس والمشرف والمدير)."""
+    from django.contrib import messages
+    from django.shortcuts import redirect
+    from django.urls import reverse
+    from django.utils.http import urlencode
+
+    from schools.models import CertificatePublication
+
+    from .visit_plan import can_edit_plan
+
+    _team(team_id)
+    if request.method != "POST" or not can_edit_plan(request.user, team_id):
+        raise PermissionDenied("النشر للمقرر ورئيس الفريق والمشرف العام ومدير النظام")
+    year, sem = request.POST.get("year_key", ""), request.POST.get("semester", "")
+    if sem not in SEMESTER_NAMES or not year:
+        raise Http404
+    if request.POST.get("action") == "unpublish":
+        CertificatePublication.objects.filter(team=team_id, year=year, semester=sem).delete()
+        messages.success(request, "أُلغي نشر الشهادات في بوابة المدارس.")
+    else:
+        by = (request.user.get_full_name() or request.user.username)[:150]
+        CertificatePublication.objects.get_or_create(team=team_id, year=year, semester=sem, defaults={"published_by": by})
+        messages.success(request, "نُشرت الشهادات: تظهر المدارس المتميزة الآن في بوابة المدارس، وتستطيع كل مدرسة طباعة شهادتها.")
+    return redirect(reverse("certificates", args=[team_id]) + "?" + urlencode({"year": f"{year}م", "semester": sem}))
+
+
+def _year_display(academic_year):
+    import re
+
+    yrs = re.findall(r"\d{4}", academic_year or "")
+    return f"{yrs[1]}/{yrs[0]}م" if len(yrs) == 2 else academic_year
+
+
+def published_data(year, semester):
+    """المدارس المتميزة في كل الفرق المنشورة شهاداتها لعام وفصل (للبوابة العامة، دون أي تفاصيل عن غير المستحقين)."""
+    from types import SimpleNamespace
+
+    from schools.models import CertificatePublication
+
+    from .views import TEAMS
+
+    teams = []
+    for pub in CertificatePublication.objects.filter(year=year, semester=semester).order_by("team"):
+        team = next((t for t in TEAMS if t["id"] == pub.team), None)
+        if not team:
+            continue
+        d = certificate_data(SimpleNamespace(GET={"year": f"{year}م", "semester": semester}), pub.team)
+        if _period(d) != (year, semester):  # لا استمارات للفريق في هذا العام
+            continue
+        teams.append({"team": team, "eligible": d["eligible"], "audited": d["audited_total"], "published_at": pub.published_at,
+                      "audited_ids": {x["school"].pk for x in d["eligible"] + d["others"]}})
+    return teams
+
+
+def published_periods():
+    """الأعوام والفصول المنشورة، الأحدث أولًا."""
+    from schools.models import CertificatePublication
+
+    rows = CertificatePublication.objects.values_list("year", "semester").distinct()
+    return sorted(set(rows), key=lambda p: (p[0], p[1] == "second"), reverse=True)

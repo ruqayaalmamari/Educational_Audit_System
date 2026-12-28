@@ -55,6 +55,7 @@
     <a href="{% url 'school_portal' %}" class="{% if active == 'home' %}on{% endif %}">🏫 الرئيسية</a>
     <a href="{% url 'school_portal_data' %}{% if school %}?school={{ school.pk }}{% endif %}" class="{% if active == 'data' %}on{% endif %}">👩‍🏫 بيانات المعلمين والممثلين</a>
     <a href="{% url 'school_portal_booking' %}{% if school %}?school={{ school.pk }}{% endif %}" class="{% if active == 'booking' %}on{% endif %}">📅 حجز موعد الفحص</a>
+    <a href="{% url 'school_portal_certificates' %}{% if school %}?school={{ school.pk }}{% endif %}" class="{% if active == 'certs' %}on{% endif %}">🏅 شهادات التقدير ولوحة التميّز</a>
 </nav>
 <main>
     {% for m in messages %}

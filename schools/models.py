@@ -349,3 +349,21 @@ class BookingChange(models.Model):
 
     def __str__(self):
         return f"{self.school} – {self.new_date}"
+
+
+class CertificatePublication(models.Model):
+    """نشر شهادات الشكر والتقدير لفريق في عام وفصل: بعد النشر تظهر المدارس المتميزة في بوابة المدارس وتطبع شهادتها."""
+
+    team = models.PositiveSmallIntegerField("الفريق")
+    year = models.CharField("العام الدراسي", max_length=20)  # 2026/2027
+    semester = models.CharField("الفصل الدراسي", max_length=10)  # first / second
+    published_at = models.DateTimeField("تاريخ النشر", auto_now_add=True)
+    published_by = models.CharField("نشرها", max_length=150, blank=True)
+
+    class Meta:
+        verbose_name = "نشر شهادات الشكر والتقدير"
+        verbose_name_plural = "نشر شهادات الشكر والتقدير"
+        constraints = [models.UniqueConstraint(fields=["team", "year", "semester"], name="uniq_cert_publication")]
+
+    def __str__(self):
+        return f"الفريق {self.team} – {self.year} – {self.semester}"

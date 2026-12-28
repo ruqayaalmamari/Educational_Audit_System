@@ -835,3 +835,56 @@ def portal_import(request):
         msg += f" رموز مدارس غير موجودة: {len(missing)}."
     messages.success(request, msg)
     return redirect("school_portal_admin")
+
+
+# ---------------------------------------------------------------- 3) شهادات الشكر والتقدير ولوحة التميّز
+def _cert_period(request):
+    from dashboard.certificates import published_periods
+
+    periods = published_periods()
+    want = (request.GET.get("year", ""), request.GET.get("semester", ""))
+    return periods, (want if want in periods else (periods[0] if periods else None))
+
+
+def portal_certificates(request):
+    """لوحة المدارس المتميزة وطباعة شهادة المدرسة. لا تظهر إلا الشهادات التي نشرها الفريق."""
+    from dashboard.certificates import SEMESTER_NAMES, published_data
+
+    school = _school_from(request)
+    periods, period = _cert_period(request)
+    ctx = _portal_ctx(school=school, active="certs", periods=[
+        {"year": y, "semester": s, "label": f"{y}م – الفصل {SEMESTER_NAMES[s]}"} for y, s in periods])
+    if period:
+        teams = published_data(*period)
+        eligible = [s for t in teams for s in t["eligible"]]
+        mine = None
+        if school:
+            team = next((t for t in teams if t["team"]["id"] == school.team), None)
+            if team is None:
+                mine = "unpublished"
+            elif any(s["school"].pk == school.pk for s in team["eligible"]):
+                mine = "eligible"
+            else:
+                mine = "not" if school.pk in team["audited_ids"] else "unaudited"
+        ctx.update(period={"year": period[0], "semester": period[1], "sem_name": SEMESTER_NAMES[period[1]]},
+                   teams=teams, n_eligible=len(eligible), n_audited=sum(t["audited"] for t in teams), mine=mine)
+    return render(request, "dashboard/school_portal/certificates.html", ctx)
+
+
+def portal_certificate_print(request):
+    """شهادة المدرسة للطباعة أو الحفظ PDF، إن كانت منشورة ومستحقة."""
+    from django.http import Http404
+
+    from dashboard.certificates import SEMESTER_NAMES, _year_display, published_data
+
+    school = _school_from(request)
+    _periods, period = _cert_period(request)
+    if not school or not period:
+        raise Http404("الشهادة غير متاحة")
+    items = [s for t in published_data(*period) for s in t["eligible"] if s["school"].pk == school.pk]
+    if not items:
+        raise Http404("الشهادة غير متاحة لهذه المدرسة")
+    return render(request, "dashboard/certificates_print.html", {
+        "items": items, "semester_name": SEMESTER_NAMES[period[1]], "year_display": _year_display(period[0]),
+        "academic_year": period[0], "today": timezone.localdate(),
+    })
