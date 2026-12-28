@@ -56,6 +56,7 @@
                     filter: drop-shadow(0 0.3mm 0.3mm rgba(120,85,20,.35)); }
     .watermark { position: absolute; z-index: 1; width: 150mm; height: 150mm; object-fit: contain; top: 50%; left: 50%;
                  transform: translate(-50%, -46%); opacity: .11; pointer-events: none; }
+    .title-img { height: 21mm; margin: 1mm 0 0; filter: drop-shadow(0 0.6mm 0.6mm rgba(120,85,20,.25)); }
     .gold-seal { width: 28mm; height: 28mm; object-fit: contain; filter: drop-shadow(0 1.2mm 1.4mm rgba(120,85,20,.35)); }
     @media print { body { background: none; } .bar { display: none; } .cert { margin: 0; box-shadow: none; } }
 </style>
@@ -74,7 +75,7 @@
             <img class="logo-r" src="{% static 'img/directorate_logo.png' %}" alt="وزارة التعليم – المديرية العامة للتعليم لمحافظة مسقط – دائرة التقويم التربوي">
             <img class="logo-l" src="{% static 'img/oman_vision_2040.png' %}" alt="رؤية عُمان 2040">
         </div>
-        <div class="title">شهادة شكر وتقدير</div>
+        <img class="title-img" src="{% static 'img/cert_title.png' %}" alt="شهادة شكر وتقدير">
         <span class="ribbon">🏅 التميّز في عملية الفحص والتدقيق للصف الثاني عشر</span>
         <p class="lead">تتقدّم دائرة التقويم التربوي بالمديرية العامة للتعليم لمحافظة مسقط بخالص الشكر والتقدير إلى</p>
         <div class="school"><span class="star">★</span> {% if s.school.name|slice:":5" != "مدرسة" %}مدرسة {% endif %}{{ s.school.name }} <span class="star">★</span></div>
