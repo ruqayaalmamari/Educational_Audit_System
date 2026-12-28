@@ -111,16 +111,44 @@ PHONE_RE = re.compile(r"^\d{8}$")
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
+_AR_DIGITS = str.maketrans("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹", "01234567890123456789")
+_LETTER_NUM = {chr(65 + i): i + 1 for i in range(26)}
+_LETTER_NUM.update({"أ": 1, "ا": 1, "إ": 1, "آ": 1, "ب": 2, "ج": 3, "د": 4, "ه": 5, "ـ": ""})
+
+
 def clean_sections(v):
-    """أسماء الشعب دون رقم الصف: «12/1، 12/2» ← «1، 2»."""
+    """أرقام شعب الصف الثاني عشر فقط، بالأرقام العربية (1، 2، 3) ودون رقم الصف.
+    أمثلة: «12.2، 12.، 3» ← 2، 3 · «١٢-٥ ١١-٣ ٤» ← 4، 5 · «مجموعة ٢و٣» ← 2، 3 · «المجموعة (٤-٦)» ← 4، 5، 6."""
+    t = str(v or "").translate(_AR_DIGITS)
+    # الشعب المكتوبة بحروف ← أرقام: A/أ = 1، B/ب = 2، C/ج = 3 …
+    t = re.sub(r"(?<![A-Za-z\u0621-\u064A])([A-Za-z]|[أاإآبجدهـ])(?![A-Za-z\u0621-\u064A])",
+               lambda m: f" {_LETTER_NUM.get(m.group(1).upper(), '')} ", t)
     out = []
-    for t in re.split(r"[،,؛;\s]+", str(v or "")):
-        t = re.sub(r"^(?:12|١٢)\s*[/\\\-]\s*", "", t.strip())
-        for part in re.split(r"[/\\+]+", t):  # «2/3/4/5» ← أربع شعب
-            part = part.strip()
-            if part and part not in out:
-                out.append(part)
-    return "، ".join(out)[:200]
+
+    def add(n):
+        n = int(n)
+        if 0 < n < 100 and n not in out:
+            out.append(n)
+
+    # صف/شعبة: 12/2، 12.2، 12-2، 12 (4) ← الشعبة؛ وشعب الصفوف الأخرى (9، 10، 11) تُحذف
+    def pair(m):
+        if m.group(1) == "12":
+            add(m.group(2))
+        return " "
+    t = re.sub(r"(?<!\d)(9|1[0-2])\s*(?:[./\\\-]|\(\s*)\s*(\d{1,2})(?!\d)\s*\)?", pair, t)
+    # نطاق: 4-6 ← 4، 5، 6 (ما لم يكن سلسلة مثل 1-2-3)
+    def rng(m):
+        a, b = int(m.group(1)), int(m.group(2))
+        if a < b <= a + 8:
+            for n in range(a, b + 1):
+                add(n)
+            return " "
+        return m.group(0)
+    t = re.sub(r"(?<![\d\-])(\d{1,2})\s*-\s*(\d{1,2})(?![\d\-])", rng, t)
+    for n in re.findall(r"\d+", t):
+        if n != "12":  # «12» وحدها رقم الصف لا شعبة
+            add(n)
+    return "، ".join(str(n) for n in sorted(out))[:200]
 
 
 def db_teachers(school):

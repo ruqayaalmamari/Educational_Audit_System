@@ -164,25 +164,28 @@
     }
     function secInput(box, val, before) {
         var i = document.createElement("input");
-        i.className = "sec"; i.value = val || ""; i.maxLength = 6; i.autocomplete = "off"; i.title = "شعبة";
+        i.className = "sec"; i.value = val || ""; i.maxLength = 2; i.autocomplete = "off"; i.title = "رقم الشعبة";
+        i.inputMode = "numeric"; i.dir = "ltr";
         box.insertBefore(i, before || box.querySelector(".sec-add"));
         return i;
     }
+    function toLatin(v) { return String(v || "").replace(/[٠-٩]/g, function (c) { return "٠١٢٣٤٥٦٧٨٩".indexOf(c); }).replace(/[۰-۹]/g, function (c) { return "۰۱۲۳۴۵۶۷۸۹".indexOf(c); }); }
+    // الشعب أرقام عربية فقط (1، 2، 3): أي حرف غير رقمي يفصل بين الشعب
     function secSplit(v) {
-        return String(v || "").split(/[،,؛;\s\/\\+]+/).map(function (x) { return x.replace(/^(12|١٢)\s*[-]?\s*$/, "").trim(); }).filter(Boolean);
+        return toLatin(v).split(/\D+/).filter(function (x) { return x && x !== "12" && +x > 0; });
     }
     function secBuild(td) {
         var box = td.querySelector(".secbox"), hid = td.querySelector("[name=t_sections]");
         box.innerHTML = '<button type="button" class="sec-add" title="إضافة شعبة">+</button>';
-        var raw = String(hid.value || "").replace(/(^|[،,؛;\s])(12|١٢)\s*[\/\\-]\s*/g, "$1");
-        var vals = secSplit(raw);
+        var vals = secSplit(hid.value);
         (vals.length ? vals : [""]).forEach(function (v) { secInput(box, v); });
         secSync(box);
     }
     document.addEventListener("input", function (e) {
         if (!e.target.classList || !e.target.classList.contains("sec")) return;
         var i = e.target, box = i.parentNode;
-        if (/[،,؛;\s\/\\+]/.test(i.value)) {           // فاصل ← خانة جديدة
+        i.value = toLatin(i.value);
+        if (/\D/.test(i.value)) {           // أي حرف غير رقمي ← خانة جديدة
             var parts = secSplit(i.value);
             i.value = parts.shift() || "";
             var at = i;
