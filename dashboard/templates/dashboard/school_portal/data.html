@@ -87,7 +87,7 @@
             <tr>
                 <td class="n"></td>
                 <td style="min-width:230px"><div class="idbox">
-                    <select name="t_kind"><option value="file" {% if t.id_kind != "civil" %}selected{% endif %}>الوظيفي</option><option value="civil" {% if t.id_kind == "civil" %}selected{% endif %}>المدني</option></select>
+                    <select name="t_kind">{% if civil_only %}<option value="civil" selected>المدني</option>{% else %}<option value="file" {% if t.id_kind != "civil" %}selected{% endif %}>الوظيفي</option><option value="civil" {% if t.id_kind == "civil" %}selected{% endif %}>المدني</option>{% endif %}</select>
                     <input name="t_file" value="{{ t.file_number|default:'' }}" inputmode="numeric" dir="ltr"></div></td>
                 <td style="min-width:190px"><input name="t_name" value="{{ t.name|default:'' }}" list="db-names" autocomplete="off"></td>
                 <td style="min-width:170px"><select name="t_subject">
@@ -217,7 +217,7 @@
     document.querySelectorAll("#teachers [name=t_sections]").forEach(function (h) { secBuild(h.parentNode); });
 
     function fill(tr, d) {
-        tr.querySelector("[name=t_kind]").value = d.kind || "file";
+        tr.querySelector("[name=t_kind]").value = {% if civil_only %}"civil"{% else %}d.kind || "file"{% endif %};
         tr.querySelector("[name=t_file]").value = d.number || "";
         tr.querySelector("[name=t_name]").value = d.name || "";
         setSubject(tr.querySelector("[name=t_subject]"), d.subject);

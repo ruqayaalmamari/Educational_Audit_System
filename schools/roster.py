@@ -13,6 +13,9 @@ def _norm(text):
 
 # مادة الكشف ← «عائلة» مادة الاستمارة (تشمل المسار العادي وثنائي اللغة)
 _RULES = [
+    # أسماء المواد ثنائية اللغة بالإنجليزية
+    ("Physics", "physics"), ("Chemistry", "chemistry"), ("Biology", "biology"),
+    ("Advanced Mathematics", "advanced_math"), ("Basic Mathematics", "basic_math"), ("English Language", "english_core"),
     ("موسيق", "music"),
     ("مهارات", "english_elective"),
     ("هذا وطني", "social_studies"),
@@ -63,6 +66,29 @@ FAMILY_LABELS = {
     "german": "اللغة الألمانية (GERMAN)",
     "french": "اللغة الفرنسية (FRENCH)",
 }
+
+# أسماء المواد ثنائية اللغة (ثنائي) بالإنجليزية
+BILINGUAL_EN = {
+    "physics": "Physics",
+    "chemistry": "Chemistry",
+    "biology": "Biology",
+    "advanced_math": "Advanced Mathematics",
+    "basic_math": "Basic Mathematics",
+    "english_core": "English Language",
+}
+
+# فرق المدارس الخاصة: يُعرَّف المعلم بالرقم المدني
+CIVIL_TEAMS = {3, 4}
+
+
+def id_label(team):
+    """عنوان عمود رقم المعلم حسب الفريق."""
+    try:
+        team = int(team)
+    except (TypeError, ValueError):
+        pass
+    return "الرقم المدني" if team in CIVIL_TEAMS else "الرقم الوظيفي"
+
 
 # مادة الاستمارة ← العائلة
 _FORM_SPECIAL = {

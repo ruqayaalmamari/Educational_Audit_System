@@ -381,8 +381,8 @@
             <input type="hidden" name="back" value="{{ full_path }}">
             {% if sel_school %}<input type="hidden" name="school" value="{{ sel_school.school.id }}">{% endif %}
             <h3>⬆ استيراد كشف معلمين</h3>
-            <p>ملف CSV أو Excel (xlsx) بأعمدة: <b>المعلم، الرقم الوظيفي، المادة</b>، واختياريًا: رمز المدرسة، التخصص، عام التعيين، عدد الشعب، أسماء الشعب.{% if sel_school %} إن لم يكن في الملف عمود المدرسة يُستورد إلى «{{ sel_school.school.name }}».{% else %} يلزم عمود «رمز المدرسة» أو «المدرسة».{% endif %}</p>
-            <p class="tc-note">يُضاف المعلمون الجدد، وتُحدَّث بيانات الموجودين (بالرقم الوظيفي والمادة)، ولا يُحذف أحد. أسهل طريقة: «تصدير Excel» ثم التعديل عليه وإعادة رفعه.</p>
+            <p>ملف CSV أو Excel (xlsx) بأعمدة: <b>المعلم، {{ id_label|default:'الرقم الوظيفي' }}، المادة</b>، واختياريًا: رمز المدرسة، التخصص، عام التعيين، عدد الشعب، أسماء الشعب.{% if sel_school %} إن لم يكن في الملف عمود المدرسة يُستورد إلى «{{ sel_school.school.name }}».{% else %} يلزم عمود «رمز المدرسة» أو «المدرسة».{% endif %}</p>
+            <p class="tc-note">يُضاف المعلمون الجدد، وتُحدَّث بيانات الموجودين (ب{{ id_label|default:'الرقم الوظيفي' }} والمادة)، ولا يُحذف أحد. أسهل طريقة: «تصدير Excel» ثم التعديل عليه وإعادة رفعه.</p>
             <input type="file" name="file" accept=".csv,.xlsx,.xlsm" required>
             <div class="tc-row2"><button type="button" onclick="this.closest('dialog').close()">إلغاء</button><button type="submit" class="go">استيراد</button></div>
         </form>
@@ -391,7 +391,7 @@
 
 
     <div class="tt-tools">
-        <form method="get" class="tt-search"><input type="search" name="q" placeholder="🔍 ابحث عن معلم بالاسم أو الرقم الوظيفي"></form>
+        <form method="get" class="tt-search"><input type="search" name="q" placeholder="🔍 ابحث عن معلم بالاسم أو {{ id_label|default:'الرقم الوظيفي' }}"></form>
         {% if can_edit %}<a class="tt-addbtn" href="#add" onclick="document.getElementById('add').open=true">＋ إضافة معلم</a>{% endif %}
     </div>
 
@@ -445,8 +445,8 @@
             <input type="hidden" name="back" value="{{ full_path }}">
             {% if sel_school %}<input type="hidden" name="school" value="{{ sel_school.school.id }}">{% endif %}
             <h3>⬆ استيراد كشف معلمين</h3>
-            <p>ملف CSV أو Excel (xlsx) بأعمدة: <b>المعلم، الرقم الوظيفي، المادة</b>، واختياريًا: رمز المدرسة، التخصص، عام التعيين، عدد الشعب، أسماء الشعب.{% if sel_school %} إن لم يكن في الملف عمود المدرسة يُستورد إلى «{{ sel_school.school.name }}».{% else %} يلزم عمود «رمز المدرسة» أو «المدرسة».{% endif %}</p>
-            <p class="tc-note">يُضاف المعلمون الجدد، وتُحدَّث بيانات الموجودين (بالرقم الوظيفي والمادة)، ولا يُحذف أحد. أسهل طريقة: «تصدير Excel» ثم التعديل عليه وإعادة رفعه.</p>
+            <p>ملف CSV أو Excel (xlsx) بأعمدة: <b>المعلم، {{ id_label|default:'الرقم الوظيفي' }}، المادة</b>، واختياريًا: رمز المدرسة، التخصص، عام التعيين، عدد الشعب، أسماء الشعب.{% if sel_school %} إن لم يكن في الملف عمود المدرسة يُستورد إلى «{{ sel_school.school.name }}».{% else %} يلزم عمود «رمز المدرسة» أو «المدرسة».{% endif %}</p>
+            <p class="tc-note">يُضاف المعلمون الجدد، وتُحدَّث بيانات الموجودين (ب{{ id_label|default:'الرقم الوظيفي' }} والمادة)، ولا يُحذف أحد. أسهل طريقة: «تصدير Excel» ثم التعديل عليه وإعادة رفعه.</p>
             <input type="file" name="file" accept=".csv,.xlsx,.xlsm" required>
             <div class="tc-row2"><button type="button" onclick="this.closest('dialog').close()">إلغاء</button><button type="submit" class="go">استيراد</button></div>
         </form>
@@ -482,7 +482,7 @@
         {% if not sel_school %}<h3 class="tt-block-h"><a href="?school={{ s.school.id }}">{{ s.school.name }}</a> <small>{{ s.done }}/{{ s.total }}</small></h3>{% endif %}
         <table class="tt-table2">
             <colgroup><col class="w-who"><col class="w-subj"><col class="w-file"><col class="w-yr"><col class="w-spec"><col class="w-sec"><col class="w-src"><col class="w-st">{% if can_edit %}<col class="w-act">{% endif %}</colgroup>
-            {% if sel_school or forloop.first %}<thead><tr><th>المعلم</th><th>المادة</th><th>الرقم الوظيفي</th><th>عام التعيين</th><th>التخصص</th><th>الشعب</th><th>المصدر</th><th>الحالة</th>{% if can_edit %}<th>الإجراء</th>{% endif %}</tr></thead>{% endif %}
+            {% if sel_school or forloop.first %}<thead><tr><th>المعلم</th><th>المادة</th><th>{{ id_label|default:'الرقم الوظيفي' }}</th><th>عام التعيين</th><th>التخصص</th><th>الشعب</th><th>المصدر</th><th>الحالة</th>{% if can_edit %}<th>الإجراء</th>{% endif %}</tr></thead>{% endif %}
             <tbody>
                 {% for r in s.rows %}
                 {% if sel_school %}{% ifchanged r.group %}<tr class="grp{% if r.review %} grp-rv{% endif %}"><td colspan="{% if can_edit %}9{% else %}8{% endif %}">{{ r.group }} <small>{% if r.review or r.excluded %}{{ r.gn }}{% else %}فُحص {{ r.gdone }} من {{ r.gn }}{% endif %}</small></td></tr>{% endifchanged %}{% endif %}
@@ -554,14 +554,14 @@
             <input type="hidden" name="back" value="{{ full_path }}">
             <label class="w">المدرسة<select name="school" required><option value="">اختر المدرسة</option>{% for s in team_schools %}<option value="{{ s.id }}"{% if f.school == s.id|stringformat:'s' %} selected{% endif %}>{{ s.name }}</option>{% endfor %}</select></label>
             <label class="w">اسم المعلم<input type="text" name="name" required></label>
-            <label>الرقم الوظيفي<input type="text" name="file_number" required inputmode="numeric" dir="ltr"></label>
+            <label>{{ id_label|default:'الرقم الوظيفي' }}<input type="text" name="file_number" required inputmode="numeric" dir="ltr"></label>
             <label>المادة<select name="subject" required><option value="">اختر</option>{% for k, v in all_families %}<option>{{ v }}</option>{% endfor %}</select></label>
             <label>عدد الشعب<input type="number" name="sections" min="0" max="30" value="1"></label>
             <button type="submit">➕ إضافة</button>
         </form>
     </details>
     {% endif %}
-    <p class="tt-foot">«فُحص» = سُلّمت للمعلم استمارة في المادة نفسها بالمدرسة نفسها (المطابقة بالرقم الوظيفي).</p>
+    <p class="tt-foot">«فُحص» = سُلّمت للمعلم استمارة في المادة نفسها بالمدرسة نفسها (المطابقة ب{{ id_label|default:'الرقم الوظيفي' }}).</p>
 </main>
 <script>
 (function () {

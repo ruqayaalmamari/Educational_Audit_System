@@ -186,6 +186,7 @@ def team_load(request, team_id):
         "team": {"id": team_id, "name": "توزيع المعلمين على الفاحصين – " + team["name"], "scope": team["scope"]},
         "team_id": team_id,
         "team_name": team["name"],
+        "id_label": __import__("schools.roster", fromlist=["x"]).id_label(team_id),
         "page_title": "توزيع المعلمين على الفاحصين",
         "rows": data["rows"],
         "totals": data["totals"],

@@ -26,7 +26,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from .models import BookingChange, BookingWindow, School, SchoolDataSubmission, SchoolRepresentative, SchoolVisit, TeacherRoster
-from .roster import FAMILY_LABELS, family_for_subject
+from .roster import BILINGUAL_EN, CIVIL_TEAMS, FAMILY_LABELS, family_for_subject
 
 WEEKDAY_NAMES = {6: "الأحد", 0: "الاثنين", 1: "الثلاثاء", 2: "الأربعاء", 3: "الخميس", 4: "الجمعة", 5: "السبت"}
 MAX_TEACHERS = 120
@@ -80,8 +80,9 @@ def canonical_subject(text):
     fam = family_for_subject(text)
     if not fam:
         return text
-    base = ICT_LABEL if fam == "ict" else PORTAL_LABELS.get(fam) or FAMILY_LABELS.get(fam, text)
-    return base + (" ثنائي" if "ثنائي" in text else "")
+    if fam in BILINGUAL_EN and ("ثنائي" in text or text in BILINGUAL_EN.values()):
+        return BILINGUAL_EN[fam]  # «الكيمياء ثنائي» ← Chemistry
+    return ICT_LABEL if fam == "ict" else PORTAL_LABELS.get(fam) or FAMILY_LABELS.get(fam, text)
 
 
 def subject_options():
@@ -231,6 +232,10 @@ def portal_data(request):
             raw, row, errs = _parse_teacher(get, i, this_year)
             if raw is None:
                 continue
+            if school.team in CIVIL_TEAMS:  # المدارس الخاصة: الرقم المدني دائمًا
+                raw["id_kind"] = "civil"
+                if row:
+                    row["id_kind"] = "civil"
             raws.append(raw)
             errors.extend(errs)
             if row and (row["file_number"], row["family"]) not in seen:
@@ -279,12 +284,13 @@ def portal_data(request):
         if (t.file_number, subj) in seen:
             continue
         seen.add((t.file_number, subj))
-        teachers.append(dict(id_kind=t.id_kind or "file", file_number=t.file_number, name=t.name, subject=subj,
+        teachers.append(dict(id_kind="civil" if school.team in CIVIL_TEAMS else (t.id_kind or "file"), file_number=t.file_number, name=t.name, subject=subj,
                              specialization=t.specialization, appointment_year=t.appointment_year,
                              section_names=clean_sections(t.section_names), note=t.school_note))
     reps = [dict(name=r.name, job_title=r.job_title, phone=r.phone, email=r.email) for r in school.representatives.all()]
     ctx.update(teachers=teachers or [{}], reps=reps or [{}], last=last, had_before=had_before,
                loaded=bool(teachers), loaded_from=loaded_from, db_list=db_teachers(school),
+               civil_only=school.team in CIVIL_TEAMS,
                school_email=school.email, note=last.note if last else "",
                by_name=last.by_name if last else "", by_phone=last.by_phone if last else "",
                saved=request.GET.get("saved") == "1")
@@ -627,7 +633,7 @@ def portal_admin(request):
 TEACHER_COLS = ["الفريق", "رمز المدرسة", "المدرسة", "نوع الرقم", "الرقم", "اسم المعلم", "المادة",
                 "التخصص", "عام التعيين", "الشعب", "ملاحظات"]
 REP_COLS = ["الفريق", "رمز المدرسة", "المدرسة", "بريد المدرسة", "الترتيب", "الاسم", "الوظيفة", "الهاتف", "البريد الإلكتروني"]
-KIND_LABEL = {"file": "وظيفي", "civil": "مدني"}
+KIND_LABEL = {"file": "الوظيفي", "civil": "المدني"}
 
 
 def _require_admin(request):
@@ -657,7 +663,7 @@ def portal_export(request):
                 .order_by("school__team", "school__name", "subject", "name"))
         for t in rows:
             s = t.school
-            w.writerow([s.team, s.code, s.name, KIND_LABEL.get(t.id_kind or "file", "وظيفي"), t.file_number, t.name,
+            w.writerow([s.team, s.code, s.name, KIND_LABEL["civil" if s.team in CIVIL_TEAMS else (t.id_kind or "file")], t.file_number, t.name,
                         canonical_subject(t.subject), t.specialization, t.appointment_year, clean_sections(t.section_names), t.school_note])
         name = "school_teachers_grade12"
     resp = HttpResponse("\ufeff" + buf.getvalue(), content_type="text/csv; charset=utf-8")
@@ -722,7 +728,7 @@ def portal_import(request):
             if not s:
                 missing.add(r.get("رمز المدرسة") or r.get("المدرسة", ""))
                 continue
-            kind = "civil" if "مدني" in (r.get("نوع الرقم") or "") else "file"
+            kind = "civil" if ("مدني" in (r.get("نوع الرقم") or "") or s.team in CIVIL_TEAMS) else "file"
             vals = {"t_kind_0": kind, "t_file_0": r.get("الرقم"), "t_name_0": r.get("اسم المعلم"),
                     "t_subject_0": r.get("المادة"), "t_spec_0": r.get("التخصص"), "t_year_0": r.get("عام التعيين"),
                     "t_sections_0": r.get("الشعب"), "t_note_0": r.get("ملاحظات")}

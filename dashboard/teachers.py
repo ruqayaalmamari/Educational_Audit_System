@@ -536,6 +536,7 @@ def team_teachers(request, team_id):
     review_chips = [dict(g, n=rc["counts"].get(g["kind"], 0)) for g in REVIEW_GUIDE if rc and rc["counts"].get(g["kind"])]
     return render(request, "dashboard/team_teachers.html", {
         "team": {"id": team_id, "name": team["name"], "scope": team["scope"]},
+        "id_label": __import__("schools.roster", fromlist=["x"]).id_label(team_id),
         "team_id": team_id,
         "page_title": "معلمو مدارس الفريق",
         "can_edit": can_edit,
@@ -632,7 +633,8 @@ def _export_roster(team, rows, keys, files):
 
     buf = io.StringIO()
     w = csv.writer(buf)
-    w.writerow(EXPORT_HEAD)
+    from schools.roster import id_label
+    w.writerow([id_label(team) if h == "الرقم الوظيفي" else h for h in EXPORT_HEAD])
     for r in sorted(rows, key=lambda r: (r.school.name, _subject_label(r), r.name)):
         if r.excluded:
             st = "غير خاضع للفحص" + (f" ({r.exclude_reason})" if r.exclude_reason else "")

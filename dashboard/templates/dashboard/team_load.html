@@ -114,7 +114,7 @@
                         {% if d.per_ex %}<span class="pe{% if d.hi %} hi{% endif %}"{% if d.hi %} title="أعلى بوضوح من متوسط اليوم ({{ r.avg_day }})"{% endif %}>≈ {{ d.per_ex }} لكل فاحص{% if d.hi %} ⚠{% endif %}</span>{% endif %}
                     </div>
                     <table class="sub">
-                        <thead><tr><th>المعلم</th><th>الرقم الوظيفي</th><th>المادة في الكشف</th><th>المدرسة</th><th>الشعب</th><th>عام التعيين</th><th>الحالة</th></tr></thead>
+                        <thead><tr><th>المعلم</th><th>{{ id_label|default:'الرقم الوظيفي' }}</th><th>المادة في الكشف</th><th>المدرسة</th><th>الشعب</th><th>عام التعيين</th><th>الحالة</th></tr></thead>
                         <tbody>
                         {% for t in d.teachers %}
                         <tr><td>{{ t.name }}</td><td class="n">{{ t.file_number }}</td><td>{{ t.subject }}</td><td>{{ t.school.name }}</td><td>{{ t.sections|default:"—" }}</td><td>{{ t.appointment_year|default:"—" }}</td>
