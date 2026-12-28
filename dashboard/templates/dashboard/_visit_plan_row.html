@@ -1,4 +1,4 @@
-<div class="vp-row{% if d.is_today %} today{% endif %}" id="r{{ d.date|date:'md' }}">
+<div class="vp-row vp-wd{{ d.date|date:'w' }}{% if d.is_today %} today{% endif %}" id="r{{ d.date|date:'md' }}">
     <div class="dt"><b>{{ d.date|date:"j/n" }}</b><span>{{ d.weekday }}{% if d.is_today %} · اليوم{% endif %}</span></div>
     <div class="sc">{% for i in d.items %}<div class="vp-sb"><button type="button" class="vp-chip s-{{ i.status }}" data-v="{{ i.visit.id }}" title="{{ i.school.name }} – {{ i.status_label }}">{% if i.status == 'done' %}✔{% elif i.status == 'today' %}⏳{% elif i.status == 'late' %}⚠{% endif %}<span>{{ i.school.name }}</span><small class="vp-tn" title="عدد المعلمين">{{ i.teachers }}</small></button>{% if i.subj_counts %}<div class="vp-sb-subj">{% for name, n in i.subj_counts %}<span class="vp-subj-c">{{ name }} <b>{{ n }}</b></span>{% endfor %}</div>{% endif %}</div>{% endfor %}</div>
     <div class="pg" title="المنجز من مدارس اليوم">{{ d.done }} / {{ d.items|length }}</div>
