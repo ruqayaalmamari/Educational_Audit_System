@@ -192,6 +192,121 @@ def toggle_approval(request, team_id, audit_id):
 
 
 # ------------------------------------------------------------------
+# «المعلم غير موافق عليه»: تنتهي الاستمارة دون اعتماد وتُصدَّر بعبارة حمراء
+# ------------------------------------------------------------------
+REFUSED_TEXT = "المعلم غير موافق عليه"
+REFUSED_TEXT_EN = "Teacher not approved"
+
+
+def can_mark_refused(user, audit):
+    """رئيس الفريق والمقرر والمشرف العام ومدير النظام، وفاحص الاستمارة."""
+    from .visit_plan import can_edit_plan
+
+    if not user.is_authenticated:
+        return False
+    return audit.examiner_id == user.id or can_edit_plan(user, audit.team) or is_team_leader(user, audit.team)
+
+
+@login_required(login_url="/login/")
+@require_POST
+def toggle_teacher_refused(request, team_id, audit_id):
+    from forms_library.models import PhysicsAudit
+
+    audit = get_object_or_404(PhysicsAudit, pk=audit_id, team=team_id)
+    if not can_mark_refused(request.user, audit):
+        raise PermissionDenied("لرئيس الفريق والمقرر وفاحص الاستمارة")
+
+    if request.POST.get("action") == "clear":
+        PhysicsAudit.objects.filter(pk=audit.pk).update(teacher_refused_at=None, teacher_refused_by=None)
+        messages.success(request, "أُلغيت عبارة «المعلم غير موافق عليه»، وعادت الاستمارة لانتظار اعتماد رئيس الفريق.")
+        desc = "إلغاء «المعلم غير موافق عليه»: "
+    else:
+        # لا تحتاج الاستمارة اعتمادًا: يُلغى أي اعتماد أو إرجاع سابق
+        PhysicsAudit.objects.filter(pk=audit.pk).update(
+            teacher_refused_at=timezone.now(), teacher_refused_by=request.user,
+            approved_at=None, approved_by=None, returned_at=None,
+        )
+        messages.success(request, "سُجّل «المعلم غير موافق عليه»: انتهت الاستمارة دون اعتماد، وتظهر العبارة باللون الأحمر أسفلها وعند تصديرها.")
+        desc = "المعلم غير موافق عليه: "
+    try:
+        from .audit import log_action
+
+        log_action("update", target_type="اعتماد استمارة", target_id=audit.pk, description=desc + str(audit), team=team_id)
+    except Exception:
+        pass
+
+    next_url = request.POST.get("next", "")
+    if not next_url.startswith("/") or next_url.startswith("//"):
+        next_url = f"/forms/examiners/physics/{team_id}/saved/?subject={audit.subject}"
+    return redirect(next_url)
+
+
+def _leader_sign_cell(document):
+    """خانة «توقيعه» المقابلة لاسم رئيس الفريق في جدول التوقيعات (أو None)."""
+    for row in document.element.body.iter(W + "tr"):
+        cells = [c for c in row if c.tag == W + "tc"]
+        if len(cells) < 3 or len(cells) > 6:
+            continue
+        lowered = [_text(c).lower() for c in cells]
+        sign_idx = next((i for i, t in enumerate(lowered)
+                         if any(lbl in t for lbl in SIGN_LABELS) and "المعلم" not in t and "teacher" not in t), None)
+        name_idx = next((i for i, t in enumerate(lowered) if any(lbl in t for lbl in LEADER_LABELS)), None)
+        if sign_idx is None or name_idx is None:
+            continue
+        target = sign_idx + 1 if name_idx < sign_idx else sign_idx - 1
+        if 0 <= target < len(cells) and not lowered[target]:
+            return cells[target]
+    return None
+
+
+def put_refused_text(document, audit):
+    """عبارة «المعلم غير موافق عليه» باللون الأحمر أسفل الاستمارة: في خانة توقيع رئيس الفريق
+    (فالاستمارة لا تُعتمد)، وإن لم توجد الخانة ففي آخر المستند."""
+    from docx.enum.text import WD_ALIGN_PARAGRAPH
+    from docx.oxml import OxmlElement
+    from docx.oxml.ns import qn
+    from docx.shared import Pt, RGBColor
+    from docx.text.paragraph import Paragraph
+
+    from forms_library.bilingual import is_bilingual_subject
+
+    arabic = not is_bilingual_subject(audit.subject)
+    text = REFUSED_TEXT if arabic else REFUSED_TEXT_EN
+    cell = _leader_sign_cell(document)
+    if cell is not None:
+        ps = cell.findall(W + "p")
+        if ps:
+            p = Paragraph(ps[0], document._body)
+        else:
+            el = OxmlElement("w:p")
+            cell.append(el)
+            p = Paragraph(el, document._body)
+        size = 10
+    else:
+        p = document.add_paragraph()
+        size = 14
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+    p.paragraph_format.space_before = Pt(0)
+    p.paragraph_format.space_after = Pt(0)
+    if arabic and p._p.get_or_add_pPr().find(qn("w:bidi")) is None:
+        p._p.get_or_add_pPr().insert(0, OxmlElement("w:bidi"))
+    run = p.add_run(text)
+    run.font.bold = True
+    run.font.size = Pt(size)
+    run.font.color.rgb = RGBColor(0xDC, 0x26, 0x26)
+    rpr = run._r.get_or_add_rPr()
+    rpr.get_or_add_bCs()
+    sz = rpr.find(qn("w:sz"))
+    if sz is not None:
+        szcs = OxmlElement("w:szCs")
+        szcs.set(qn("w:val"), str(size * 2))
+        sz.addnext(szcs)
+    if arabic:
+        rpr.get_or_add_rtl()
+    return document
+
+
+# ------------------------------------------------------------------
 # وضع التواقيع في ملف Word
 # ------------------------------------------------------------------
 W = "{http://schemas.openxmlformats.org/wordprocessingml/2006/main}"
@@ -309,6 +424,12 @@ def apply_signatures(document, audit):
         apply_stamp(document, audit)
     except Exception:
         pass
+
+    if getattr(audit, "teacher_refused_at", None):
+        try:
+            put_refused_text(document, audit)
+        except Exception:
+            pass
 
     teacher_sig = getattr(audit, "teacher_signature", None)
     if teacher_sig:

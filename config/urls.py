@@ -146,6 +146,7 @@ path(
     path("my-signature/image/", signatures.my_signature_image, name="my_signature_image"),
     path("system-admin/signature/<int:user_id>/", signatures.signature_image_admin, name="signature_image_admin"),
     path("forms/examiners/<int:team_id>/approve/<int:audit_id>/", signatures.toggle_approval, name="toggle_approval"),
+    path("forms/examiners/<int:team_id>/teacher-refused/<int:audit_id>/", signatures.toggle_teacher_refused, name="toggle_teacher_refused"),
     path("forms/examiners/<int:team_id>/send-school/<int:audit_id>/", school_send.send_to_school, name="send_to_school"),
     path("stamp/<int:audit_id>/info/", school_stamps.stamp_info, name="stamp_info"),
     path("stamp/<int:audit_id>/image.png", school_stamps.stamp_image, name="stamp_image"),

@@ -693,6 +693,7 @@ def physics_form(request, team_id):
         "error": error,
         "saved_drafts": saved_drafts,
         "selected_draft": selected_draft,
+        "can_mark_refused": bool(selected_draft and __import__("dashboard.signatures", fromlist=["x"]).can_mark_refused(request.user, selected_draft)),
         # توقيع الفاحص المحفوظ، وهل يُطلب منه التوقيع (صاحب الاستمارة فقط)
         "examiner_sig_uri": _examiner_sig_uri(request.user),
         "ask_examiner_sig": (
@@ -1221,12 +1222,12 @@ def saved_physics_forms(request, team_id):
     status_counts = {
         "all": saved_forms.count(),
         "approved": saved_forms.filter(approved_at__isnull=False).count(),
-        "pending": saved_forms.filter(approved_at__isnull=True).count(),
+        "pending": saved_forms.filter(approved_at__isnull=True, teacher_refused_at__isnull=True).count(),
     }
     if status == "approved":
         saved_forms = saved_forms.filter(approved_at__isnull=False)
     elif status == "pending":
-        saved_forms = saved_forms.filter(approved_at__isnull=True)
+        saved_forms = saved_forms.filter(approved_at__isnull=True, teacher_refused_at__isnull=True)
     else:
         status = "all"
 
@@ -1273,6 +1274,7 @@ def saved_physics_forms(request, team_id):
         "status": status,
         "status_counts": status_counts,
         "can_approve": is_team_leader(request.user, team_id),
+        "can_refuse_team": is_team_leader(request.user, team_id) or __import__("dashboard.visit_plan", fromlist=["x"]).can_edit_plan(request.user, team_id),
         "can_send_school": is_follower or request.user.is_superuser,
         "email_ready": email_configured(),
         "is_bilingual": is_bilingual,

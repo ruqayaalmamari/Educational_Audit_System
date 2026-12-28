@@ -15,6 +15,7 @@
         .bulk-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
         .bulk-bar .sel-note { color: #334155 !important; background: #f1f5f9 !important; font-size: 14px; font-weight: bold; padding: 6px 12px; border-radius: 8px; }
         .btn-green { background: #16a34a; }
+        .btn.btn-refused { background: #fef2f2; color: #dc2626; border: 1px solid #fca5a5; }
         .btn-gray { background: #94a3b8; }
         .btn-view { background: #0f7f86; }
         .btn-sm2 { padding: 6px 12px; font-size: 13px; border-radius: 8px; }
@@ -230,6 +231,9 @@
                                 <button type="button" class="btn btn-sm2 btn-gray" data-one="unapprove" data-id="{{ a.id }}">إلغاء</button>
                                 {% else %}
                                 <button type="button" class="btn btn-sm2 btn-green" data-one="approve" data-id="{{ a.id }}">✔ اعتماد</button>
+                                <button type="submit" class="btn btn-sm2 btn-refused" formaction="{% url 'toggle_teacher_refused' team.id a.id %}" formmethod="post" formnovalidate
+                                        name="next" value="{{ request.get_full_path }}" title="تنتهي الاستمارة دون اعتماد وتُصدَّر بعبارة حمراء"
+                                        onclick="return confirm('تسجيل «المعلم غير موافق عليه»؟ تنتهي الاستمارة دون اعتماد رئيس الفريق.');">🚫 المعلم غير موافق عليه</button>
                                 {% endif %}
                                 {% if user.is_superuser %}
                                 <button type="submit" class="btn btn-sm2 btn-del" title="حذف الاستمارة (مدير النظام)"

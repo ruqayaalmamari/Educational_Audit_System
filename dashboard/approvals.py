@@ -24,7 +24,7 @@ def pending_count(team_id):
     from forms_library.models import PhysicsAudit
 
     return PhysicsAudit.objects.filter(
-        team=team_id, approved_at__isnull=True, returned_at__isnull=True
+        team=team_id, approved_at__isnull=True, returned_at__isnull=True, teacher_refused_at__isnull=True
     ).count()
 
 
@@ -72,7 +72,7 @@ def approvals_page(request, team_id):
         audits = audits.filter(returned_at__isnull=False).order_by("-returned_at")
     else:
         tab = "pending"
-        audits = audits.filter(approved_at__isnull=True, returned_at__isnull=True).order_by("-updated_at")
+        audits = audits.filter(approved_at__isnull=True, returned_at__isnull=True, teacher_refused_at__isnull=True).order_by("-updated_at")
     if subject:
         audits = audits.filter(subject=subject)
     if examiner.isdigit():
@@ -123,7 +123,7 @@ def approvals_page(request, team_id):
         "school_options": sorted(schools.items(), key=lambda x: x[1] or ""),
         "total": total,
         "approved_total": approved_total,
-        "pending_total": total - approved_total - returned_total,
+        "pending_total": all_audits.filter(approved_at__isnull=True, returned_at__isnull=True, teacher_refused_at__isnull=True).count(),
         "returned_total": returned_total,
         "percent": round(approved_total / total * 100) if total else 0,
         "has_signature": signature_bytes(team_leader_user(team_id)) is not None,

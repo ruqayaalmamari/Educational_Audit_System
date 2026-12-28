@@ -209,6 +209,22 @@ class PhysicsAudit(models.Model):
         verbose_name="اعتمدها"
     )
 
+    # «المعلم غير موافق عليه»: تنتهي الاستمارة دون اعتماد رئيس الفريق وتُصدَّر بعبارة حمراء
+    teacher_refused_at = models.DateTimeField(
+        "تاريخ تسجيل «المعلم غير موافق عليه»",
+        null=True,
+        blank=True
+    )
+
+    teacher_refused_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="+",
+        verbose_name="سجّل «المعلم غير موافق عليه»"
+    )
+
     # إرجاع الاستمارة للفاحص بملاحظة من رئيس الفريق
     returned_at = models.DateTimeField(
         "تاريخ الإرجاع للفاحص",

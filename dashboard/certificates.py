@@ -29,7 +29,9 @@ def certificate_data(request, team_id):
     per = {}
     for a in audits:
         s = per.setdefault(a.school_id, {"school": a.school, "forms": 0, "teachers": set(), "notes": 0, "adjust": 0,
-                                         "subjects": set(), "last": None})
+                                         "refused": 0, "subjects": set(), "last": None})
+        if getattr(a, "teacher_refused_at", None):
+            s["refused"] += 1
         s["forms"] += 1
         s["teachers"].add((a.teacher_file_number or a.teacher_name or str(a.id)).strip())
         s["subjects"].add(a.get_subject_display())
@@ -42,7 +44,7 @@ def certificate_data(request, team_id):
     for s in sorted(per.values(), key=lambda x: x["school"].name or ""):
         s["teachers"] = len(s["teachers"])
         s["subjects"] = sorted(s["subjects"])
-        (eligible if not s["notes"] and not s["adjust"] else others).append(s)
+        (eligible if not s["notes"] and not s["adjust"] and not s["refused"] else others).append(s)
     return {**data, "eligible": eligible, "others": others, "audited_total": len(eligible) + len(others),
             "semester_name": SEMESTER_NAMES.get(data["semester"], data["semester"])}
 

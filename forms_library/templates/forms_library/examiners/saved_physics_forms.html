@@ -195,6 +195,10 @@
 .st-ok { background: #dcfce7; color: #15803d; border: 1px solid #86efac; }
 .st-pend { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
 .st-ret { background: #fff7ed; color: #c2410c; border: 1px solid #fdba74; }
+.st-refused { background: #fef2f2; color: #dc2626; border: 1px solid #fca5a5; }
+.refused-tag { color: #dc2626; font-weight: bold; font-size: 12px; margin-top: 2px; }
+.actions .btn-refused { background: #fef2f2; color: #dc2626; border: 1px solid #fca5a5; }
+.actions .btn-refused.on { background: #dc2626; color: #fff; border-color: #dc2626; }
 .actions .btn-send.is-sent { box-shadow: inset 0 0 0 2px #7dd3fc; }
 [data-tip] { position: relative; }
 [data-tip]:hover::after, [data-tip]:focus-visible::after {
@@ -326,7 +330,7 @@
             {% for form in saved_forms %}
             <tr>
                 <td>{{ forloop.counter }}</td>
-                <td>{{ form.teacher_name }}</td>
+                <td>{{ form.teacher_name }}{% if form.teacher_refused_at %}<div class="refused-tag">المعلم غير موافق عليه</div>{% endif %}</td>
                 <td class="tsig-col">{% if form.teacher_signed_at %}<span class="tsig-ok" title="وقّع المعلم إلكترونيًا {{ form.teacher_signed_at|date:'Y/m/d H:i' }}">✔</span>{% endif %}</td>
                 <td>{{ form.school.name }}</td>
                 {% if is_follower %}<td>{{ form.examiner_display }}</td>{% endif %}
@@ -334,7 +338,7 @@
 
                 <td>
                     <div class="actions">
-                        {% if form.approved_at %}<span class="act-st st-ok" data-tip="معتمدة – {{ form.approved_at|date:'Y/m/d H:i' }}" aria-label="معتمدة"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></span>{% elif form.returned_at and not form.resubmitted_at %}<span class="act-st st-ret" data-tip="مُرجعة للفاحص: {{ form.return_note }}" aria-label="مُرجعة للفاحص"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></span>{% else %}<span class="act-st st-pend" data-tip="لم تُعتمد – بانتظار اعتماد رئيس الفريق" aria-label="لم تُعتمد"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12M6 22h12"/><path d="M7 2c0 5 10 5 10 10S7 17 7 22M17 2c0 5-10 5-10 10s10 5 10 10"/></svg></span>{% endif %}
+                        {% if form.teacher_refused_at %}<span class="act-st st-refused" data-tip="المعلم غير موافق عليه – منتهية دون اعتماد ({{ form.teacher_refused_at|date:'Y/m/d H:i' }})" aria-label="المعلم غير موافق عليه"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg></span>{% elif form.approved_at %}<span class="act-st st-ok" data-tip="معتمدة – {{ form.approved_at|date:'Y/m/d H:i' }}" aria-label="معتمدة"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg></span>{% elif form.returned_at and not form.resubmitted_at %}<span class="act-st st-ret" data-tip="مُرجعة للفاحص: {{ form.return_note }}" aria-label="مُرجعة للفاحص"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></span>{% else %}<span class="act-st st-pend" data-tip="لم تُعتمد – بانتظار اعتماد رئيس الفريق" aria-label="لم تُعتمد"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2h12M6 22h12"/><path d="M7 2c0 5 10 5 10 10S7 17 7 22M17 2c0 5-10 5-10 10s10 5 10 10"/></svg></span>{% endif %}
                         {% if form.examiner_id == user.id or user.is_superuser %}<a class="btn btn-open" data-tip="فتح / تعديل" aria-label="فتح / تعديل" href="{% url 'physics_form' team_id %}?subject={{ form.subject }}&amp;draft={{ form.id }}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></a>{% else %}<span class="act-empty"></span>{% endif %}
                         <button type="button" class="btn btn-view" data-tip="معاينة" aria-label="معاينة"
                                 data-preview="{% url 'export_physics_pdf' team_id form.id %}?inline=1"
@@ -355,6 +359,13 @@
                                 data-reps="{{ form.school_reps_json }}"
                                 data-msg="{{ form.school_msg }}" data-sent="{{ form.school_sent_note }}" data-changed="{% if form.school_changed_after_sent %}1{% endif %}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2 11 13"/><path d="M22 2 15 22l-4-9-9-4Z"/></svg></button>{% else %}<span class="act-empty"></span>{% endif %}
                         {% if can_approve and not form.returned_at or can_approve and form.resubmitted_at %}<button type="button" class="btn btn-return" data-tip="إرجاع للفاحص" aria-label="إرجاع للفاحص" data-return="{{ form.id }}" data-title="{{ form.teacher_name }} – {{ form.school.name }}"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>{% else %}<span class="act-empty"></span>{% endif %}
+                        {% if can_refuse_team or form.examiner_id == user.id %}<form method="post" action="{% url 'toggle_teacher_refused' team_id form.id %}" class="delete-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                            <input type="hidden" name="action" value="{% if form.teacher_refused_at %}clear{% else %}set{% endif %}">
+                            <button type="submit" class="btn btn-refused{% if form.teacher_refused_at %} on{% endif %}" data-tip="{% if form.teacher_refused_at %}إلغاء «المعلم غير موافق عليه»{% else %}المعلم غير موافق عليه (تنتهي دون اعتماد){% endif %}" aria-label="المعلم غير موافق عليه"
+                                    onclick="return confirm('{% if form.teacher_refused_at %}إلغاء «المعلم غير موافق عليه» وإعادة الاستمارة لانتظار الاعتماد؟{% else %}تسجيل «المعلم غير موافق عليه»؟ تنتهي الاستمارة دون اعتماد رئيس الفريق.{% endif %}');"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg></button>
+                        </form>{% else %}<span class="act-empty"></span>{% endif %}
                         {% if can_approve %}<form method="post" action="{% url 'toggle_approval' team_id form.id %}" class="delete-form">
                             {% csrf_token %}
                             <input type="hidden" name="next" value="{{ request.get_full_path }}">

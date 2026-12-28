@@ -2005,6 +2005,17 @@ option {
     </div>
 </div>
   
+{% if selected_draft.teacher_refused_at %}
+<div class="refused-banner" dir="rtl">
+    <strong>{% if is_bilingual %}Teacher not approved{% else %}المعلم غير موافق عليه{% endif %}</strong>
+    <span>{% if is_bilingual %}Recorded {{ selected_draft.teacher_refused_at|date:"Y/m/d H:i" }} – the form is final without the team leader's approval and is exported with this statement.{% else %}سُجّلت {{ selected_draft.teacher_refused_at|date:"Y/m/d H:i" }} – الاستمارة منتهية دون اعتماد رئيس الفريق، وتُصدَّر بهذه العبارة.{% endif %}</span>
+</div>
+<style>
+    .refused-banner { margin: 14px auto 6px; max-width: 900px; text-align: center; border: 2px solid #dc2626; background: #fef2f2; border-radius: 14px; padding: 10px 14px; display: grid; gap: 3px; }
+    .refused-banner strong { color: #dc2626; font-size: 20px; }
+    .refused-banner span { color: #991b1b; font-size: 13px; }
+</style>
+{% endif %}
 <div dir="rtl" class="form-final-actions">
     <input
     type="hidden"
@@ -2149,6 +2160,22 @@ option {
 
 
         </form>
+{% if can_mark_refused %}
+<form method="post" action="{% url 'toggle_teacher_refused' team_id selected_draft.id %}" class="refused-form" dir="rtl">
+    {% csrf_token %}
+    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+    <button type="submit" class="refused-btn{% if selected_draft.teacher_refused_at %} on{% endif %}" name="action" value="{% if selected_draft.teacher_refused_at %}clear{% else %}set{% endif %}"
+        onclick="return confirm({% if selected_draft.teacher_refused_at %}'{% if is_bilingual %}Remove “Teacher not approved” and return the form for approval?{% else %}إلغاء «المعلم غير موافق عليه» وإعادة الاستمارة لانتظار اعتماد رئيس الفريق؟{% endif %}'{% else %}'{% if is_bilingual %}Mark “Teacher not approved”? The form becomes final without approval. Save your changes first.{% else %}تسجيل «المعلم غير موافق عليه»؟ تنتهي الاستمارة دون اعتماد رئيس الفريق. احفظ تعديلاتك أولًا إن وُجدت.{% endif %}'{% endif %});">
+        🚫 {% if selected_draft.teacher_refused_at %}{% if is_bilingual %}Cancel “Teacher not approved”{% else %}إلغاء «المعلم غير موافق عليه»{% endif %}{% else %}{% if is_bilingual %}Teacher not approved{% else %}المعلم غير موافق عليه{% endif %}{% endif %}
+    </button>
+</form>
+<style>
+    .refused-form { display: flex; justify-content: center; margin: 10px 0 4px; }
+    .refused-btn { border: 1.5px solid #fca5a5; background: #fef2f2; color: #b91c1c; border-radius: 12px; padding: 9px 16px; font: inherit; font-weight: bold; cursor: pointer; }
+    .refused-btn:hover { background: #fee2e2; }
+    .refused-btn.on { background: #fff; color: #64748b; border-color: #cbd5e1; }
+</style>
+{% endif %}
 
     </div>
 
