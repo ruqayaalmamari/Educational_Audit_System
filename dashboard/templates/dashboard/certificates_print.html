@@ -9,12 +9,12 @@
     body { margin: 0; background: #e9eef2; font-family: "Segoe UI", Tahoma, Arial, sans-serif; color: #10324a; }
     .bar { position: sticky; top: 0; z-index: 5; background: #0f7f86; color: #fff; padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
     .bar button { font: inherit; font-weight: bold; background: #fff; color: #0f7f86; border: 0; border-radius: 8px; padding: 7px 14px; cursor: pointer; }
-    .cert { width: 297mm; height: 210mm; margin: 10mm auto; background: #fffdf8; position: relative; overflow: hidden; page-break-after: always; break-after: page;
+    .cert { width: 297mm; height: 210mm; margin: 10mm auto; background: #ffffff; position: relative; overflow: hidden; page-break-after: always; break-after: page;
             box-shadow: 0 10px 30px rgba(0,0,0,.15); }
     .cert:last-child { page-break-after: auto; break-after: auto; }
     /* زخرفة الخلفية والإطار */
-    .cert::before { content: ""; position: absolute; inset: 0;
-        background: repeating-linear-gradient(45deg, rgba(184,134,43,.045) 0 2px, transparent 2px 14px); }
+    .cert::before { content: ""; position: absolute; inset: 11.2mm; border-radius: 3mm;  /* داخل الإطار فقط */
+        background: repeating-linear-gradient(45deg, rgba(184,134,43,.045) 0 2px, transparent 2px 14px), #fffdf8; }
     .frame { position: absolute; inset: 9mm; border: 2.2mm solid #0f7f86; border-radius: 5mm; }
     .frame::before { content: ""; position: absolute; inset: 2mm; border: 0.7mm solid #14b8cc; border-radius: 3.5mm; }
     .frame::after { content: ""; position: absolute; inset: 4mm; border: 0.3mm dashed #b8ecf4; border-radius: 2.5mm; }
