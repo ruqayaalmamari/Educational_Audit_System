@@ -272,8 +272,16 @@ def visit_plan(request, team_id):
     scount = team_student_counts(team_id)
     ncount = team_new_counts(team_id)
     subjects = _school_subjects(team_id, [i["school"].id for d in days for i in d["items"]])
+    from django.db.models import Count as _Count
+
+    from schools.models import TeacherRoster as _TR
+
+    tcount = dict(_TR.objects.filter(school__team=team_id, reserve=False, excluded=False)
+                  .values_list("school").annotate(n=_Count("id")))
     for d in days:
+        d["teachers"] = sum(tcount.get(i["school"].id, 0) for i in d["items"])
         for i in d["items"]:
+            i["teachers"] = tcount.get(i["school"].id, 0)
             i["subjects"] = subjects.get(i["school"].id, [])
             i["tcov"] = tcov.get(i["school"].id)
             i["students"] = scount.get(i["school"].id, 0)
