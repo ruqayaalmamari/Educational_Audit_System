@@ -99,8 +99,8 @@
         .vp-dist-btn { margin-inline-start: auto; }
         .vp-prop { scroll-margin-top: 110px; }
         .vp-prop-top { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
-        .vp-dice { font-size: 30px; line-height: 1; text-decoration: none; display: inline-block; transition: transform .35s; padding: 2px 6px; border: 1px solid #cfeaef; border-radius: 10px; background: #f0fafb; }
-        .vp-dice:hover { transform: rotate(180deg) scale(1.1); }
+        .vp-dice { display: inline-block; font-size: 17px; transition: transform .4s; }
+        .vp-dist-btn:hover .vp-dice { transform: rotate(360deg); }
         .vp-win-f input { font: inherit; padding: 6px 8px; border: 1px solid #cbd5e1; border-radius: 8px; }
         .vp-wbtn { font: inherit; font-size: 13.5px; font-weight: bold; border: 1px solid #0f7f86; color: #0f7f86; background: #fff; border-radius: 9px; padding: 7px 14px; cursor: pointer; text-decoration: none; }
         .vp-wbtn-main { background: #0f7f86; color: #fff; }
@@ -267,7 +267,7 @@
             </form>
             {% endif %}
             {% if can_edit %}
-            {% if winfo.future %}<a class="vp-wbtn vp-wbtn-main vp-dist-btn" href="?propose=1#prop">⚖️ توزيع المدارس بالطريقة المثالية</a>{% endif %}
+            {% if winfo.future %}<a class="vp-wbtn vp-wbtn-main vp-dist-btn" href="?propose=1{% if proposal %}&seed={{ proposal.next_seed }}{% endif %}#prop" title="{% if proposal %}اضغط لاحتمال آخر متوازن{% else %}توزيع متوازن لمدارس الفريق على أيام الفترة{% endif %}"><span class="vp-dice">🎲</span> توزيع المدارس بالطريقة المثالية{% if proposal %} – احتمال آخر{% endif %}</a>{% endif %}
             {% endif %}
         </div>
         <p class="vp-win-tip">«فترة الفحص» واحدة لجميع الفرق وتظهر للمدارس في الحجز، وعلى أيامها تُوزَّع مدارس الفريق بزر «التوزيع بالطريقة المثالية». وتُحتسب أيام العمل (الأحد – الخميس) دون العطل المستثناة.{% if can_edit %} لنقل مدرسة إلى يوم آخر اسحب بطاقتها في التقويم الأسبوعي وأفلتها في اليوم المطلوب.{% endif %}</p>
@@ -275,12 +275,11 @@
         {% if proposal %}
         <div class="vp-prop" id="prop">
             <div class="vp-prop-top">
-                <a class="vp-dice" href="?propose=1&seed={{ proposal.next_seed }}#prop" title="احتمال آخر للتوزيع المثالي">🎲</a>
                 <span class="vp-win-chip">{% if proposal.seed %}احتمال رقم {{ proposal.seed }}{% else %}التوزيع الأساسي{% endif %} · الفرق بين أكثر يوم وأقل يوم: <b>{{ proposal.spread }}</b> معلمًا</span>
                 {% if proposal.seed %}<a class="vp-win-tip" href="?propose=1#prop" style="margin:0">↺ العودة إلى التوزيع الأساسي</a>{% endif %}
             </div>
             <h3>⚖️ التوزيع المقترح ({{ proposal.changed }} مدرسة ستُنقل){% if proposal.first %} · من {{ proposal.first|date:"d/m/Y" }} إلى {{ proposal.last|date:"d/m/Y" }} · سقف اليوم {{ proposal.caps.max_schools }} مدارس و{{ proposal.caps.max_teachers }} معلمًا{% endif %}</h3>
-            <p class="vp-win-tip">إعادة تسكين كاملة لجميع مدارس الفريق دون الاعتماد على التواريخ السابقة: الأكثر معلمين أولًا، وكل مدرسة على اليوم الأقل معلمين ما دام لم يبلغ سقف المدارس.</p>
+            <p class="vp-win-tip">إعادة تسكين كاملة لجميع مدارس الفريق دون الاعتماد على التواريخ السابقة: الأكثر معلمين أولًا، وكل مدرسة على اليوم الأقل معلمين ما دام لم يبلغ سقف المدارس. لاحتمال آخر اضغط زر 🎲 مرة أخرى.</p>
             <div class="vp-prop-grid">
                 {% for d in proposal.days %}
                 <div class="vp-prop-d">
@@ -293,7 +292,6 @@
                 {% csrf_token %}<input type="hidden" name="action" value="apply_plan"><input type="hidden" name="seed" value="{{ proposal.seed }}">
                 {% if proposal.start %}<input type="hidden" name="p_start" value="{{ proposal.start|date:'Y-m-d' }}"><input type="hidden" name="p_days" value="{{ proposal.n }}">{% endif %}
                 <button type="submit" class="vp-wbtn vp-wbtn-main">✔ تطبيق التوزيع على الخطة</button>
-                <a class="vp-wbtn" href="?propose=1&seed={{ proposal.next_seed }}#prop">🎲 احتمال آخر</a>
                 <a class="vp-wbtn" href="{{ request.path }}">إلغاء</a>
             </form>
         </div>
