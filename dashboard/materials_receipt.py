@@ -13,14 +13,10 @@ from django.http import Http404, JsonResponse
 from django.shortcuts import render
 
 from .visit_plan import WEEKDAYS, can_edit_plan, can_view_plan
-from schools.roster import SUBJECT_NAMES
+from schools.roster import SUBJECT_NAMES, SUBJECT_ORDER, subject_key
 
 # أعمدة المواد
-COLUMNS = [(k, SUBJECT_NAMES[k]) for k in (
-    "islamic_education", "arabic_language", "advanced_math", "basic_math", "english_core", "english_elective",
-    "biology", "physics", "chemistry", "environmental_science", "social_studies", "geography", "history",
-    "business_studies", "economics", "ict", "fine_arts", "music", "school_sports", "chinese", "german", "french",
-)]  # الأسماء من قائمة المواد الموحّدة (كما في بوابة المدارس)
+COLUMNS = [(k, SUBJECT_NAMES[k]) for k in SUBJECT_ORDER]  # كل المواد كما في قائمة بوابة المدارس، والثنائية مستقلة
 KEYS = {k for k, _ in COLUMNS}
 SUBROWS = [("r1", "استلام"), ("r2", "تسليم")]
 
@@ -116,8 +112,9 @@ def materials_receipt(request, team_id):
     }
     # المواد التي لها معلمون في كشف المدرسة (البقية تظهر رمادية)
     has_subject = {}
-    for sid, fam in TeacherRoster.objects.filter(team=team_id, excluded=False, reserve=False).values_list("school_id", "family"):
-        has_subject.setdefault(sid, set()).add(fam)
+    for sid, subj, fam in TeacherRoster.objects.filter(team=team_id, excluded=False, reserve=False).values_list("school_id", "subject", "family"):
+        if fam:
+            has_subject.setdefault(sid, set()).add(subject_key(subj, fam))
 
     from schools.models import SchoolRepresentative
 

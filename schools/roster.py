@@ -115,6 +115,30 @@ SUBJECT_NAMES = {
     "french": "اللغة الفرنسية (FRENCH)",
 }
 
+# ترتيب المواد في كشف البيانات الخام وكشف استلام المواد: كل مادة ثنائية اللغة بجانب مادتها
+SUBJECT_ORDER = [
+    "islamic_education", "arabic_language", "advanced_math", "advanced_math_bilingual", "basic_math",
+    "basic_math_bilingual", "english_core", "english_elective", "english_bilingual", "biology", "biology_bilingual",
+    "physics", "physics_bilingual", "chemistry", "chemistry_bilingual", "environmental_science", "social_studies",
+    "geography", "history", "business_studies", "economics", "ict", "ict_bilingual", "fine_arts", "music",
+    "school_sports", "chinese", "german", "french",
+]
+
+
+def subject_key(subject_text, family=None):
+    """مفتاح المادة (كما في SUBJECT_NAMES) لمادة معلم في الكشف: المواد الثنائية مستقلة عن مادتها العربية."""
+    text = re.sub(r"\s+", " ", str(subject_text or "")).strip()
+    family = family if family is not None else family_for_subject(text)
+    if not family:
+        return ""
+    if "ثنائ" in text or text in BILINGUAL_EN.values() or text == "English Language":
+        if family == "english_core":
+            return "english_bilingual"
+        cand = f"{family}_bilingual"
+        return cand if cand in SUBJECT_NAMES else family
+    return family
+
+
 # فرق المدارس الخاصة: يُعرَّف المعلم بالرقم المدني
 CIVIL_TEAMS = {3, 4}
 

@@ -24,7 +24,7 @@
         .mr-table th, .mr-table td { border: 1px solid #64748b; padding: 0; text-align: center; vertical-align: middle; }
         .mr-table thead th { background: #e5e7eb; font-weight: bold; color: #111827; }
         .mr-table thead th.v { height: 150px; }
-        .mr-table thead th.v span { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; white-space: normal; max-height: 140px; line-height: 1.1; font-size: 12px; padding: 6px 0; }
+        .mr-table thead th.v span { writing-mode: vertical-rl; transform: rotate(180deg); display: inline-block; white-space: normal; max-height: 140px; line-height: 1.05; font-size: 11px; padding: 6px 0; }
         .mr-table td.day { background: #f1f5f9; font-weight: bold; padding: 4px; }
         .mr-table td.day.cont { border-top-color: transparent; }
         .mr-table tbody.grp:not(.day-last) td.day { border-bottom-color: transparent; }
@@ -93,7 +93,7 @@
             .mr-table td.sch { font-size: 10.5px; }
             .mr-table thead { display: table-header-group; }
             .mr-table thead th.v { height: 150px; }
-            .mr-table thead th.v span { max-height: 146px; font-size: 10.5px; }
+            .mr-table thead th.v span { max-height: 146px; font-size: 9.5px; }
             .mk { font-size: 14px; height: 24px; }
             .mr-table td.c { height: 24px; }
             .mr-table td.note textarea, .mr-table td.rep select, .mr-table td.rep input, .mr-table td.sig .sig-btns { display: none !important; }
@@ -144,9 +144,9 @@
         <p class="mr-sub">فريق ({{ team_no }}) · الفصل الدراسي {{ semester_name }}</p>
         <table class="mr-table">
             <colgroup>
-                <col style="width:56px"><col style="width:140px"><col style="width:38px">
-                {% for k, n in columns %}<col style="width:24px">{% endfor %}
-                <col style="width:105px"><col style="width:72px"><col style="width:100px">
+                <col style="width:50px"><col style="width:118px"><col style="width:34px">
+                {% for k, n in columns %}<col style="width:21px">{% endfor %}
+                <col style="width:92px"><col style="width:62px"><col style="width:80px">
             </colgroup>
             <thead>
                 <tr>

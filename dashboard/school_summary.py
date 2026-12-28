@@ -10,26 +10,12 @@ from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect, render
 
 from .visit_plan import can_edit_plan, can_view_plan
-from schools.roster import SUBJECT_NAMES
+from schools.roster import SUBJECT_NAMES, SUBJECT_ORDER
 
-# صفوف الكشف بالترتيب، وكل صف يجمع مواد الاستمارات المقابلة (العادي وثنائي اللغة).
-# الأسماء من قائمة المواد الموحّدة (كما في بوابة المدارس).
-_GOV_KEYS = [
-    "islamic_education", "arabic_language", "advanced_math", "basic_math", "english_core", "english_elective",
-    "biology", "physics", "chemistry", "environmental_science", "social_studies", "geography", "history",
-    "business_studies", "economics", "ict", "fine_arts", "music", "school_sports", "chinese", "german", "french",
-]
-ROWS = [(k, SUBJECT_NAMES[k]) for k in _GOV_KEYS]
-
-# المدارس الخاصة: كل مادة في صف مستقل كما تُحفظ في استمارات الفحص، والمواد ثنائية اللغة بأسمائها الإنجليزية
-_PRIVATE_KEYS = [
-    "islamic_education", "arabic_language", "advanced_math", "advanced_math_bilingual", "basic_math",
-    "basic_math_bilingual", "english_core", "english_elective", "english_bilingual", "biology", "biology_bilingual",
-    "physics", "physics_bilingual", "chemistry", "chemistry_bilingual", "environmental_science", "social_studies",
-    "geography", "history", "business_studies", "economics", "ict", "ict_bilingual", "fine_arts", "music",
-    "school_sports", "chinese", "german", "french",
-]
-PRIVATE_ROWS = [(k, SUBJECT_NAMES[k]) for k in _PRIVATE_KEYS]
+# صفوف الكشف: كل مادة في صف مستقل كما تُحفظ في استمارات الفحص، والمواد ثنائية اللغة مستقلة بأسمائها الإنجليزية.
+# الأسماء والترتيب من قائمة المواد الموحّدة (كما في بوابة المدارس).
+ROWS = [(k, SUBJECT_NAMES[k]) for k in SUBJECT_ORDER]
+PRIVATE_ROWS = ROWS
 
 
 def is_private_team(team_id):
@@ -40,12 +26,8 @@ def is_private_team(team_id):
 
 
 def rows_for(team_id):
-    """صفوف الملخص ودالة تصنيف الاستمارة: الحكومية بالمادة المجمّعة، والخاصة بكل مادة كما هي."""
-    from schools.roster import family_for_form
-
-    if is_private_team(team_id):
-        return PRIVATE_ROWS, (lambda subject: subject)
-    return ROWS, family_for_form
+    """صفوف الملخص ودالة تصنيف الاستمارة: كل مادة استمارة في صفها (والثنائية مستقلة) لكل الفرق."""
+    return ROWS, (lambda subject: subject)
 
 
 REASON_HEADS = [
@@ -61,18 +43,15 @@ REASON_HEADS = [
 def school_roster_counts(school, rows_def, private=False):
     """{مفتاح صف الملخص: عدد المعلمين} من كشف معلمي المدرسة (دون الاحتياطي وغير الخاضعين للفحص).
 
-    في المدارس الخاصة تُفصل المواد ثنائية اللغة في صفوفها (مثل الأحياء – ثنائي اللغة)."""
+    تُفصل المواد ثنائية اللغة في صفوفها (مثل Biology)."""
     from schools.models import TeacherRoster
+
+    from schools.roster import subject_key
 
     keys = {k for k, _ in rows_def}
     seen = {}
     for r in TeacherRoster.objects.filter(school=school, reserve=False, excluded=False).exclude(family=""):
-        key = r.family
-        if private and "ثنائ" in (r.subject or ""):
-            for cand in (f"{key}_bilingual", key.split("_")[0] + "_bilingual"):  # english_core → english_bilingual
-                if cand in keys:
-                    key = cand
-                    break
+        key = subject_key(r.subject, r.family)  # المواد الثنائية (ثنائي أو Chemistry…) في صفوفها
         if key not in keys:
             continue
         who = (r.file_number or "").strip().lstrip("0") or f"#{r.pk}"
