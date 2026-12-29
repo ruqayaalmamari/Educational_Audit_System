@@ -204,6 +204,26 @@ def team_teachers(request, team_id):
             log_action("update", target_type="قائمة المعلمين", target_id=row.pk,
                        description=f"استبعاد {row.name}: {reason}", team=team_id)
             messages.success(request, f"عُلّم «{row.name}» غير خاضع للفحص.")
+        elif action == "toggle_approved":
+            from django.utils import timezone
+
+            from forms_library.models import PhysicsAudit
+
+            row.not_approved = not row.not_approved
+            row.save(update_fields=["not_approved", "updated_at"])
+            # ربط الحالة باستمارات المعلم في المدرسة
+            forms = PhysicsAudit.objects.filter(school=row.school, teacher_file_number=row.file_number)
+            if row.not_approved:
+                n = forms.filter(teacher_refused_at__isnull=True).update(
+                    teacher_refused_at=timezone.now(), teacher_refused_by=request.user, approved_at=None, approved_by=None)
+                messages.warning(request, f"✖ «{row.name}» غير موافق عليه: لا تُعتمد استماراته"
+                                          + (f"، وسُجّلت عبارة «المعلم غير موافق عليه» في {n} استمارة له" if n else "") + ".")
+            else:
+                n = forms.filter(teacher_refused_at__isnull=False).update(teacher_refused_at=None, teacher_refused_by=None)
+                messages.success(request, f"✔ «{row.name}» موافق عليه"
+                                          + (f"، وأُزيلت عبارة «المعلم غير موافق عليه» من {n} استمارة وعادت لانتظار الاعتماد" if n else "") + ".")
+            log_action("update", target_type="قائمة المعلمين", target_id=row.pk,
+                       description=f"{row.name}: {'غير موافق عليه' if row.not_approved else 'موافق عليه'}", team=team_id)
         elif action == "include":
             row.excluded, row.exclude_reason = False, ""
             row.save(update_fields=["excluded", "exclude_reason", "updated_at"])
@@ -372,7 +392,7 @@ def team_teachers(request, team_id):
     for a in (PhysicsAudit.objects.filter(team=team_id).exclude(teacher_file_number="")
               .only("id", "school_id", "teacher_file_number", "subject", "examiner_id", "visit_date", "updated_at",
                     "teacher_name", "appointment_year", "teacher_specialization",
-                    "approved_at", "returned_at", "resubmitted_at")):
+                    "approved_at", "returned_at", "resubmitted_at", "teacher_refused_at")):
         by_teacher.setdefault((a.school_id, _nf(a.teacher_file_number)), []).append(a)
     # حالة استمارة المعلم: معتمدة، أو مُرجعة للفاحص، أو بانتظار الاعتماد
     for r in rows:
@@ -383,7 +403,9 @@ def team_teachers(request, team_id):
         if not mine and not r.excluded:
             mine = allf
         if mine:
-            if any(a.approved_at for a in mine):
+            if any(a.teacher_refused_at for a in mine):
+                r.audit_state = "refused"
+            elif any(a.approved_at for a in mine):
                 r.audit_state = "approved"
             elif any(a.returned_at and not a.resubmitted_at for a in mine):
                 r.audit_state = "returned"

@@ -554,6 +554,20 @@ def physics_form(request, team_id):
                     except Exception:
                         pass
 
+                # معلم «غير موافق عليه» في كشف المدرسة: لا تُعتمد استمارته
+                teacher_not_approved = False
+                try:
+                    from schools.models import TeacherRoster
+
+                    teacher_not_approved = bool(audit.teacher_file_number) and TeacherRoster.objects.filter(
+                        school=audit.school, file_number=audit.teacher_file_number, not_approved=True).exists()
+                    if teacher_not_approved and not audit.teacher_refused_at:
+                        PhysicsAudit.objects.filter(pk=audit.pk).update(
+                            teacher_refused_at=timezone.now(), teacher_refused_by=request.user)
+                        audit.teacher_refused_at = timezone.now()
+                except Exception:
+                    pass
+
                 # معلم غير موجود في كشف المدرسة: يُضاف إلى الكشف تلقائيًا
                 try:
                     _add_teacher_to_roster(request, audit)
@@ -587,6 +601,8 @@ def physics_form(request, team_id):
                         "تم حفظ التعديلات وإعادة إرسال الاستمارة "
                         "لرئيس الفريق للاعتماد."
                     )
+                if teacher_not_approved:
+                    message += " تنبيه: المعلم غير موافق عليه في كشف المدرسة، فلا تُعتمد الاستمارة، وسُجّلت عليها عبارة «المعلم غير موافق عليه»."
 
 
 
@@ -1831,6 +1847,7 @@ def teacher_roster(request, team_id):
             "year": r.appointment_year,
             "spec": r.specialization,
             "audited": is_audited(r, keys, files),
+            "not_approved": r.not_approved,
         }
 
     card = [r for r in rows if not r.reserve]

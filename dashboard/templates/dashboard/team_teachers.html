@@ -81,6 +81,12 @@
         .why { display: block; font-size: 12px; color: #64748b; }
 
         .tt-act { display: flex; gap: 6px; flex-wrap: wrap; }
+        .tt-act .apv { width: 30px; height: 30px; padding: 0; border-radius: 50%; border: 1.5px solid #86efac; background: #dcfce7; color: #16a34a; font-size: 15px; font-weight: 900; line-height: 1; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+        .tt-act .apv:hover { background: #bbf7d0; }
+        .tt-act .apv.no { border-color: #fca5a5; background: #fee2e2; color: #dc2626; }
+        .tt-act .apv.no:hover { background: #fecaca; }
+        .st.st-refused { background: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; }
+        .na-tag { color: #dc2626; font-weight: bold; font-size: 11.5px; margin-top: 2px; }
         .tt-act form { margin: 0; display: flex; gap: 4px; }
         .tt-act input { font: inherit; font-size: 12.5px; padding: 4px 8px; border: 1px solid #cbd5e1; border-radius: 8px; width: 150px; }
         .tt-act button { font: inherit; font-size: 12.5px; font-weight: bold; padding: 4px 10px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; color: #334155; cursor: pointer; white-space: nowrap; }
@@ -500,14 +506,15 @@
                         </div></details>
                         {% else %}<span class="nm">{{ r.name }}</span>{% endif %}
                     </td>
-                    <td class="c-subj">{{ r.subject }}</td>
+                    <td class="c-subj">{{ r.subject }}{% if r.not_approved %}<div class="na-tag">✖ غير موافق عليه</div>{% endif %}</td>
                     <td class="c-file"><span class="tt-file">{{ r.file_number }}</span></td>
                     <td class="c-yr">{{ r.appointment_year|default:"—" }}</td>
                     <td class="c-spec">{{ r.specialization|default:"—" }}</td>
                     <td class="c-sec">{% if r.sections %}{{ r.sections }}{% else %}—{% endif %}</td>
                     <td class="c-src"><span class="srcb s-{{ r.src_key }}">{{ r.src_label }}</span></td>
                     <td class="stt">
-                        {% if r.status in 'done pending' and r.audit_state == 'waiting' %}<span class="st st-wait" title="سُلّمت استمارة الفحص وتنتظر اعتماد رئيس الفريق">⏳ بانتظار الاعتماد</span>
+                        {% if r.status in 'done pending' and r.audit_state == 'refused' %}<span class="st st-refused" title="فُحص، واستمارته منتهية دون اعتماد لأن المعلم غير موافق عليه">✖ فُحص</span>
+                        {% elif r.status in 'done pending' and r.audit_state == 'waiting' %}<span class="st st-wait" title="سُلّمت استمارة الفحص وتنتظر اعتماد رئيس الفريق">⏳ بانتظار الاعتماد</span>
                         {% elif r.status in 'done pending' and r.audit_state == 'returned' %}<span class="st st-ret" title="أُرجعت الاستمارة للفاحص لتعديلها">↩ مُرجعة للفاحص</span>
                         {% elif r.status == 'done' or r.status == 'pending' and r.audit_state == 'approved' %}<span class="st st-done">✔ فُحص</span>
                         {% elif r.status == 'pending' %}<span class="st st-pending">لم يُفحص</span>
@@ -516,6 +523,10 @@
                     </td>
                     {% if can_edit %}
                     <td class="act"><div class="tt-act">
+                        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="toggle_approved"><input type="hidden" name="row" value="{{ r.id }}"><input type="hidden" name="back" value="{{ full_path }}#s{{ s.school.id }}"><button type="submit" class="apv{% if r.not_approved %} no{% endif %}"
+                            title="{% if r.not_approved %}المعلم غير موافق عليه – اضغط للموافقة عليه{% else %}المعلم موافق عليه – اضغط لجعله غير موافق عليه{% endif %}"
+                            aria-label="{% if r.not_approved %}غير موافق عليه{% else %}موافق عليه{% endif %}"
+                            {% if not r.not_approved %}onclick="return confirm('جعل «{{ r.name|escapejs }}» غير موافق عليه؟ لا تُعتمد استماراته، وتظهر عليها عبارة «المعلم غير موافق عليه».');"{% endif %}>{% if r.not_approved %}✖{% else %}✔{% endif %}</button></form>
                         {% if r.rkind == 'changed' %}
                         <form method="post">{% csrf_token %}<input type="hidden" name="action" value="apply_school"><input type="hidden" name="row" value="{{ r.id }}"><input type="hidden" name="back" value="{{ full_path }}#s{{ s.school.id }}"><button class="ok" type="submit">✔ بيانات المدرسة</button></form>
                         <form method="post">{% csrf_token %}<input type="hidden" name="action" value="keep"><input type="hidden" name="row" value="{{ r.id }}"><input type="hidden" name="back" value="{{ full_path }}#s{{ s.school.id }}"><button class="mg" type="submit">إبقاء القاعدة</button></form>

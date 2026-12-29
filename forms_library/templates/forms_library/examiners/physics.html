@@ -2604,11 +2604,25 @@ window.AUDIT_HELPER = {
     if (!box || !sel || !school || !nameI || !fileI) return;
     var data = {}, ALL = [];
     function t(ar, en) { return EN ? en : ar; }
+    // تنبيه المعلم «غير الموافق عليه» في كشف المدرسة: لا تُعتمد الاستمارة
+    var naBox = document.createElement("div");
+    naBox.className = "na-box"; naBox.hidden = true; naBox.setAttribute("role", "alert");
+    naBox.innerHTML = EN
+        ? "<b>✖ This teacher is not approved</b><span>The team leader marked this teacher as not approved in the school list: the form will not be approved, and “Teacher not approved” is recorded on it when saved.</span>"
+        : "<b>✖ المعلم غير موافق عليه</b><span>عُلّم هذا المعلم «غير موافق عليه» في كشف معلمي المدرسة: لا تُعتمد الاستمارة، وتُسجَّل عليها عبارة «المعلم غير موافق عليه» باللون الأحمر عند حفظها.</span>";
+    box.parentNode.insertBefore(naBox, box.nextSibling);
+    function checkNA() {
+        var f = fileI.value.trim();
+        naBox.hidden = !(f && ALL.some(function (x) { return x.not_approved && x.file === f; }));
+    }
+    fileI.addEventListener("input", checkNA);
+    fileI.addEventListener("change", checkNA);
     function opt(it, i) {
         var o = document.createElement("option");
         o.value = i;
-        o.textContent = (it.audited ? "✔ " : "") + it.name + " – " + it.file + (it.sections ? " · " + it.sections + t(" شعب", " sections") : "") + (it.subject_shown ? " · " + it.subject : "");
+        o.textContent = (it.not_approved ? "✖ " : "") + (it.audited ? "✔ " : "") + it.name + " – " + it.file + (it.sections ? " · " + it.sections + t(" شعب", " sections") : "") + (it.subject_shown ? " · " + it.subject : "");
         if (it.audited) o.className = "done";
+        if (it.not_approved) o.className = "na";
         if (fileI.value.trim() && fileI.value.trim() === it.file) o.selected = true;
         return o;
     }
@@ -2658,6 +2672,7 @@ window.AUDIT_HELPER = {
                     : t("لا يوجد معلمون لهذه المادة في كشف المدرسة، اختر من المواد الأخرى أو اكتب البيانات يدويًا.", "No teachers of this subject in the list; pick another or type manually.");
                 note.setAttribute("data-base", note.textContent);
                 checkConflict();
+                checkNA();
             })
             .catch(function () { box.hidden = true; });
     }
@@ -2671,6 +2686,10 @@ window.AUDIT_HELPER = {
         }
         var it = data[sel.value];
         if (!it) return;
+        if (it.not_approved) {
+            alert(t("تنبيه: المعلم «" + it.name + "» غير موافق عليه في كشف المدرسة.\nلا تُعتمد الاستمارة، وتُسجَّل عليها عبارة «المعلم غير موافق عليه» عند حفظها.",
+                    "Warning: teacher “" + it.name + "” is not approved in the school list.\nThe form will not be approved, and “Teacher not approved” is recorded on it when saved."));
+        }
         note.textContent = it.db
             ? t("📥 هذا المعلم من كشف القاعدة وليس في كشف المدرسة؛ سيُضاف إلى كشف المدرسة تلقائيًا عند حفظ الاستمارة.", "📥 From the database list, not the school list; they will be added to the school list when you save.")
             : (note.getAttribute("data-base") || "");
@@ -2747,6 +2766,10 @@ window.AUDIT_HELPER = {
 .roster-pick label { font-weight: bold; color: #065f46; font-size: 14px; }
 .roster-pick select { font: inherit; font-size: 15px; padding: 9px 12px; border: 1px solid #6ee7b7; border-radius: 10px; background: #fff; width: 100%; }
 .roster-pick select option.done { color: #15803d; }
+.roster-pick select option.na { color: #dc2626; font-weight: bold; }
+.na-box { margin: 6px 0 12px; padding: 10px 14px; border-radius: 12px; background: #fef2f2; border: 2px solid #dc2626; color: #991b1b; font-size: 14px; display: grid; gap: 3px; }
+.na-box[hidden] { display: none; }
+.na-box b { color: #dc2626; font-size: 16px; }
 .roster-pick select option.manual { color: #0e7490; font-weight: bold; }
 .roster-pick select option.db { color: #075985; }
 .tc-flag { display: inline-flex; align-items: center; justify-content: center; margin-inline-start: 6px; width: 20px; height: 20px; border-radius: 50%; background: #dc2626; color: #fff; font-size: 12px; font-weight: bold; cursor: help; animation: none; }

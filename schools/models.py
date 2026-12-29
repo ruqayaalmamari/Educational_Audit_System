@@ -96,6 +96,8 @@ class TeacherRoster(models.Model):
     source = models.CharField("المصدر", max_length=10, choices=SOURCE_CHOICES, default="db")
     excluded = models.BooleanField("غير خاضع للفحص", default=False)
     exclude_reason = models.CharField("سبب الاستبعاد", max_length=200, blank=True)
+    # موافقة رئيس الفريق/المقرر على المعلم (الافتراضي: موافق عليه). غير الموافق عليه لا تُعتمد استماراته
+    not_approved = models.BooleanField("المعلم غير موافق عليه", default=False)
     # المعلم المضاف من استمارة فحص ينتظر تحقق المقرر أو رئيس الفريق
     pending_review = models.BooleanField("بانتظار التحقق", default=False, db_index=True)
     added_by = models.ForeignKey(
