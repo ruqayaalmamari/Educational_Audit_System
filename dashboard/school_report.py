@@ -229,6 +229,12 @@ def report_data(request, team_id):
     members = list(TeamMember.objects.filter(team=team_id, role__in=["leader", "secretary"]).order_by("list_order", "id"))
 
     teachers_total = totals["teachers"]
+    # المعلمون المفحوصون بالحساب نفسه في صفحة «معلمو مدارس الفريق» وبطاقة الفريق
+    from schools.roster import coverage_by_school
+
+    cov = coverage_by_school(team_id).get(school.id)
+    if cov and cov["total"] == teachers_total:
+        audited = cov["done"]
     cover = _pct(audited, teachers_total) if teachers_total else None
     notes_forms = totals["notes"]
     no_adj = [r["name"] for r in rows if r["forms"] and not r["adjusted"]]

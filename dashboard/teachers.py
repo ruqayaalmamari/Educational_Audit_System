@@ -263,8 +263,20 @@ def team_teachers(request, team_id):
     totals = {"total": 0, "done": 0, "excluded": 0, "no_form": 0}
     schools = OrderedDict()
     families = {}
+    # معلم سُلّمت له استمارة بمادة غير مادته في الكشف يُحسب مفحوصًا مرة واحدة
+    # (بالحساب نفسه في بطاقة الفريق وتقرير المدرسة: schools.roster.coverage_by_school)
+    from schools.roster import norm_file
+
+    matched = {(r.school_id, norm_file(r.file_number)) for r in rows
+               if not r.excluded and r.family and is_audited(r, keys, files)}
+    counted_other = set()
     for r in rows:
         r.audited = is_audited(r, keys, files)
+        k = (r.school_id, norm_file(r.file_number))
+        if (not r.audited and not r.excluded and r.family and k in files
+                and k not in matched and k not in counted_other):
+            counted_other.add(k)
+            r.audited = True
         r.rkind = review_kind(r)
         r.review = bool(r.rkind)
         r.db_reject = r.from_db_form and not r.excluded and not r.review

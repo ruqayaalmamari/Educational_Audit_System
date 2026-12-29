@@ -217,6 +217,11 @@ def coverage_by_school(team_id):
     rows = list(TeacherRoster.objects.filter(team=team_id, reserve=False))
     keys, files = audited_keys(team_id)
     out = defaultdict(lambda: {"total": 0, "done": 0, "excluded": 0, "no_form": 0, "review": 0})
+    # معلم سُلّمت له استمارة بمادة غير مادته في الكشف يُحسب مفحوصًا مرة واحدة
+    # (كما تعرضه صفحة المعلمين وتقرير المدرسة)
+    matched = {(r.school_id, norm_file(r.file_number)) for r in rows
+               if not r.excluded and r.family and is_audited(r, keys, files)}
+    counted_other = set()
     for r in rows:
         c = out[r.school_id]
         if r.pending_review and not r.excluded:
@@ -228,7 +233,11 @@ def coverage_by_school(team_id):
             c["no_form"] += 1
             continue
         c["total"] += 1
+        k = (r.school_id, norm_file(r.file_number))
         if is_audited(r, keys, files):
+            c["done"] += 1
+        elif k in files and k not in matched and k not in counted_other:
+            counted_other.add(k)
             c["done"] += 1
     for c in out.values():
         c["pct"] = round(c["done"] / c["total"] * 100) if c["total"] else 0
